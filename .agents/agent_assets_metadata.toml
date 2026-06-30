@@ -125,3 +125,9 @@ id = "AZ1IMVtMx9IeB30lEahHM"
 uri = "file://attached_assets/generated_images/fayaflex_poster_square.png"
 type = "image"
 title = "FayaFlex Poster — Square (feed-ready)"
+
+[[outputs]]
+id = "WHQ_KywAaNzk_MupEfGHQ"
+uri = "file://ANDROID_PUBLISHING_STEP_BY_STEP.md"
+type = "text"
+title = "FayaFlex — Android (Google Play) Publishing Guide"
