@@ -287,7 +287,7 @@ export interface IStorage {
     userId: string,
     content: string,
     imageUrl?: string | null,
-    extras?: { routePolyline?: string | null; routePrivacy?: string | null },
+    extras?: { routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
   ): Promise<FeedPost>;
   getFeed(userId: string, limit?: number, offset?: number): Promise<FeedPostWithMeta[]>;
   deleteFeedPost(postId: string, userId: string): Promise<void>;
@@ -2204,7 +2204,7 @@ export class DatabaseStorage implements IStorage {
     userId: string,
     content: string,
     imageUrl?: string | null,
-    extras?: { routePolyline?: string | null; routePrivacy?: string | null },
+    extras?: { routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
   ): Promise<FeedPost> {
     const [post] = await db
       .insert(feedPosts)
@@ -2214,6 +2214,10 @@ export class DatabaseStorage implements IStorage {
         imageUrl: imageUrl ?? null,
         routePolyline: extras?.routePolyline ?? null,
         routePrivacy: extras?.routePrivacy ?? null,
+        // Allow backdating (e.g. auto-posted synced workouts use the workout's
+        // real start time) so a batch of older workouts lands in chronological
+        // order rather than flooding the top of the feed. Falls back to now().
+        ...(extras?.createdAt ? { createdAt: extras.createdAt } : {}),
       })
       .returning();
     return post;

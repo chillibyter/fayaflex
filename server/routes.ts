@@ -90,8 +90,13 @@ async function autoPostSyncedWorkouts(
 ): Promise<{ posted: number; skipped: number }> {
   let posted = 0;
   let skipped = 0;
-  // Only auto-post workouts that started within the last 24 hours.
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  // Only auto-post workouts that started within the last 7 days. Health syncs
+  // are often not real-time — users open the app every few days, so a 24h
+  // window silently dropped legitimate workouts from the feed. Backfilled
+  // posts are backdated to the workout's real start time (see createFeedPost
+  // call below), so a batch of older workouts slots into the feed in
+  // chronological order instead of flooding the top all at once.
+  const cutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
   // Skip noise from health platforms that flag every short movement as a
   // "workout" — only post meaningful sessions. Specific-type workouts use
   // the regular threshold; generic-type sessions (e.g. Apple Health auto-
@@ -115,7 +120,7 @@ async function autoPostSyncedWorkouts(
     const isGeneric = GENERIC_WORKOUT_TYPES.has(normalizedType);
     const startedAtMs = w.startedAt ? new Date(w.startedAt).getTime() : NaN;
     if (!isFinite(startedAtMs) || startedAtMs < cutoffMs) {
-      console.log(`[Feed] skip (>24h or no startedAt) ${dbg}`);
+      console.log(`[Feed] skip (>7d or no startedAt) ${dbg}`);
       skipped++;
       continue;
     }
@@ -154,6 +159,12 @@ async function autoPostSyncedWorkouts(
       const post = await storage.createFeedPost(userId, content, null, {
         routePolyline: storedPolyline,
         routePrivacy: storedPolyline ? routePrivacy : null,
+        // Backdate to the workout's real start time so a batch of older
+        // (up to 7-day) workouts lands in the feed chronologically rather
+        // than piling up at the top as if they all just happened now.
+        // Clamp to now so a device with a fast clock (future startedAt)
+        // can't pin a post above everyone else's permanently.
+        createdAt: new Date(Math.min(startedAtMs, Date.now())),
       });
       const postId = (post as any)?.id;
       if (postId) {

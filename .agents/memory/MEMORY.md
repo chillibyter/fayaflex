@@ -1,0 +1,1 @@
+- [Feed auto-post backfill window](feed-autopost-backfill.md) — synced-workout feed posts use a 7-day window + backdated createdAt; why the window exists and why posts are backdated.
