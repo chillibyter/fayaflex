@@ -246,7 +246,11 @@ export default function BottomNavigation() {
               type="button"
               onClick={() => {
                 setChooserOpen(false);
-                navigate("/health-data");
+                // Send new users to the Track Activity page (Fitness Devices
+                // tab is the default on native) where they can actually
+                // connect Apple Health / Health Connect / Garmin — NOT the
+                // informational Health Data Usage / privacy page.
+                navigate("/track");
               }}
               data-testid="button-chooser-connect-health"
               className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left"
