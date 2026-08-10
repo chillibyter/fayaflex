@@ -1,4 +1,5 @@
 import passport from "passport";
+import { Strategy as LocalStrategy } from "passport-local";
 import { Express, RequestHandler } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -7,20 +8,16 @@ import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
 import jwksClient from "jwks-rsa";
 import { storage } from "./storage";
-import { User, users, insertUserSchema } from "@shared/schema";
+import { User, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import connectPg from "connect-pg-simple";
 import { sendPasswordResetEmail } from "./emailService";
-import { getAuth, createClerkClient } from "@clerk/express";
-import { eq } from "drizzle-orm";
-import { db } from "./db";
 
-// Clerk Backend SDK — used to fetch user data and revoke sessions server-side
-export const clerkClient = createClerkClient({
-  secretKey: process.env.CLERK_SECRET_KEY,
-});
-
-// Google ID-token verifier
+// Google ID-token verifier. We accept tokens issued for any of our Google
+// OAuth clients: the Web client (used by Google Identity Services on the
+// web) and the iOS client (used by the native Capacitor Google Auth plugin).
+// Google's iOS SDK issues idTokens whose `aud` is the iOS client ID even
+// when a serverClientID is supplied, so the server must accept either.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || "";
 const GOOGLE_IOS_CLIENT_ID = "389653262932-j2dt5jj7emlf972jtqqv8t6i5jdrt7oe.apps.googleusercontent.com";
 const GOOGLE_AUDIENCES = Array.from(
@@ -31,15 +28,23 @@ if (!GOOGLE_CLIENT_ID) {
   console.warn("[Auth] GOOGLE_CLIENT_ID not set — Google sign-in disabled.");
 }
 
-// Apple Sign-In identity-token verifier
+// Apple Sign-In identity-token verifier. Apple issues identity tokens signed
+// with rotating RSA keys exposed at https://appleid.apple.com/auth/keys.
+// We accept tokens whose audience is either our native iOS bundle ID
+// (com.fayaflex.app) or our web Service ID (set via APPLE_SIGN_IN_SERVICE_ID).
 const APPLE_BUNDLE_ID = "com.fayaflex.app";
 const APPLE_SERVICE_ID = process.env.APPLE_SIGN_IN_SERVICE_ID || "";
 const ALLOWED_APPLE_AUDIENCES = [APPLE_BUNDLE_ID, APPLE_SERVICE_ID].filter(Boolean);
 
+// Normalize a PEM-encoded private key that may have been pasted into the
+// secrets manager with newlines collapsed to spaces or to literal "\n".
+// Returns the original string if it already contains real newlines.
 export function normalizePemPrivateKey(raw: string | undefined): string {
   if (!raw) return "";
   if (raw.includes("\n")) return raw;
   if (raw.includes("\\n")) return raw.replace(/\\n/g, "\n");
+  // Spaces-as-newlines fallback: rebuild line breaks around BEGIN/END markers
+  // and reflow the base64 body into 64-char lines as openssl emits.
   const m = raw.match(/-----BEGIN ([^-]+?)-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END \1-----/);
   if (!m) return raw;
   const label = m[1].trim();
@@ -47,14 +52,12 @@ export function normalizePemPrivateKey(raw: string | undefined): string {
   const wrapped = body.match(/.{1,64}/g)?.join("\n") ?? body;
   return `-----BEGIN ${label}-----\n${wrapped}\n-----END ${label}-----\n`;
 }
-
 const appleJwksClient = jwksClient({
   jwksUri: "https://appleid.apple.com/auth/keys",
   cache: true,
   cacheMaxAge: 24 * 60 * 60 * 1000,
   rateLimit: true,
 });
-
 function getAppleSigningKey(kid: string): Promise<string> {
   return new Promise((resolve, reject) => {
     appleJwksClient.getSigningKey(kid, (err, key) => {
@@ -63,7 +66,6 @@ function getAppleSigningKey(kid: string): Promise<string> {
     });
   });
 }
-
 async function verifyAppleIdentityToken(idToken: string): Promise<{
   sub: string;
   email?: string;
@@ -74,17 +76,18 @@ async function verifyAppleIdentityToken(idToken: string): Promise<{
     throw new Error("Invalid Apple identity token (no kid).");
   }
   const publicKey = await getAppleSigningKey(decodedHeader.header.kid as string);
-  const verifyOptions: jwt.VerifyOptions = {
+  const verified = jwt.verify(idToken, publicKey, {
     algorithms: ["RS256"],
     issuer: "https://appleid.apple.com",
-    audience: ALLOWED_APPLE_AUDIENCES as [string, ...string[]],
-  };
-  const verified = jwt.verify(idToken, publicKey, verifyOptions) as { sub: string; email?: string; email_verified?: boolean | string };
+    audience: ALLOWED_APPLE_AUDIENCES,
+  }) as { sub: string; email?: string; email_verified?: boolean | string };
   if (!verified.sub) throw new Error("Apple identity token missing subject.");
   return verified;
 }
 
-export async function generateUniqueUsernameFromEmail(email: string): Promise<string> {
+// Build a unique username from a Google email. Falls back to incrementing
+// numeric suffixes if the base is already taken.
+async function generateUniqueUsernameFromEmail(email: string): Promise<string> {
   const base = email
     .split("@")[0]
     .toLowerCase()
@@ -92,6 +95,7 @@ export async function generateUniqueUsernameFromEmail(email: string): Promise<st
     .slice(0, 20) || "user";
   let candidate = base;
   let suffix = 0;
+  // Cap attempts to avoid runaway loops; collisions are rare.
   while (await storage.getUserByUsername(candidate)) {
     suffix += 1;
     candidate = `${base}${suffix}`;
@@ -137,11 +141,13 @@ async function comparePasswords(supplied: string, stored: string | null) {
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
+// Sanitize user object to remove sensitive fields
 function sanitizeUser(user: User): Omit<User, "password"> {
   const { password, ...sanitized } = user;
   return sanitized;
 }
 
+// Validation schemas for auth endpoints
 const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters").max(100),
   password: z.string().min(6, "Password must be at least 6 characters"),
@@ -166,8 +172,9 @@ const migrateAccountSchema = z.object({
   lastName: z.string().optional().nullable(),
 });
 
+// JWT token utilities
 const JWT_SECRET = process.env.SESSION_SECRET || "fallback-secret-change-in-production";
-const JWT_EXPIRES_IN = "30d";
+const JWT_EXPIRES_IN = "30d"; // 30 days for mobile apps
 
 export function generateAuthToken(userId: string): string {
   return jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
@@ -182,58 +189,10 @@ export function verifyAuthToken(token: string): { userId: string } | null {
   }
 }
 
-// JIT provision a local user row for a Clerk-authenticated user.
-// Uses the Clerk Backend API to get verified email/name — NOT sessionClaims,
-// which do not include email by default in standard Clerk session tokens.
-async function findOrProvisionUser(userId: string): Promise<User | null> {
-  // 1. Fast path: existing local row (migrated users or previously provisioned)
-  const existing = await storage.getUser(userId);
-  if (existing) return existing;
-
-  // 2. Fetch verified user data from Clerk Backend API
-  let clerkUser: Awaited<ReturnType<typeof clerkClient.users.getUser>>;
-  try {
-    clerkUser = await clerkClient.users.getUser(userId);
-  } catch (err) {
-    console.error(`[Auth] Failed to fetch Clerk user ${userId} from Backend API:`, err);
-    return null;
-  }
-
-  const email = clerkUser.emailAddresses?.[0]?.emailAddress?.toLowerCase();
-  if (!email) {
-    console.warn(`[Auth] Clerk user ${userId} has no verified email — cannot provision local row`);
-    return null;
-  }
-
-  // 3. Email-based link: existing local account (e.g., signed up with Google before Clerk)
-  const byEmail = await storage.getUserByEmail(email);
-  if (byEmail) return byEmail;
-
-  // 4. Provision a fresh local row
-  const username = await generateUniqueUsernameFromEmail(email);
-  const firstName = clerkUser.firstName ?? null;
-  const lastName = clerkUser.lastName ?? null;
-
-  try {
-    const [inserted] = await db
-      .insert(users)
-      .values({ id: userId, username, email, password: null, firstName, lastName })
-      .onConflictDoNothing()
-      .returning();
-
-    if (inserted) return inserted;
-
-    // Race condition: row was inserted by a concurrent request
-    const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-    return row ?? null;
-  } catch (err) {
-    console.error("[Auth] JIT provisioning failed:", err);
-    const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-    return row ?? null;
-  }
-}
-
 export function setupAuth(app: Express) {
+  // 30 days — matches the JWT expiry used by mobile clients. With `rolling: true`
+  // below, the cookie expiry is refreshed on every authenticated request so an
+  // active user is never silently logged out mid-session.
   const sessionTtl = 30 * 24 * 60 * 60 * 1000;
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
@@ -243,58 +202,62 @@ export function setupAuth(app: Express) {
     tableName: "sessions",
   });
 
-  // Trust proxy so secure cookies work behind Replit's proxy
+  // Must set trust proxy BEFORE session middleware
   app.set("trust proxy", 1);
-
-  // Session middleware — kept for Garmin OAuth state and passkey challenge storage.
-  // Web authentication is now handled by Clerk; this session is NOT used for
-  // login/logout of regular users.
+  
+  // Debug: Log incoming request headers to understand the proxy setup
+  app.use((req, res, next) => {
+    if (req.path === '/api/login' || req.path === '/api/register') {
+      console.log('[Session Debug] x-forwarded-proto:', req.headers['x-forwarded-proto']);
+      console.log('[Session Debug] req.secure:', req.secure);
+      console.log('[Session Debug] req.protocol:', req.protocol);
+    }
+    next();
+  });
+  
+  // Session configuration
+  // Replit webview runs on HTTPS from a different domain, requiring cross-site cookies
   app.use(session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    // Roll the cookie expiry forward on every request so active users don't
+    // get bumped to the landing page after the original 7-day window simply
+    // because the cookie's maxAge was fixed at login time.
     rolling: true,
     name: 'connect.sid',
     cookie: {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none' as const,
+      secure: true, // Required for sameSite: 'none'
+      sameSite: 'none' as const, // Required for cross-site cookies (Replit webview)
       maxAge: sessionTtl,
       path: '/',
     },
   }));
-
-  // Passport — kept only for passkey authentication flow
   app.use(passport.initialize());
   app.use(passport.session());
-
-  passport.serializeUser((user, done) => done(null, (user as any).id));
-  passport.deserializeUser(async (id: string, done) => {
-    try {
-      const user = await storage.getUser(id);
-      if (!user || !user.username) return done(null, false);
-      done(null, user);
-    } catch (error) {
-      done(null, false);
-    }
-  });
-
-  // ── JWT Bearer global middleware ─────────────────────────────────────────────
-  // Populates req.user from a JWT Bearer token (mobile clients).
-  // ALWAYS runs — JWT takes priority over any existing passport session, so we
-  // do NOT gate on isAuthenticated(). This enforces the declared order:
-  // JWT Bearer → Clerk session → passport session (passkeys).
+  
+  // JWT token authentication middleware
+  // This runs after session auth and checks for Bearer token
+  // If a valid JWT is found, it authenticates the user even without a session
   app.use(async (req, res, next) => {
+    // Skip if already authenticated via session
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.substring(7);
       const decoded = verifyAuthToken(token);
+      
       if (decoded) {
         try {
           const user = await storage.getUser(decoded.userId);
           if (user) {
-            (req as any).user = user;  // overrides any passport-deserialized user
+            // Attach user to request for use in routes
+            req.user = user;
           }
         } catch (error) {
           console.error('[JWT Auth] Error fetching user:', error);
@@ -304,54 +267,71 @@ export function setupAuth(app: Express) {
     next();
   });
 
-  // ── /api/login — mobile JWT login (web uses Clerk sign-in) ──────────────────
-  app.post("/api/login", async (req, res) => {
-    try {
-      const validationResult = loginSchema.safeParse(req.body);
-      if (!validationResult.success) {
-        return res.status(400).json({
-          message: "Validation failed",
-          errors: validationResult.error.errors,
-        });
+  passport.use(
+    new LocalStrategy(async (username, password, done) => {
+      try {
+        console.log(`[Auth] Login attempt for username: "${username}"`);
+        // Try by username first, then fall back to email so users can log in with either
+        let user = await storage.getUserByUsername(username);
+        if (!user) {
+          user = await storage.getUserByEmail(username);
+        }
+        if (!user) {
+          console.log(`[Auth] User not found: "${username}"`);
+          return done(null, false, { message: "Invalid username or password" });
+        }
+        if (!user.password) {
+          console.log(`[Auth] User has no password set: "${username}"`);
+          return done(null, false, { message: "Invalid username or password" });
+        }
+        const passwordMatch = await comparePasswords(password, user.password);
+        if (!passwordMatch) {
+          console.log(`[Auth] Password mismatch for user: "${username}"`);
+          return done(null, false, { message: "Invalid username or password" });
+        }
+        console.log(`[Auth] Login successful for: "${username}"`);
+        return done(null, user);
+      } catch (error) {
+        console.error(`[Auth] Error during login:`, error);
+        return done(error);
       }
-      const { username, password } = validationResult.data;
-      console.log(`[Auth] Login attempt for: "${username}"`);
+    })
+  );
 
-      let user = await storage.getUserByUsername(username);
-      if (!user) user = await storage.getUserByEmail(username);
-      if (!user) {
-        console.log(`[Auth] User not found: "${username}"`);
-        return res.status(401).json({ message: "Invalid username or password" });
+  passport.serializeUser((user, done) => done(null, user.id));
+  passport.deserializeUser(async (id: string, done) => {
+    try {
+      const user = await storage.getUser(id);
+      if (!user || !user.username) {
+        return done(null, false);
       }
-      if (!await comparePasswords(password, user.password)) {
-        console.log(`[Auth] Password mismatch for: "${username}"`);
-        return res.status(401).json({ message: "Invalid username or password" });
-      }
-      console.log(`[Auth] Login successful for: "${username}"`);
-      const token = generateAuthToken(user.id);
-      res.status(200).json({ ...sanitizeUser(user), token });
+      // Allow OAuth users (password can be null for social login users)
+      done(null, user);
     } catch (error) {
-      console.error("[Auth] Login error:", error);
-      res.status(500).json({ message: "An error occurred" });
+      done(null, false);
     }
   });
 
-  // ── /api/register — mobile registration (web uses Clerk sign-up) ─────────────
-  app.post("/api/register", async (req, res) => {
+  app.post("/api/register", async (req, res, next) => {
     try {
+      // Validate request body
       const validationResult = registerSchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({
-          message: "Validation failed",
-          errors: validationResult.error.errors,
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          errors: validationResult.error.errors 
         });
       }
+
       const { username, password, email, firstName, lastName, continentId, countryId, regionId, townId } = validationResult.data;
 
+      // Check if username already exists
       const existingUser = await storage.getUserByUsername(username);
       if (existingUser) {
         return res.status(400).json({ message: "Username already taken. Please choose a different one." });
       }
+
+      // Check if email is already registered
       if (email) {
         const existingEmail = await storage.getUserByEmail(email);
         if (existingEmail) {
@@ -359,6 +339,7 @@ export function setupAuth(app: Express) {
         }
       }
 
+      // Create user with hashed password and location data
       const user = await storage.createUser({
         username,
         password: await hashPassword(password),
@@ -371,64 +352,93 @@ export function setupAuth(app: Express) {
         townId: townId ?? undefined,
       });
 
-      const token = generateAuthToken(user.id);
-      res.status(201).json({ ...sanitizeUser(user), token });
+      // Log in the user and return sanitized user object with JWT token
+      req.login(user, (err) => {
+        if (err) {
+          console.error("Error during req.login after registration:", err);
+          return next(err);
+        }
+        // Include JWT token for token-based auth (works around third-party cookie blocking)
+        const token = generateAuthToken(user.id);
+        res.status(201).json({ ...sanitizeUser(user), token });
+      });
     } catch (error: any) {
       console.error("Error during registration:", error);
+      // Convert known DB constraint violations into friendly messages
       const msg: string = error?.message ?? "";
-      if (msg.includes("users_email_unique") || (msg.includes("duplicate key") && msg.includes("email"))) {
+      if (msg.includes("users_email_unique") || msg.includes("duplicate key") && msg.includes("email")) {
         return res.status(400).json({ message: "An account with this email already exists. Please log in instead." });
       }
-      if (msg.includes("users_username_unique") || (msg.includes("duplicate key") && msg.includes("username"))) {
+      if (msg.includes("users_username_unique") || msg.includes("duplicate key") && msg.includes("username")) {
         return res.status(400).json({ message: "Username already taken. Please choose a different one." });
       }
-      res.status(500).json({ message: "Registration failed" });
+      next(error);
     }
   });
 
-  // ── /api/logout — clears passport session if present (mobile) ────────────────
-  app.post("/api/logout", (req, res) => {
-    if ((req as any).logout) {
-      (req as any).logout((err: any) => {
-        if (err) console.error("[Auth] Logout error:", err);
+  app.post("/api/login", (req, res, next) => {
+    // Validate request body
+    const validationResult = loginSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      return res.status(400).json({ 
+        message: "Validation failed", 
+        errors: validationResult.error.errors 
       });
     }
-    res.sendStatus(200);
-  });
 
-  // ── /api/auth/user — returns the current authenticated user ──────────────────
-  // Supports Clerk (web cookies), JWT Bearer (mobile), and passport session (passkeys)
-  app.get("/api/auth/user", async (req, res) => {
-    // Already set by JWT Bearer middleware (mobile) or passport (passkeys)
-    if ((req as any).user) {
-      return res.json(sanitizeUser((req as any).user as User));
-    }
-
-    // Clerk session (web)
-    const clerkAuth = getAuth(req);
-    if (clerkAuth?.userId) {
-      // Use the externalId (original UUID for migrated users) when present;
-      // otherwise fall back to the native Clerk user ID for new sign-ups.
-      const userId = (clerkAuth.sessionClaims?.userId as string) || clerkAuth.userId;
-      const user = await findOrProvisionUser(userId);
-      if (user) {
-        return res.json(sanitizeUser(user));
+    passport.authenticate("local", (err: any, user: User | false, info: any) => {
+      if (err) {
+        console.error("Error during passport authentication:", err);
+        return next(err);
       }
-    }
-
-    return res.status(401).json({ message: "Not authenticated" });
+      if (!user) {
+        return res.status(401).json({ message: info?.message || "Invalid credentials" });
+      }
+      req.login(user, (err) => {
+        if (err) {
+          console.error("Error during req.login after login:", err);
+          return next(err);
+        }
+        // Explicitly save session to ensure it's persisted before responding
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("Error saving session after login:", saveErr);
+            return next(saveErr);
+          }
+          // Include JWT token for token-based auth (works around third-party cookie blocking)
+          const token = generateAuthToken(user.id);
+          res.status(200).json({ ...sanitizeUser(user), token });
+        });
+      });
+    })(req, res, next);
   });
 
-  // ── Google Sign-In — mobile social auth ──────────────────────────────────────
+  app.post("/api/logout", (req, res, next) => {
+    req.logout((err) => {
+      if (err) return next(err);
+      res.sendStatus(200);
+    });
+  });
+
+  // ── Google Sign-In ────────────────────────────────────────────────────────
+  // Accepts a Google ID token from the client (issued by Google Identity
+  // Services on web, or by the Capacitor Google Auth plugin on native), then:
+  //   - Verifies it against our GOOGLE_CLIENT_ID
+  //   - Looks up an existing user by email (creates one if not found)
+  //   - Logs the user in via passport session + JWT
   app.post("/api/auth/google", async (req, res, next) => {
     try {
       if (!googleAuthClient) {
-        return res.status(503).json({ message: "Google sign-in is not configured on this server." });
+        return res
+          .status(503)
+          .json({ message: "Google sign-in is not configured on this server." });
       }
       const schema = z.object({ idToken: z.string().min(10) });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ message: "Missing Google ID token." });
+        return res
+          .status(400)
+          .json({ message: "Missing Google ID token." });
       }
       const ticket = await googleAuthClient.verifyIdToken({
         idToken: parsed.data.idToken,
@@ -436,15 +446,21 @@ export function setupAuth(app: Express) {
       });
       const payload = ticket.getPayload();
       if (!payload || !payload.email) {
-        return res.status(401).json({ message: "Could not verify Google account." });
+        return res
+          .status(401)
+          .json({ message: "Could not verify Google account." });
       }
       if (payload.email_verified === false) {
-        return res.status(401).json({ message: "Your Google email is not verified." });
+        return res
+          .status(401)
+          .json({ message: "Your Google email is not verified." });
       }
       const email = payload.email.toLowerCase();
       let user = await storage.getUserByEmail(email);
       if (!user) {
         const username = await generateUniqueUsernameFromEmail(email);
+        // Social-login users have no password — passport-local won't accept
+        // them on the username/password endpoint, which is what we want.
         user = await storage.createUser({
           username,
           email,
@@ -457,36 +473,62 @@ export function setupAuth(app: Express) {
       } else {
         console.log(`[Auth] Google sign-in matched existing user: ${user.username} <${email}>`);
       }
-      const token = generateAuthToken(user.id);
-      res.status(200).json({ ...sanitizeUser(user), token });
+      req.login(user, (err) => {
+        if (err) {
+          console.error("[Auth] req.login after Google sign-in failed:", err);
+          return next(err);
+        }
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("[Auth] session save after Google sign-in failed:", saveErr);
+            return next(saveErr);
+          }
+          const token = generateAuthToken(user!.id);
+          res.status(200).json({ ...sanitizeUser(user!), token });
+        });
+      });
     } catch (error: any) {
       console.error("[Auth] Google sign-in error:", error?.message || error);
       const msg = String(error?.message || "");
       if (msg.toLowerCase().includes("token used too late") || msg.toLowerCase().includes("invalid token")) {
         return res.status(401).json({ message: "Google sign-in expired. Please try again." });
       }
-      return res.status(401).json({ message: "Google sign-in failed. Please try again." });
+      return res
+        .status(401)
+        .json({ message: "Google sign-in failed. Please try again." });
     }
   });
 
-  // ── Apple Sign-In — mobile social auth ───────────────────────────────────────
+  // ── Apple Sign-In ─────────────────────────────────────────────────────────
+  // Accepts an Apple identity token from the client (issued by the native
+  // Capacitor Apple Sign-In plugin on iOS, or AppleID.auth on the web after
+  // a Service ID is configured). The token is verified against Apple's JWKS,
+  // then we lookup-or-create a user by Apple sub (and email when present).
   app.post("/api/auth/apple", async (req, res, next) => {
     try {
       const schema = z.object({
         identityToken: z.string().min(20),
+        // Apple only sends name on the FIRST sign-in. The native plugin
+        // surfaces it in `givenName` / `familyName`; web in `user.name`.
         givenName: z.string().optional().nullable(),
         familyName: z.string().optional().nullable(),
       });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ message: "Missing Apple identity token." });
+        return res
+          .status(400)
+          .json({ message: "Missing Apple identity token." });
       }
       const claims = await verifyAppleIdentityToken(parsed.data.identityToken);
       const appleSub = claims.sub;
       const claimEmail = claims.email?.toLowerCase();
 
+      // Prefer Apple sub for lookup (stable across sign-ins, present even
+      // when Apple omits email on subsequent sign-ins).
       let user = await storage.getUserByAppleId(appleSub);
 
+      // First-time sign-in path: try email, otherwise create a fresh user
+      // using Apple's private-relay email (always present on first auth).
       if (!user && claimEmail) {
         user = await storage.getUserByEmail(claimEmail);
         if (user && !user.appleId) {
@@ -513,8 +555,21 @@ export function setupAuth(app: Express) {
       } else {
         console.log(`[Auth] Apple sign-in matched existing user: ${user.username}`);
       }
-      const token = generateAuthToken(user.id);
-      res.status(200).json({ ...sanitizeUser(user), token });
+
+      req.login(user, (err) => {
+        if (err) {
+          console.error("[Auth] req.login after Apple sign-in failed:", err);
+          return next(err);
+        }
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("[Auth] session save after Apple sign-in failed:", saveErr);
+            return next(saveErr);
+          }
+          const token = generateAuthToken(user!.id);
+          res.status(200).json({ ...sanitizeUser(user!), token });
+        });
+      });
     } catch (error: any) {
       console.error("[Auth] Apple sign-in error:", error?.message || error);
       const msg = String(error?.message || "");
@@ -524,117 +579,167 @@ export function setupAuth(app: Express) {
       if (msg.toLowerCase().includes("jwt audience")) {
         return res.status(401).json({ message: "Apple sign-in misconfigured (audience mismatch)." });
       }
-      return res.status(401).json({ message: "Apple sign-in failed. Please try again." });
+      return res
+        .status(401)
+        .json({ message: "Apple sign-in failed. Please try again." });
     }
   });
 
-  // ── /api/migrate-account — legacy account claim ───────────────────────────────
   app.post("/api/migrate-account", async (req, res, next) => {
     try {
+      // Validate request body
       const validationResult = migrateAccountSchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({
-          message: "Validation failed",
-          errors: validationResult.error.errors,
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          errors: validationResult.error.errors 
         });
       }
+
       const { firstName, username, password, lastName } = validationResult.data;
 
+      // Find legacy user - try full name first if lastName provided, then firstName only
       let legacyUser: User | undefined;
+      
       if (lastName) {
+        // If lastName is provided, require exact match on both first and last name
         legacyUser = await storage.getLegacyUserByFullName(firstName, lastName);
         if (!legacyUser) {
-          return res.status(404).json({
-            message: "No legacy account found with this first and last name. Please check the name or create a new account.",
+          return res.status(404).json({ 
+            message: "No legacy account found with this first and last name. Please check the name or create a new account." 
           });
         }
       } else {
+        // If no lastName, find by firstName but check for duplicates
         try {
           legacyUser = await storage.getLegacyUserByFirstName(firstName);
         } catch (error: any) {
+          // Handle "multiple accounts" error
           if (error.message?.includes("Multiple accounts")) {
-            return res.status(400).json({
-              message: "Multiple accounts found with this first name. Please provide your last name to identify your account.",
+            return res.status(400).json({ 
+              message: "Multiple accounts found with this first name. Please provide your last name to identify your account." 
             });
           }
           throw error;
         }
+        
         if (!legacyUser) {
-          return res.status(404).json({
-            message: "No legacy account found with this first name. Please check the name or create a new account.",
+          return res.status(404).json({ 
+            message: "No legacy account found with this first name. Please check the name or create a new account." 
           });
         }
       }
 
+      // Check if username is already taken by another user
       const existingUser = await storage.getUserByUsername(username);
       if (existingUser) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
+      // Update the legacy user with username, password, and optionally lastName
       const updatedUser = await storage.updateUser(legacyUser.id, {
         username,
         password: await hashPassword(password),
         lastName: lastName || legacyUser.lastName,
       });
 
-      const token = generateAuthToken(updatedUser.id);
-      res.status(200).json({ ...sanitizeUser(updatedUser), token });
+      // Log in the user and return sanitized user object
+      req.login(updatedUser, (err) => {
+        if (err) return next(err);
+        res.status(200).json(sanitizeUser(updatedUser));
+      });
     } catch (error) {
       next(error);
     }
   });
 
-  // ── /api/auth/mobile-token — generate JWT for mobile after passkey auth ───────
+  app.get("/api/auth/user", (req, res) => {
+    // Check both session auth and JWT auth (req.user is set by JWT middleware too)
+    if (!req.isAuthenticated() && !req.user) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    res.json(sanitizeUser(req.user as User));
+  });
+
+  // Mobile token endpoint - generates JWT token for mobile apps
   app.post("/api/auth/mobile-token", (req, res, next) => {
+    // Validate request body
     const validationResult = loginSchema.safeParse(req.body);
     if (!validationResult.success) {
-      return res.status(400).json({
-        message: "Validation failed",
-        errors: validationResult.error.errors,
+      return res.status(400).json({ 
+        message: "Validation failed", 
+        errors: validationResult.error.errors 
       });
     }
 
-    // Re-use passport authenticate for passkey-style token generation
-    // This is only called from mobile clients that need a JWT
-    const { username, password } = validationResult.data;
-    storage.getUserByUsername(username).then(async (user) => {
-      if (!user) user = await storage.getUserByEmail(username) ?? undefined;
-      if (!user || !await comparePasswords(password, user.password)) {
-        return res.status(401).json({ message: "Invalid credentials" });
+    passport.authenticate("local", (err: any, user: User | false, info: any) => {
+      if (err) return next(err);
+      if (!user) {
+        return res.status(401).json({ message: info?.message || "Invalid credentials" });
       }
-      const token = generateAuthToken(user.id);
-      res.status(200).json({ token, user: sanitizeUser(user) });
-    }).catch(next);
+      
+      // Establish session for web users
+      req.login(user, (loginErr) => {
+        if (loginErr) return next(loginErr);
+        
+        // Generate JWT token for mobile users
+        const token = generateAuthToken(user.id);
+        
+        res.status(200).json({ 
+          token,
+          user: sanitizeUser(user)
+        });
+      });
+    })(req, res, next);
   });
 
-  // ── Forgot / reset password ───────────────────────────────────────────────────
+  // Forgot password - request password reset
   app.post("/api/auth/forgot-password", async (req, res) => {
     try {
       const { email } = req.body;
+      
       if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "Email is required" });
       }
+      
+      // Clean up expired tokens periodically
       await storage.deleteExpiredPasswordResetTokens();
+      
+      // Find user by email
       const user = await storage.getUserByEmail(email);
+      
+      // Always return success to prevent email enumeration attacks
       if (!user) {
-        return res.status(200).json({
-          message: "If an account with that email exists, a password reset link has been sent.",
+        console.log(`[Password Reset] No user found for email: ${email}`);
+        return res.status(200).json({ 
+          message: "If an account with that email exists, a password reset link has been sent." 
         });
       }
+      
+      // Generate secure token
       const resetToken = randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+      
+      // Save token to database
       await storage.createPasswordResetToken(user.id, resetToken, expiresAt);
-      const baseUrl = process.env.APP_URL ||
-        (process.env.NODE_ENV === 'production' ? 'https://fayaflex.com' : 'http://localhost:5000');
+      
+      // Build reset link
+      const baseUrl = process.env.APP_URL || 
+        (process.env.NODE_ENV === 'production' 
+          ? 'https://fayaflex.com' 
+          : 'http://localhost:5000');
       const resetLink = `${baseUrl}/reset-password?token=${resetToken}`;
+      
+      // Send password reset email
       const emailSent = await sendPasswordResetEmail(email, resetLink);
       if (emailSent) {
         console.log(`[Password Reset] Email sent to ${email}`);
       } else {
-        console.log(`[Password Reset] Email not sent. Reset link: ${resetLink}`);
+        console.log(`[Password Reset] Email not sent (check config). Reset link: ${resetLink}`);
       }
-      res.status(200).json({
-        message: "If an account with that email exists, a password reset link has been sent.",
+      
+      res.status(200).json({ 
+        message: "If an account with that email exists, a password reset link has been sent." 
       });
     } catch (error) {
       console.error("Error in forgot password:", error);
@@ -642,29 +747,45 @@ export function setupAuth(app: Express) {
     }
   });
 
+  // Reset password with token
   app.post("/api/auth/reset-password", async (req, res) => {
     try {
       const { token, password } = req.body;
+      
       if (!token || typeof token !== 'string') {
         return res.status(400).json({ message: "Reset token is required" });
       }
+      
       if (!password || typeof password !== 'string' || password.length < 6) {
         return res.status(400).json({ message: "Password must be at least 6 characters" });
       }
+      
+      // Find the token
       const resetToken = await storage.getPasswordResetToken(token);
+      
       if (!resetToken) {
         return res.status(400).json({ message: "Invalid or expired reset token" });
       }
+      
+      // Check if token is expired
       if (new Date() > resetToken.expiresAt) {
         return res.status(400).json({ message: "Reset token has expired" });
       }
+      
+      // Check if token was already used
       if (resetToken.used) {
         return res.status(400).json({ message: "This reset link has already been used" });
       }
+      
+      // Update user's password
       const hashedPassword = await hashPassword(password);
       await storage.updateUser(resetToken.userId, { password: hashedPassword });
+      
+      // Mark token as used
       await storage.markPasswordResetTokenUsed(resetToken.id);
+      
       console.log(`[Password Reset] Password successfully reset for user: ${resetToken.userId}`);
+      
       res.status(200).json({ message: "Password has been reset successfully" });
     } catch (error) {
       console.error("Error in reset password:", error);
@@ -672,52 +793,63 @@ export function setupAuth(app: Express) {
     }
   });
 
+  // Validate reset token (for frontend to check before showing form)
   app.get("/api/auth/validate-reset-token", async (req, res) => {
     try {
       const token = req.query.token as string;
+      console.log(`[Token Validation] Received token: ${token ? token.substring(0, 10) + '...' : 'none'}`);
+      
       if (!token) {
         return res.status(400).json({ valid: false, message: "Token is required" });
       }
+      
       const resetToken = await storage.getPasswordResetToken(token);
+      console.log(`[Token Validation] Token found in DB: ${!!resetToken}`);
+      
       if (!resetToken) {
         return res.status(400).json({ valid: false, message: "Invalid reset token" });
       }
+      
+      // Check if token was already used FIRST
       if (resetToken.used) {
         return res.status(410).json({ valid: false, message: "This reset link has already been used" });
       }
+      
       if (new Date() > resetToken.expiresAt) {
         return res.status(410).json({ valid: false, message: "Reset token has expired" });
       }
+      
       res.status(200).json({ valid: true });
     } catch (error) {
       console.error("Error validating reset token:", error);
       res.status(500).json({ valid: false, message: "An error occurred" });
     }
   });
+
 }
 
-// ── requireAuth middleware ────────────────────────────────────────────────────
-// Checks (in order): JWT Bearer (mobile) → Clerk session (web) → passport session (passkeys)
+// Enhanced authentication middleware that supports both session and JWT
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
-  // 1. JWT Bearer — set by the global middleware in setupAuth
-  if ((req as any).user) return next();
-
-  // 2. Clerk session (web)
-  const clerkAuth = getAuth(req);
-  if (clerkAuth?.userId) {
-    const userId = (clerkAuth.sessionClaims?.userId as string) || clerkAuth.userId;
-    const dbUser = await findOrProvisionUser(userId);
-    if (dbUser) {
-      (req as any).user = dbUser;
-      return next();
+  // Check session-based auth first (for web app)
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  
+  // Check JWT token auth (for mobile app)
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.substring(7);
+    const decoded = verifyAuthToken(token);
+    
+    if (decoded) {
+      // Load user from database and attach to request
+      const user = await storage.getUser(decoded.userId);
+      if (user) {
+        req.user = user;
+        return next();
+      }
     }
   }
-
-  // 3. Passport session (used by passkeys)
-  const isPassportAuth = (req as any).isAuthenticated?.();
-  if (isPassportAuth) return next();
-
+  
   return res.status(401).json({ message: "Unauthorized" });
 };
-
-export { isAuthenticated as requireAuth };

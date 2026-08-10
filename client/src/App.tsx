@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient, apiRequest } from "./lib/queryClient";
-import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
@@ -48,147 +48,13 @@ import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { App as CapApp } from "@capacitor/app";
 
-// Clerk imports
-import {
-  ClerkProvider,
-  SignIn,
-  SignUp,
-  useClerk,
-  useAuth as useClerkAuth,
-} from "@clerk/react";
-import { publishableKeyFromHost } from "@clerk/react/internal";
-import { shadcn } from "@clerk/themes";
-
-const isNative = Capacitor.isNativePlatform();
-
-// ── Clerk configuration ───────────────────────────────────────────────────────
-// REQUIRED — resolves the key from window.location.hostname so the same build
-// serves multiple Clerk custom domains. Do not inline the env var.
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-
-// REQUIRED — empty in dev (Clerk hits FAPI directly), auto-set in prod.
-// Do NOT gate on import.meta.env.PROD — the empty dev value is intentional.
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-// Clerk passes full paths to routerPush/routerReplace; wouter's setLocation
-// prepends the base — strip it to avoid doubling.
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || "/"
-    : path;
-}
-
-// FayaFlex-branded Clerk appearance (Tailwind v3 — no cssLayerName needed)
-const clerkAppearance = {
-  theme: shadcn,
-  options: {
-    logoPlacement: "inside" as const,
-    logoLinkUrl: basePath || "/",
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
-  },
-  variables: {
-    colorPrimary: "#00A63E",
-    colorForeground: "#111827",
-    colorMutedForeground: "#6b7280",
-    colorDanger: "#ef4444",
-    colorBackground: "#ffffff",
-    colorInput: "#f9fafb",
-    colorInputForeground: "#111827",
-    colorNeutral: "#d1fae5",
-    fontFamily: "system-ui, -apple-system, sans-serif",
-    borderRadius: "10px",
-  },
-  elements: {
-    rootBox: "w-full flex justify-center",
-    cardBox: "bg-white rounded-2xl w-[440px] max-w-full overflow-hidden shadow-lg",
-    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "text-gray-900 font-semibold",
-    headerSubtitle: "text-gray-500",
-    socialButtonsBlockButtonText: "text-gray-700",
-    formFieldLabel: "text-gray-700 font-medium",
-    footerActionLink: "text-green-600 hover:text-green-700",
-    footerActionText: "text-gray-500",
-    dividerText: "text-gray-400",
-    identityPreviewEditButton: "text-green-600",
-    formFieldSuccessText: "text-green-600",
-    alertText: "text-gray-700",
-    logoBox: "flex justify-center",
-    logoImage: "h-12 w-auto",
-    socialButtonsBlockButton: "border border-gray-200 hover:bg-gray-50",
-    formButtonPrimary: "bg-green-600 hover:bg-green-700 text-white",
-    formFieldInput: "border-gray-300 rounded-[10px]",
-    footerAction: "bg-transparent",
-    dividerLine: "bg-gray-200",
-    alert: "border-red-200 bg-red-50",
-    otpCodeFieldInput: "border-gray-300",
-    formFieldRow: "",
-    main: "",
-  },
-};
-
-// ── Sign-in / Sign-up pages ───────────────────────────────────────────────────
-function SignInPage() {
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-green-50/50 dark:bg-green-950/20 px-4">
-      <SignIn
-        routing="path"
-        path={`${basePath}/sign-in`}
-        signUpUrl={`${basePath}/sign-up`}
-      />
-    </div>
-  );
-}
-
-function SignUpPage() {
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-green-50/50 dark:bg-green-950/20 px-4">
-      <SignUp
-        routing="path"
-        path={`${basePath}/sign-up`}
-        signInUrl={`${basePath}/sign-in`}
-      />
-    </div>
-  );
-}
-
-// ── Cache invalidator when Clerk user changes ─────────────────────────────────
-function ClerkQueryClientCacheInvalidator() {
-  const { addListener } = useClerk();
-  const qc = useQueryClient();
-  const prevUserIdRef = useRef<string | null | undefined>(undefined);
-
-  useEffect(() => {
-    const unsubscribe = addListener(({ user }) => {
-      const userId = user?.id ?? null;
-      if (
-        prevUserIdRef.current !== undefined &&
-        prevUserIdRef.current !== userId
-      ) {
-        qc.clear();
-      }
-      prevUserIdRef.current = userId;
-    });
-    return unsubscribe;
-  }, [addListener, qc]);
-
-  return null;
-}
-
-// ── Team type ─────────────────────────────────────────────────────────────────
 type Team = {
   id: number;
   name: string;
   memberCount: number;
 };
 
-// ── App route switch ──────────────────────────────────────────────────────────
-function AppRouter() {
+function Router() {
   const { user, isLoading } = useAuth();
 
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<Team[] | null>({
@@ -200,7 +66,6 @@ function AppRouter() {
   if (isLoading || !user) {
     return (
       <Switch>
-        {/* Keep /auth for native mobile; web redirects in the outer Switch */}
         <Route path="/auth" component={AuthPage} />
         <Route path="/join/:code" component={JoinTeam} />
         <Route path="/reset-password" component={ResetPassword} />
@@ -225,10 +90,12 @@ function AppRouter() {
     );
   }
 
+  // Check if user has skipped team selection (allow solo exploration)
   const skipKey = user ? `fayaflex_skip_team_${user.id}` : '';
   const hasSkippedTeam = skipKey && localStorage.getItem(skipKey) === 'true';
-
+  
   if (!teams || teams.length === 0) {
+    // Allow users who skipped team selection to explore the app
     if (!hasSkippedTeam) {
       return (
         <Switch>
@@ -276,19 +143,18 @@ function AppRouter() {
   );
 }
 
-// ── Authenticated app shell ───────────────────────────────────────────────────
 function AuthenticatedApp() {
   const { user, isLoading } = useAuth();
-  const { isLoaded: clerkIsLoaded, isSignedIn } = useClerkAuth();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [, setLocation] = useLocation();
 
-  // Handle deep links via fayaflex:// custom URL scheme (native only)
+  // Handle deep links opened via fayaflex:// custom URL scheme (native platforms only)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let listener: any;
     CapApp.addListener("appUrlOpen", (event) => {
       try {
+        // fayaflex://join/CODE  →  hostname = "join", pathname = "/CODE"
         const url = new URL(event.url);
         if (url.protocol === "fayaflex:" && url.hostname === "join") {
           const code = url.pathname.replace(/^\//, "");
@@ -301,12 +167,20 @@ function AuthenticatedApp() {
     return () => { listener?.remove(); };
   }, [setLocation]);
 
+  // Auto-sync health data when app is in use (native platforms only)
   useAutoHealthSync();
+  
+  // Enable swipe-right from left edge to go back
   useSwipeBack();
 
+  // Initialize push notifications once user is authenticated. We also stamp
+  // the active user id so push token / status keys in localStorage are
+  // scoped per account (prevents cross-account leakage on shared devices).
   useEffect(() => {
     if (user) {
       setActivePushUser(user.id);
+      // Slight delay so we don't request permission the moment the app opens —
+      // user has had a chance to see the dashboard first
       const t = setTimeout(() => {
         initPushNotifications().catch((e) => console.warn("[Push] init failed:", e));
       }, 3000);
@@ -317,13 +191,14 @@ function AuthenticatedApp() {
   useEffect(() => {
     if (user) {
       const onboardingKey = `fayaflex_onboarding_seen_${user.id}`;
-      if (!localStorage.getItem(onboardingKey)) {
+      const hasSeenOnboarding = localStorage.getItem(onboardingKey);
+      if (!hasSeenOnboarding) {
         setShowOnboarding(true);
       }
     }
   }, [user]);
 
-  // Handle pending team join after login/register
+  // Handle pending team join after login/register (set by JoinTeam page)
   useEffect(() => {
     if (!user) return;
     const raw = sessionStorage.getItem("fayaflex_pending_join");
@@ -339,7 +214,7 @@ function AuthenticatedApp() {
     } catch {}
   }, [user]);
 
-  // Handle team creation draft after registration
+  // Handle team creation draft after registration (set by zero-login wizard)
   useEffect(() => {
     if (!user) return;
     const raw = sessionStorage.getItem("fayaflex_draft_team");
@@ -360,20 +235,13 @@ function AuthenticatedApp() {
 
   const handleOnboardingComplete = () => {
     if (user) {
-      localStorage.setItem(`fayaflex_onboarding_seen_${user.id}`, "true");
+      const onboardingKey = `fayaflex_onboarding_seen_${user.id}`;
+      localStorage.setItem(onboardingKey, "true");
     }
     setShowOnboarding(false);
   };
 
-  // Show the spinner ONLY when Clerk confirms the user IS signed in but local
-  // profile is still fetching. For unauthenticated visitors (or while Clerk is
-  // still initializing), show public routes immediately so the landing page
-  // renders without a stuck loading screen.
-  const showSpinner = isNative
-    ? isLoading && !user
-    : (isLoading && !user && isSignedIn === true);
-
-  if (showSpinner) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -385,13 +253,9 @@ function AuthenticatedApp() {
   }
 
   if (!user) {
-    // Clerk has either confirmed no session, or hasn't initialized yet — either
-    // way, we render the public-facing routes optimistically. When Clerk finishes
-    // loading for an authenticated user, this re-renders and the spinner shows
-    // briefly before the app shell takes over.
     return (
       <>
-        <AppRouter />
+        <Router />
         <Toaster />
       </>
     );
@@ -406,12 +270,12 @@ function AuthenticatedApp() {
         />
       )}
       {!showOnboarding && <ProfileCompletionGate user={user} />}
-      <div
+      <div 
         className="min-h-screen bg-background"
         style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
       >
         <main className="min-h-screen">
-          <AppRouter />
+          <Router />
         </main>
         <BottomNavigation />
       </div>
@@ -420,7 +284,6 @@ function AuthenticatedApp() {
   );
 }
 
-// ── Foreground push notification banner ──────────────────────────────────────
 function ForegroundPushBanner() {
   const { toast } = useToast();
   useEffect(() => {
@@ -437,54 +300,24 @@ function ForegroundPushBanner() {
   return null;
 }
 
-// ── ClerkProvider wrapper with wouter routing integration ─────────────────────
-function ClerkProviderWithApp() {
-  const [, setLocation] = useLocation();
-
-  return (
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
-      <QueryClientProvider client={queryClient}>
-        <ClerkQueryClientCacheInvalidator />
-        <TooltipProvider>
-          <AuthProvider>
-            <ForegroundPushBanner />
-            <Switch>
-              {/* REQUIRED: /*? catches both bare URL and Clerk OAuth sub-paths */}
-              <Route path="/sign-in/*?" component={SignInPage} />
-              <Route path="/sign-up/*?" component={SignUpPage} />
-              {/* On web, /auth redirects to Clerk's sign-in; native keeps AuthPage */}
-              <Route path="/auth">
-                {isNative ? <AuthPage /> : <Redirect to="/sign-in" />}
-              </Route>
-              {/* Catch-all: AuthenticatedApp handles all other routes */}
-              <Route>
-                <AuthenticatedApp />
-              </Route>
-            </Switch>
-          </AuthProvider>
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ClerkProvider>
-  );
-}
-
-// ── Root app ──────────────────────────────────────────────────────────────────
 function App() {
   useEffect(() => {
+    // Hide splash screen when app is loaded (for native mobile apps)
     if (Capacitor.isNativePlatform()) {
       SplashScreen.hide();
     }
   }, []);
 
-  return <ClerkProviderWithApp />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AuthProvider>
+          <ForegroundPushBanner />
+          <AuthenticatedApp />
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
 }
 
 export default App;
