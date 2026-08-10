@@ -41,6 +41,7 @@ export default function BottomNavigation() {
 
   const [logOpen, setLogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [emptyPromptOpen, setEmptyPromptOpen] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
 
@@ -139,6 +140,70 @@ export default function BottomNavigation() {
       });
     } finally {
       setSyncing(false);
+    }
+  };
+
+  // First-time connect: kick off the native health permission flow directly
+  // (HealthKit on iOS / Health Connect on Android) and run an initial 30-day
+  // sync — same flow as the "Connect" button on the Track Activity page.
+  // Falls back to the Track Activity page when native health isn't usable
+  // (e.g. Health Connect not installed, Huawei devices).
+  const connectHealth = async () => {
+    setConnecting(true);
+    try {
+      const provider = await healthService.getProviderName();
+      const displayName =
+        provider === "apple_health" ? "Apple Health" :
+        provider === "huawei_health" ? "Huawei Health" : "Health Connect";
+
+      const available = provider === "huawei_health" ? false : await healthService.isAvailable();
+      if (!available) {
+        // Can't run the native flow here — send them to the devices page,
+        // which has install instructions and provider-specific handling.
+        navigate("/track");
+        return;
+      }
+
+      const granted = await healthService.requestPermissions();
+      if (!granted) {
+        throw new Error(
+          `Permission denied. Please allow FayaFlex to read your data in ${displayName}.`
+        );
+      }
+
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - 30);
+
+      const [healthData, detailedWorkouts] = await Promise.all([
+        healthService.getHealthData(startDate, endDate, (user as any)?.bmr),
+        healthService.getDetailedWorkouts(30).catch(() => [] as any[]),
+      ]);
+
+      await apiRequest("POST", "/api/devices/sync", {
+        provider,
+        activities: healthData,
+        workouts: detailedWorkouts,
+      });
+
+      invalidateTodayQueries();
+      queryClient.invalidateQueries({ queryKey: ["/api/goals/suggested"] });
+      toast({
+        title: "Connected!",
+        description: `Successfully connected to ${displayName} and synced your fitness data.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Connection failed",
+        description:
+          error?.message ||
+          "Couldn't connect to your phone's health app. You can also connect from the Track page.",
+        variant: "destructive",
+      });
+      navigate("/track");
+    } finally {
+      setConnecting(false);
+      setChooserOpen(false);
     }
   };
 
@@ -245,18 +310,24 @@ export default function BottomNavigation() {
             <button
               type="button"
               onClick={() => {
-                setChooserOpen(false);
-                // Send new users to the Track Activity page (Fitness Devices
-                // tab is the default on native) where they can actually
-                // connect Apple Health / Health Connect / Garmin — NOT the
-                // informational Health Data Usage / privacy page.
-                navigate("/track");
+                // Kick off the native health permission + first-sync flow
+                // directly (HealthKit / Health Connect). The chooser stays
+                // open (with all actions disabled) until the flow settles so
+                // the user sees progress and can't trigger conflicting
+                // actions. Falls back to the Track Activity page if native
+                // health isn't usable.
+                connectHealth();
               }}
+              disabled={connecting}
               data-testid="button-chooser-connect-health"
-              className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left"
+              className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left disabled:opacity-60"
             >
               <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <Heart className="h-4 w-4 text-primary" />
+                {connecting ? (
+                  <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                ) : (
+                  <Heart className="h-4 w-4 text-primary" />
+                )}
               </div>
               <div className="min-w-0">
                 <p className="font-semibold">Connect Health</p>
@@ -271,8 +342,9 @@ export default function BottomNavigation() {
                 setChooserOpen(false);
                 setLogOpen(true);
               }}
+              disabled={connecting}
               data-testid="button-chooser-log-manual"
-              className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left"
+              className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left disabled:opacity-60"
             >
               <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                 <PencilLine className="h-4 w-4 text-primary" />
@@ -286,7 +358,9 @@ export default function BottomNavigation() {
             </button>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-chooser-cancel">Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={connecting} data-testid="button-chooser-cancel">
+              Cancel
+            </AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
