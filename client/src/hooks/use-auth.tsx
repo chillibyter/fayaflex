@@ -4,9 +4,13 @@ import {
   useMutation,
   UseMutationResult,
 } from "@tanstack/react-query";
+import { useClerk, useAuth as useClerkAuth } from "@clerk/react";
+import { Capacitor } from "@capacitor/core";
 import { insertUserSchema, type User, type InsertUser } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient, setAuthToken, clearAuthToken } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+
+const isNative = Capacitor.isNativePlatform();
 
 type AuthContextType = {
   user: User | null;
@@ -28,6 +32,14 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+
+  // Clerk hooks — used for web auth state
+  const { isLoaded, isSignedIn } = useClerkAuth();
+  const { signOut } = useClerk();
+
+  // Fetch the full local user profile.
+  // - Web: only query once Clerk has validated the session (avoids 401 race)
+  // - Native: always query; JWT Bearer token is sent via Authorization header
   const {
     data: user,
     error,
@@ -36,8 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/auth/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     staleTime: 0,
+    enabled: isNative ? true : (isLoaded && isSignedIn === true),
   });
 
+  // loginMutation — used by mobile native (web uses Clerk's sign-in page)
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       const res = await apiRequest("POST", "/api/login", credentials);
@@ -63,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  // registerMutation — used by mobile native (web uses Clerk's sign-up page)
   const registerMutation = useMutation({
     mutationFn: async (credentials: InsertUser) => {
       const res = await apiRequest("POST", "/api/register", credentials);
@@ -88,22 +103,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  // logoutMutation — Clerk signOut on web, POST /api/logout on native
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      // Best-effort: unregister this device's push token before clearing session
+      // Best-effort: unregister push token before clearing session
       try {
         const { disablePushNotifications } = await import("@/lib/pushNotifications");
         await disablePushNotifications();
       } catch {}
-      await apiRequest("POST", "/api/logout");
+
+      // Clear query cache before navigating away
+      queryClient.setQueryData(["/api/auth/user"], null);
       await clearAuthToken();
+
+      if (isNative) {
+        await apiRequest("POST", "/api/logout");
+      } else {
+        // Clerk manages the browser session; signOut clears the cookie and redirects
+        await signOut({ redirectUrl: "/" });
+      }
     },
     onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
-      toast({
-        title: "Logged out",
-        description: "You've been successfully logged out",
-      });
+      queryClient.clear();
+      if (isNative) {
+        toast({
+          title: "Logged out",
+          description: "You've been successfully logged out",
+        });
+      }
+      // Web: Clerk's signOut already navigated to "/" — no toast needed
     },
     onError: (error: Error) => {
       toast({
@@ -118,7 +146,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user: user ?? null,
-        isLoading,
+        // Web: loading until Clerk has validated session AND user profile is fetched
+        // Native: loading is just the query state
+        isLoading: isNative ? isLoading : (!isLoaded || isLoading),
         error,
         loginMutation,
         logoutMutation,

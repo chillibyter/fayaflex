@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Capacitor } from "@capacitor/core";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +14,10 @@ import {
 } from "@/components/ui/dialog";
 import { Trophy, Users, TrendingUp, Target, Footprints, Flame, Dumbbell, ChevronRight, ArrowLeft, CheckCircle } from "lucide-react";
 import RotatingBanner, { defaultBannerMessages } from "@/components/RotatingBanner";
+
+const isNative = Capacitor.isNativePlatform();
+// Web uses Clerk's sign-in page; native keeps the existing AuthPage
+const authPath = isNative ? "/auth" : "/sign-in";
 
 type GoalType = "steps" | "calories" | "workouts";
 
@@ -43,7 +48,7 @@ export default function Landing() {
       JSON.stringify({ teamName: teamName.trim(), goalType })
     );
     setWizardOpen(false);
-    setLocation("/auth");
+    setLocation(authPath);
   };
 
   return (
@@ -57,7 +62,7 @@ export default function Landing() {
           />
           <h1 className="text-xl font-bold">FayaFlex</h1>
         </div>
-        <a href="/auth">
+        <a href={authPath}>
           <Button data-testid="button-login">Log In</Button>
         </a>
       </header>
@@ -91,7 +96,7 @@ export default function Landing() {
                 <Users className="h-5 w-5 mr-2" />
                 Start a New Team
               </Button>
-              <a href="/auth">
+              <a href={authPath}>
                 <Button size="lg" variant="outline" className="text-lg" data-testid="button-get-started">
                   Get Started
                 </Button>

@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Architecture
 - **Server Framework**: Express.js with TypeScript, following a RESTful API design.
-- **Authentication**: Multi-method authentication including username/password (Passport.js local strategy, Scrypt hashing) and WebAuthn/Passkey for biometric login. Supports session cookies (web) and JWT tokens (mobile). Zod validation is used on auth endpoints.
+- **Authentication**: Clerk manages web authentication (email/password, OAuth, sessions via cookies). Mobile (Capacitor native) uses JWT Bearer tokens issued by the server. Passkeys (WebAuthn) are supported via SimpleWebAuthn with Passport.js session for the passkey challenge/verify flow. Google and Apple Sign-In are handled server-side for mobile native clients. Zod validation is used on auth endpoints.
 - **API Structure**: Comprehensive RESTful API for user, team, activity, leaderboard, notification, and passkey management.
 - **Core Features**:
     - **Team Management**: CRUD operations for teams and member management.

@@ -1,7 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./auth";
+import { setupAuth, isAuthenticated, clerkClient } from "./auth";
+import { getAuth } from "@clerk/express";
 import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
 import { applyRoutePrivacy, type RoutePrivacy } from "@shared/polyline";
 
@@ -306,19 +307,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      
-      // Delete all user data
+
+      // Delete all local user data first
       await storage.deleteUser(userId);
-      
-      // Destroy the session
-      req.logout((err: any) => {
-        if (err) {
-          console.error("Error logging out after account deletion:", err);
-        }
-        req.session.destroy((sessionErr: any) => {
-          if (sessionErr) {
-            console.error("Error destroying session after account deletion:", sessionErr);
+
+      // Revoke Clerk account if this is a Clerk-authenticated user.
+      // Deleting the Clerk user prevents JIT re-provisioning from recreating
+      // the local row after the next request using the still-valid cookie.
+      const clerkAuth = getAuth(req);
+      if (clerkAuth?.userId) {
+        try {
+          await clerkClient.users.deleteUser(clerkAuth.userId);
+        } catch (clerkErr: any) {
+          // 404 = user not in Clerk (mobile JWT user) — safe to ignore
+          if (clerkErr?.status !== 404) {
+            console.error("[Auth] Failed to delete Clerk user after account deletion:", clerkErr);
           }
+        }
+      }
+
+      // Destroy the passport/express-session (used by passkeys + Garmin)
+      req.logout((err: any) => {
+        if (err) console.error("Error logging out after account deletion:", err);
+        req.session.destroy((sessionErr: any) => {
+          if (sessionErr) console.error("Error destroying session after account deletion:", sessionErr);
           res.json({ message: "Account deleted successfully" });
         });
       });
