@@ -1,6 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useState } from "react";
-import { Home, User, Trophy, Users, Plus, RefreshCw, Loader2, Heart, PencilLine } from "lucide-react";
+import { Home, User, Trophy, Users, Plus, RefreshCw, Loader2 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { useQuery } from "@tanstack/react-query";
 import LogActivityDialog from "@/components/LogActivityDialog";
@@ -41,9 +41,7 @@ export default function BottomNavigation() {
 
   const [logOpen, setLogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [connecting, setConnecting] = useState(false);
   const [emptyPromptOpen, setEmptyPromptOpen] = useState(false);
-  const [chooserOpen, setChooserOpen] = useState(false);
 
   // We only consider the FAB "sync mode" on native platforms where the
   // health-service is actually wired up. On the web build (and inside the
@@ -143,70 +141,6 @@ export default function BottomNavigation() {
     }
   };
 
-  // First-time connect: kick off the native health permission flow directly
-  // (HealthKit on iOS / Health Connect on Android) and run an initial 30-day
-  // sync — same flow as the "Connect" button on the Track Activity page.
-  // Falls back to the Track Activity page when native health isn't usable
-  // (e.g. Health Connect not installed, Huawei devices).
-  const connectHealth = async () => {
-    setConnecting(true);
-    try {
-      const provider = await healthService.getProviderName();
-      const displayName =
-        provider === "apple_health" ? "Apple Health" :
-        provider === "huawei_health" ? "Huawei Health" : "Health Connect";
-
-      const available = provider === "huawei_health" ? false : await healthService.isAvailable();
-      if (!available) {
-        // Can't run the native flow here — send them to the devices page,
-        // which has install instructions and provider-specific handling.
-        navigate("/track");
-        return;
-      }
-
-      const granted = await healthService.requestPermissions();
-      if (!granted) {
-        throw new Error(
-          `Permission denied. Please allow FayaFlex to read your data in ${displayName}.`
-        );
-      }
-
-      const endDate = new Date();
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 30);
-
-      const [healthData, detailedWorkouts] = await Promise.all([
-        healthService.getHealthData(startDate, endDate, (user as any)?.bmr),
-        healthService.getDetailedWorkouts(30).catch(() => [] as any[]),
-      ]);
-
-      await apiRequest("POST", "/api/devices/sync", {
-        provider,
-        activities: healthData,
-        workouts: detailedWorkouts,
-      });
-
-      invalidateTodayQueries();
-      queryClient.invalidateQueries({ queryKey: ["/api/goals/suggested"] });
-      toast({
-        title: "Connected!",
-        description: `Successfully connected to ${displayName} and synced your fitness data.`,
-      });
-    } catch (error: any) {
-      toast({
-        title: "Connection failed",
-        description:
-          error?.message ||
-          "Couldn't connect to your phone's health app. You can also connect from the Track page.",
-        variant: "destructive",
-      });
-      navigate("/track");
-    } finally {
-      setConnecting(false);
-      setChooserOpen(false);
-    }
-  };
-
   const handleFabClick = () => {
     if (syncing) return;
     if (syncMode) {
@@ -214,9 +148,10 @@ export default function BottomNavigation() {
       // one-tap sync behavior.
       runDeviceSync();
     } else if (isNative) {
-      // Native build but nothing connected yet — show the new chooser so
-      // the user can either connect a health source or log manually.
-      setChooserOpen(true);
+      // Native build but nothing connected yet — go to the Track Activity
+      // page (same page as Profile → "Log activity"), where the user can
+      // connect a health source or log manually.
+      navigate("/track");
     } else {
       // Web build — no native health to connect to, go straight to manual.
       setLogOpen(true);
@@ -254,7 +189,9 @@ export default function BottomNavigation() {
             );
           })}
 
-          {/* Center FAB — syncs from device when one is connected, otherwise opens the manual log dialog. */}
+          {/* Center FAB — syncs from device when one is connected; when nothing
+              is connected it goes to the Track Activity page on native, or
+              opens the manual log dialog on web. */}
           <div className="flex flex-col items-center justify-center min-w-[72px]">
             <button
               type="button"
@@ -294,76 +231,6 @@ export default function BottomNavigation() {
       </nav>
 
       <LogActivityDialog open={logOpen} onOpenChange={setLogOpen} />
-
-      {/* First-time chooser shown when a native user taps Sync but hasn't
-          connected any health source yet. */}
-      <AlertDialog open={chooserOpen} onOpenChange={setChooserOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>How would you like to track?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Connect your phone's health app to sync workouts automatically,
-              or log this activity manually.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="grid gap-2 py-2">
-            <button
-              type="button"
-              onClick={() => {
-                // Kick off the native health permission + first-sync flow
-                // directly (HealthKit / Health Connect). The chooser stays
-                // open (with all actions disabled) until the flow settles so
-                // the user sees progress and can't trigger conflicting
-                // actions. Falls back to the Track Activity page if native
-                // health isn't usable.
-                connectHealth();
-              }}
-              disabled={connecting}
-              data-testid="button-chooser-connect-health"
-              className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left disabled:opacity-60"
-            >
-              <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                {connecting ? (
-                  <Loader2 className="h-4 w-4 text-primary animate-spin" />
-                ) : (
-                  <Heart className="h-4 w-4 text-primary" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold">Connect Health</p>
-                <p className="text-xs text-muted-foreground">
-                  Sync steps, calories &amp; workouts from your phone
-                </p>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setChooserOpen(false);
-                setLogOpen(true);
-              }}
-              disabled={connecting}
-              data-testid="button-chooser-log-manual"
-              className="flex items-start gap-3 p-3 rounded-md border hover-elevate text-left disabled:opacity-60"
-            >
-              <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <PencilLine className="h-4 w-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold">Log Workout Manually</p>
-                <p className="text-xs text-muted-foreground">
-                  Enter today's activity yourself
-                </p>
-              </div>
-            </button>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={connecting} data-testid="button-chooser-cancel">
-              Cancel
-            </AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog open={emptyPromptOpen} onOpenChange={setEmptyPromptOpen}>
         <AlertDialogContent>
