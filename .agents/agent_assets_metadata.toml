@@ -131,3 +131,10 @@ id = "WHQ_KywAaNzk_MupEfGHQ"
 uri = "file://ANDROID_PUBLISHING_STEP_BY_STEP.md"
 type = "text"
 title = "FayaFlex — Android (Google Play) Publishing Guide"
+
+[[outputs]]
+id = "krZX4MVnhy6FirEgoip8D"
+uri = "file://exports/FayaFlex_Production_User_Report_30d_Aug2026.pptx"
+type = "slides"
+title = "FayaFlex Production User Report — 30 Days"
+description = "Nine-slide PowerPoint covering production user growth, activation, engagement, retention, health-source mix, month-on-month changes, and recommended priorities."
