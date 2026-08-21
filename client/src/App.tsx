@@ -38,30 +38,17 @@ import JoinTeam from "@/pages/JoinTeam";
 import NotFound from "@/pages/not-found";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
 import ProfileCompletionGate from "@/components/ProfileCompletionGate";
+import ActivationChecklist from "@/components/ActivationChecklist";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useAutoHealthSync } from "@/hooks/use-auto-health-sync";
 import { useSwipeBack } from "@/hooks/use-swipe-back";
 import { initPushNotifications, setActivePushUser } from "@/lib/pushNotifications";
-import { useQuery } from "@tanstack/react-query";
-import { getQueryFn } from "@/lib/queryClient";
 import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { App as CapApp } from "@capacitor/app";
 
-type Team = {
-  id: number;
-  name: string;
-  memberCount: number;
-};
-
 function Router() {
   const { user, isLoading } = useAuth();
-
-  const { data: teams = [], isLoading: isLoadingTeams } = useQuery<Team[] | null>({
-    queryKey: ['/api/teams'],
-    queryFn: getQueryFn({ on401: "returnNull" }),
-    enabled: !!user,
-  });
 
   if (isLoading || !user) {
     return (
@@ -77,35 +64,6 @@ function Router() {
         <Route component={Landing} />
       </Switch>
     );
-  }
-
-  if (isLoadingTeams) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-          <p className="mt-4 text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Check if user has skipped team selection (allow solo exploration)
-  const skipKey = user ? `fayaflex_skip_team_${user.id}` : '';
-  const hasSkippedTeam = skipKey && localStorage.getItem(skipKey) === 'true';
-  
-  if (!teams || teams.length === 0) {
-    // Allow users who skipped team selection to explore the app
-    if (!hasSkippedTeam) {
-      return (
-        <Switch>
-          <Route path="/auth"><Redirect to="/" /></Route>
-          <Route path="/team-selection" component={TeamSelection} />
-          <Route path="/" component={TeamSelection} />
-          <Route component={TeamSelection} />
-        </Switch>
-      );
-    }
   }
 
   return (
@@ -145,8 +103,25 @@ function Router() {
 
 function AuthenticatedApp() {
   const { user, isLoading } = useAuth();
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingCompletedFor, setOnboardingCompletedFor] = useState<string | null>(null);
+  const [profileGateCompletedFor, setProfileGateCompletedFor] = useState<string | null>(null);
   const [, setLocation] = useLocation();
+
+  const onboardingKey = user ? `fayaflex_onboarding_seen_${user.id}` : "";
+  const showOnboarding = Boolean(
+    user
+      && onboardingCompletedFor !== user.id
+      && localStorage.getItem(onboardingKey) !== "true",
+  );
+  const profileGateKey = user ? `fayaflex_profile_gate_complete_${user.id}` : "";
+  const profileGateComplete = Boolean(
+    user?.firstName
+      && (
+        user.townId
+        || profileGateCompletedFor === user.id
+        || localStorage.getItem(profileGateKey) === "true"
+      ),
+  );
 
   // Handle deep links opened via fayaflex:// custom URL scheme (native platforms only)
   useEffect(() => {
@@ -188,16 +163,6 @@ function AuthenticatedApp() {
     }
   }, [user]);
 
-  useEffect(() => {
-    if (user) {
-      const onboardingKey = `fayaflex_onboarding_seen_${user.id}`;
-      const hasSeenOnboarding = localStorage.getItem(onboardingKey);
-      if (!hasSeenOnboarding) {
-        setShowOnboarding(true);
-      }
-    }
-  }, [user]);
-
   // Handle pending team join after login/register (set by JoinTeam page)
   useEffect(() => {
     if (!user) return;
@@ -235,10 +200,9 @@ function AuthenticatedApp() {
 
   const handleOnboardingComplete = () => {
     if (user) {
-      const onboardingKey = `fayaflex_onboarding_seen_${user.id}`;
       localStorage.setItem(onboardingKey, "true");
+      setOnboardingCompletedFor(user.id);
     }
-    setShowOnboarding(false);
   };
 
   if (isLoading) {
@@ -269,7 +233,17 @@ function AuthenticatedApp() {
           onSkip={handleOnboardingComplete}
         />
       )}
-      {!showOnboarding && <ProfileCompletionGate user={user} />}
+      {!showOnboarding && !profileGateComplete && (
+        <ProfileCompletionGate
+          key={user.id}
+          user={user}
+          onComplete={() => setProfileGateCompletedFor(user.id)}
+        />
+      )}
+      <ActivationChecklist
+        userId={user.id}
+        blocked={showOnboarding || !profileGateComplete}
+      />
       <div 
         className="min-h-screen bg-background"
         style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px) + 0.5rem)' }}

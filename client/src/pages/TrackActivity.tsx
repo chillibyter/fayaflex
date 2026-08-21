@@ -26,7 +26,10 @@ import { Capacitor } from "@capacitor/core";
 export default function TrackActivity() {
   // Default to Manual Entry on web, Fitness Devices on mobile apps
   const isMobile = Capacitor.isNativePlatform();
-  const defaultTab = isMobile ? "devices" : "manual";
+  const requestedTab = new URLSearchParams(window.location.search).get("tab");
+  const defaultTab = requestedTab === "devices" || requestedTab === "manual"
+    ? requestedTab
+    : isMobile ? "devices" : "manual";
   
   const [date, setDate] = useState<Date>(new Date());
   const [calories, setCalories] = useState(0);
@@ -137,7 +140,7 @@ export default function TrackActivity() {
     <div className="min-h-screen bg-background">
       <PageHeader title="Track Activity" backPath="/" />
       <div className="px-4 pt-4 pb-4">
-        <Tabs defaultValue={defaultTab} className="w-full">
+        <Tabs key={defaultTab} defaultValue={defaultTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="manual" className="data-[state=active]:bg-primary data-[state=active]:text-white" data-testid="tab-manual-entry">
               Manual Entry

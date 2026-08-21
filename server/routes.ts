@@ -333,13 +333,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       
-      // Get device connections for supported providers (native only)
-      const providers = ['apple_health', 'android_health', 'huawei_health'];
+      // Return connection status for every supported health source. Keep the
+      // OAuth credentials server-side; clients only need status and sync time.
+      const providers = ['apple_health', 'android_health', 'huawei_health', 'garmin_connect'];
       const connections = await Promise.all(
         providers.map(async (provider) => {
           const connection = await storage.getDeviceConnection(userId, provider);
-          return connection || {
-            userId,
+          return connection ? {
+            provider: connection.provider,
+            isConnected: connection.isConnected,
+            lastSyncAt: connection.lastSyncAt,
+          } : {
             provider,
             isConnected: false,
             lastSyncAt: null,

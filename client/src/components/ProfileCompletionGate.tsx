@@ -10,10 +10,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { User } from "@shared/schema";
 
-type Props = { user: User };
+type Props = {
+  user: User;
+  onComplete?: () => void;
+};
 
-export default function ProfileCompletionGate({ user }: Props) {
+export default function ProfileCompletionGate({ user, onComplete }: Props) {
   const { toast } = useToast();
+  const [completed, setCompleted] = useState(false);
   const [firstName, setFirstName] = useState(user.firstName ?? "");
   const [lastName, setLastName] = useState(user.lastName ?? "");
   const [location, setLocationState] = useState<{
@@ -35,7 +39,7 @@ export default function ProfileCompletionGate({ user }: Props) {
   // never trapped: if they can't find their town, they can skip and finish
   // it later from Profile settings.
   const wantsCity = !user.townId;
-  const open = needsName || wantsCity;
+  const open = !completed && (needsName || wantsCity);
 
   const trimmedFirst = firstName.trim();
   // Only the first name is a hard requirement now.
@@ -59,7 +63,10 @@ export default function ProfileCompletionGate({ user }: Props) {
     onSuccess: (updated) => {
       queryClient.setQueryData(["/api/auth/user"], updated);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      localStorage.setItem(`fayaflex_profile_gate_complete_${user.id}`, "true");
       toast({ title: "Profile complete", description: "Welcome to FayaFlex." });
+      setCompleted(true);
+      onComplete?.();
     },
     onError: () => {
       toast({
