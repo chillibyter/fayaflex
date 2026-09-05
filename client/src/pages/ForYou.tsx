@@ -442,12 +442,14 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
 
         {/* Image */}
         {post.imageUrl && (
-          <img
-            src={post.imageUrl}
-            alt="Post attachment"
-            className="w-full object-cover max-h-96"
-            data-testid={`img-feed-${post.id}`}
-          />
+          <div className="flex h-96 w-full items-center justify-center overflow-hidden bg-muted/30">
+            <img
+              src={post.imageUrl}
+              alt="Post attachment"
+              className="h-full w-full object-contain"
+              data-testid={`img-feed-${post.id}`}
+            />
+          </div>
         )}
 
         {/* Content */}
@@ -744,8 +746,8 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
       </div>
 
       {imagePreview && (
-        <div className="relative">
-          <img src={imagePreview} alt="Preview" className="rounded-md w-full max-h-60 object-cover" />
+        <div className="relative flex h-60 w-full items-center justify-center overflow-hidden rounded-md bg-muted/30">
+          <img src={imagePreview} alt="Preview" className="h-full w-full object-contain" />
           <Button
             size="icon"
             variant="secondary"
