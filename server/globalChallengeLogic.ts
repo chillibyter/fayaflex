@@ -7,6 +7,10 @@ export class ChallengeError extends Error {
 export function requirePlatformOwner(owner: boolean | undefined) {
   if (owner !== true) throw new ChallengeError(403, "Only the platform owner can manage global challenges");
 }
+// Provision independently per environment; never infer privileges from email.
+export function isConfiguredPlatformOwner(userId: string, configuredId = process.env.FAYAFLEX_OWNER_USER_ID): boolean {
+  return Boolean(userId && configuredId?.trim() && userId === configuredId.trim());
+}
 export function isDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "2000-01-01" || value > "2100-12-31") return false;
   const parsed = new Date(`${value}T00:00:00Z`);

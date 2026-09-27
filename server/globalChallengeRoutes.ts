@@ -7,7 +7,7 @@ import { globalChallenges, globalChallengeEntries, users, teams, teamMembers } f
 import type { Challenge, ChallengeResults, GlobalChallengeDetails } from "../shared/globalChallenge";
 import {
   ChallengeError, challengeInput, challengePatch, entryInput, endCutoff, phase,
-  requireEntryOpen, requirePlatformOwner, scoreChallenge, splitPrize,
+  requireEntryOpen, requirePlatformOwner, isConfiguredPlatformOwner, scoreChallenge, splitPrize,
   validatePublish, GLOBAL_CHALLENGE_RULES,
 } from "./globalChallengeLogic";
 
@@ -25,7 +25,7 @@ async function identity(req: Request, tx: Tx | typeof db = db) {
   if (!id) throw new ChallengeError(401, "Authentication required");
   const [user] = await tx.select().from(users).where(eq(users.id, id));
   if (!user) throw new ChallengeError(401, "User no longer exists");
-  return user;
+  return { ...user, isPlatformOwner: user.isPlatformOwner || isConfiguredPlatformOwner(user.id) };
 }
 function fields(row: Row) {
   return { title: row.title, description: row.description, startDate: row.startDate, endDate: row.endDate,

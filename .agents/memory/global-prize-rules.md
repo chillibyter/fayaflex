@@ -13,3 +13,9 @@ Platform ownership must be assigned to a confirmed account out-of-band, never in
 **Why:** The existing application had only team ownership, not platform-owner authorization; a recipient address is not evidence of account ownership.
 
 **How to apply:** Confirm the intended account before granting platform permissions. Keep payouts manual unless a separate payment workflow is explicitly authorized.
+
+Resolve privileged accounts independently in development and production.
+
+**Why:** The same confirmed owner login has different account IDs in the two databases. A development role grant does not provision production access.
+
+**How to apply:** Verify the target account in the intended environment and use environment-specific server configuration or an explicit role grant. Never copy an account ID from development into production authorization without checking it.

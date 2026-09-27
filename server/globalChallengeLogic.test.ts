@@ -6,6 +6,15 @@ import {
   type ScoreEntry, type ScoreVersion,
 } from "./globalChallengeLogic";
 import { insertUserSchema, insertActivitySchema } from "../shared/schema";
+import { isConfiguredPlatformOwner } from "./globalChallengeLogic";
+
+test("configured owner requires exact server-side account ID, not email or a partial match", () => {
+  assert.equal(isConfiguredPlatformOwner("production-owner", "production-owner"), true);
+  assert.equal(isConfiguredPlatformOwner("development-owner", "production-owner"), false);
+  assert.equal(isConfiguredPlatformOwner("production", "production-owner"), false);
+  assert.equal(isConfiguredPlatformOwner("production-owner", ""), false);
+  assert.equal(isConfiguredPlatformOwner("", ""), false);
+});
 
 const draft = { title: "October challenge", description: "", startDate: "2026-10-01", endDate: "2026-10-14", teamPrizeCents: 10001, individualPrizeCents: 10001 };
 const before = new Date("2026-09-30T21:59:59Z");
