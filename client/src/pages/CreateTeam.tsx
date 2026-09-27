@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { trackEvent } from "@/lib/analytics";
 
 export default function CreateTeam() {
   const [, setLocation] = useLocation();
@@ -21,6 +22,7 @@ export default function CreateTeam() {
       return await res.json();
     },
     onSuccess: () => {
+      trackEvent("team_created", { location: "create_team" });
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       toast({
         title: "Team created!",

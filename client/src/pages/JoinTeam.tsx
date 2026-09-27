@@ -9,6 +9,7 @@ import { Users, CheckCircle, AlertCircle, Loader2, Lock, Copy, Check } from "luc
 import { SiApple } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { Capacitor } from "@capacitor/core";
+import { trackEvent } from "@/lib/analytics";
 
 const APP_STORE_URL = "https://apps.apple.com/us/app/fayaflex/id6757204288";
 
@@ -101,6 +102,7 @@ export default function JoinTeam() {
       return res.json();
     },
     onSuccess: () => {
+      trackEvent("team_joined", { location: "invite_link" });
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       toast({ title: "Welcome!", description: `You've joined ${team?.name}.` });
       setLocation("/");

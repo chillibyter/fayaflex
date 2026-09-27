@@ -17,6 +17,7 @@ import { CalendarIcon, Plus, Minus, Upload, X } from "lucide-react";
 import { format } from "date-fns";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 
 export default function DataEntryForm() {
@@ -54,6 +55,7 @@ export default function DataEntryForm() {
       return result;
     },
     onSuccess: () => {
+      trackEvent("activity_logged", { source: "manual", location: "data_entry_form" });
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/progress/chart"] });

@@ -10,6 +10,7 @@ import {
   Info, Watch, ExternalLink
 } from 'lucide-react';
 import { healthService } from '@/lib/healthService';
+import { trackEvent } from '@/lib/analytics';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Capacitor } from '@capacitor/core';
 import { Link } from 'wouter';
@@ -58,8 +59,16 @@ function GarminCard({
   const isEnabled = garminStatus?.enabled ?? false;
 
   const syncMutation = useMutation({
-    mutationFn: () => apiRequest('POST', '/api/garmin/sync', { days: 30 }),
-    onSuccess: () => {
+    mutationFn: async () => {
+      const response = await apiRequest('POST', '/api/garmin/sync', { days: 30 });
+      return response.json() as Promise<{ synced: number }>;
+    },
+    onSuccess: (result) => {
+      trackEvent('health_sync_completed', {
+        provider: 'garmin_connect',
+        location: 'health_devices',
+        outcome: result.synced > 0 ? 'data_synced' : 'no_new_data',
+      });
       toast({ title: 'Synced!', description: 'Garmin data updated successfully.' });
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
@@ -84,6 +93,7 @@ function GarminCard({
   });
 
   function handleConnect() {
+    trackEvent('health_connect_started', { provider: 'garmin_connect', location: 'health_devices' });
     if (isNative) {
       // Open the OAuth flow in the system browser; app will auto-refresh on return
       window.open('https://www.fayaflex.com/api/garmin/connect', '_system');
@@ -235,23 +245,10 @@ export function HealthDevices() {
     refetchOnWindowFocus: true,
   });
 
-  // Show Garmin OAuth result if we were redirected back with a query param
+  // Show Garmin OAuth errors on the device page.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('garmin_connected') === '1') {
-      toast({
-        title: 'Garmin Connected!',
-        description: 'Your Garmin account has been connected and your data is syncing.',
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
-      // Clean up the URL param without a full reload
-      const url = new URL(window.location.href);
-      url.searchParams.delete('garmin_connected');
-      window.history.replaceState({}, '', url.toString());
-    } else if (params.get('garmin_error')) {
+    if (params.get('garmin_error')) {
       const msg = decodeURIComponent(params.get('garmin_error') ?? 'Unknown error');
       toast({ title: 'Garmin Connection Failed', description: msg, variant: 'destructive' });
       const url = new URL(window.location.href);
@@ -301,6 +298,7 @@ export function HealthDevices() {
         throw new Error(`${displayName} is not available on this device.`);
       }
 
+      trackEvent('health_connect_started', { provider, location: 'health_devices' });
       await healthService.checkPermissions();
       await healthService.requestPermissions();
 
@@ -325,6 +323,7 @@ export function HealthDevices() {
     },
     onSuccess: (result) => {
       const { provider, hasZeroCalories } = result;
+      trackEvent('health_connected', { provider, location: 'health_devices' });
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
       if (hasZeroCalories) {
@@ -381,11 +380,17 @@ export function HealthDevices() {
       const hasZeroCalories = isAndroid && totalCalories === 0 && healthData.length > 0;
 
       const detailedWorkouts = await healthService.getDetailedWorkouts(30).catch(() => []);
-      await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
-      return { provider, hasZeroCalories };
+      const response = await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
+      const result = await response.json();
+      return { provider, hasZeroCalories, hasNewData: result.synced > 0 || result.feedPosted > 0 };
     },
     onSuccess: (result) => {
-      const { provider, hasZeroCalories } = result as { provider: string; hasZeroCalories: boolean };
+      const { provider, hasZeroCalories, hasNewData } = result;
+      trackEvent('health_sync_completed', {
+        provider,
+        location: 'health_devices',
+        outcome: hasNewData ? 'data_synced' : 'no_new_data',
+      });
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
       if (hasZeroCalories) {

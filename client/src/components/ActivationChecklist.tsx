@@ -5,6 +5,7 @@ import { Activity, ChevronRight, HeartPulse, Sparkles, Users, X } from "lucide-r
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getQueryFn } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
 
 type DeviceConnection = {
   isConnected: boolean;
@@ -60,12 +61,18 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
     setDeferred(true);
   };
 
+  const handleDefer = () => {
+    trackEvent("activation_deferred", { location: "activation_checklist" });
+    deferChecklist();
+  };
+
   const expandChecklist = () => {
     localStorage.removeItem(deferKey);
     setDeferred(false);
   };
 
-  const startAction = (path: string) => {
+  const startAction = (path: string, action: "connect_health" | "log_activity" | "join_team") => {
+    trackEvent("activation_action_selected", { action });
     deferChecklist();
     navigate(path);
   };
@@ -75,21 +82,21 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
       label: "Connect Health",
       description: "Sync activity from your device",
       icon: HeartPulse,
-      onClick: () => startAction("/track?tab=devices"),
+      onClick: () => startAction("/track?tab=devices", "connect_health"),
       testId: "button-activation-connect-health",
     },
     {
       label: "Log an Activity",
       description: "Add a workout or steps manually",
       icon: Activity,
-      onClick: () => startAction("/track?tab=manual"),
+      onClick: () => startAction("/track?tab=manual", "log_activity"),
       testId: "button-activation-log-activity",
     },
     {
       label: "Join a Team",
       description: "Compete and stay motivated together",
       icon: Users,
-      onClick: () => startAction("/team-selection"),
+      onClick: () => startAction("/team-selection", "join_team"),
       testId: "button-activation-join-team",
     },
   ];
@@ -147,7 +154,7 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
               <Button
                 variant="ghost"
                 className="mt-3 w-full text-muted-foreground"
-                onClick={deferChecklist}
+                onClick={handleDefer}
                 data-testid="button-defer-activation"
               >
                 <X className="mr-2 h-4 w-4" />

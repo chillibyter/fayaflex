@@ -95,42 +95,49 @@ id = "nsHLISl2MMaNHCdTl_sgM"
 uri = "file://exports/FayaFlex_Usage_Report_30d.pptx"
 type = "slides"
 title = "FayaFlex — 30-Day Usage Report"
+logical_id = "322a028b-cb78-4b4f-a487-117091b7970f"
 
 [[outputs]]
 id = "wiKBH02jAaiF9HP56ZvhP"
 uri = "file://exports/FayaFlex-TeamStakes-Review.pptx"
 type = "slides"
 title = "FayaFlex · Team Stakes — Concept Review"
+logical_id = "f40dbbdf-a1e1-4f69-b22e-ac04c615209c"
 
 [[outputs]]
 id = "cl0cfh-sUaAUz48fr9UGU"
 uri = "file://exports/FayaFlex-Engagement-Review.pptx"
 type = "slides"
 title = "FayaFlex · Engagement Review (12 slides)"
+logical_id = "0f9811ef-e7ef-4608-9d11-14248cae1700"
 
 [[outputs]]
 id = "q3SXW9wmi_mxuQct_TZWN"
 uri = "file://exports/proposals/FayaFlex_TrainStation_Stake_Proposal.pptx"
 type = "slides"
 title = "FayaFlex × Train Station Gym — R10 000 Stake Proposal"
+logical_id = "4a15e9ee-8de3-4317-a0a1-7dc5cc7a74f9"
 
 [[outputs]]
 id = "URHeuOjjt_3aYCCSNpqVl"
 uri = "file://attached_assets/generated_images/fayaflex_poster.png"
 type = "image"
 title = "FayaFlex Poster — Brush Your Teeth Category"
+logical_id = "663e3e2e-c62d-4cf1-9052-bd68e79b3018"
 
 [[outputs]]
 id = "AZ1IMVtMx9IeB30lEahHM"
 uri = "file://attached_assets/generated_images/fayaflex_poster_square.png"
 type = "image"
 title = "FayaFlex Poster — Square (feed-ready)"
+logical_id = "144a8854-80cf-4964-a577-63b8519e19c1"
 
 [[outputs]]
 id = "WHQ_KywAaNzk_MupEfGHQ"
 uri = "file://ANDROID_PUBLISHING_STEP_BY_STEP.md"
 type = "text"
 title = "FayaFlex — Android (Google Play) Publishing Guide"
+logical_id = "495af7b2-bc1a-4864-b7e8-164c0e190a37"
 
 [[outputs]]
 id = "krZX4MVnhy6FirEgoip8D"
@@ -138,3 +145,18 @@ uri = "file://exports/FayaFlex_Production_User_Report_30d_Aug2026.pptx"
 type = "slides"
 title = "FayaFlex Production User Report — 30 Days"
 description = "Nine-slide PowerPoint covering production user growth, activation, engagement, retention, health-source mix, month-on-month changes, and recommended priorities."
+logical_id = "f6f6e44f-bfe4-430b-9991-ef344d5c558a"
+
+[[outputs]]
+id = "WAqx4APAliPotF7Cwm5gT"
+uri = "file://exports/FayaFlex_Production_User_Report_2026-09-27.pptx"
+type = "slides"
+title = "FayaFlex Production User Report — 27 September 2026"
+description = "Updated seven-slide PowerPoint comparing 28 August–27 September with the preceding 30 days, including activation, retention proxy, activity sources and recommended priorities."
+logical_id = "62e4a62c-7159-4b0a-a462-98fd3ac0bc9a"
+content_hash = "sha256:2b84c8ae47e2b2183c9e08505df7143aac01eda644bd252a79e25bfbda6e5877"
+size = 39354
+mtime_ms = 1790525882237
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/62e4a62c-7159-4b0a-a462-98fd3ac0bc9a/9c1143a7-4201-497b-bd16-0331c1337292"
+storage_version_token = "1790525888360458"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"

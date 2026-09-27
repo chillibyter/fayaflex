@@ -33,6 +33,7 @@ import type { Team } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { trackEvent } from "@/lib/analytics";
 const fayaflexLogo = "/fayaflex-logo.webp";
 
 type MemberAvatar = {
@@ -82,6 +83,7 @@ export default function Teams() {
       return await res.json();
     },
     onSuccess: () => {
+      trackEvent("team_joined", { location: "teams" });
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       setJoinDialogOpen(false);
       setInviteCode("");

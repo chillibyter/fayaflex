@@ -17,6 +17,7 @@ import { CalendarIcon, Plus, Minus, Camera, X, Flame, Footprints } from "lucide-
 import { format } from "date-fns";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 import type { Activity } from "@shared/schema";
 import { HealthDevices } from "@/components/HealthDevices";
@@ -62,6 +63,7 @@ export default function TrackActivity() {
       return await res.json();
     },
     onSuccess: () => {
+      trackEvent("activity_logged", { source: "manual", location: "track_activity" });
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/progress/chart"] });

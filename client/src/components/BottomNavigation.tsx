@@ -1,5 +1,5 @@
 import { useLocation, Link } from "wouter";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Home, User, Trophy, Users, Plus, RefreshCw, Loader2 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { healthService } from "@/lib/healthService";
+import { trackEvent } from "@/lib/analytics";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +43,21 @@ export default function BottomNavigation() {
   const [logOpen, setLogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [emptyPromptOpen, setEmptyPromptOpen] = useState(false);
+
+  // Garmin's OAuth callback redirects to "/", so this mounted navigation
+  // receives the success marker even when the device card is not visible.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("garmin_connected") !== "1") return;
+    url.searchParams.delete("garmin_connected");
+    window.history.replaceState({}, "", url.toString());
+    trackEvent("health_connected", { provider: "garmin_connect", location: "oauth_callback" });
+    toast({ title: "Garmin Connected!", description: "Your Garmin account has been connected and your data is syncing." });
+    queryClient.invalidateQueries({ queryKey: ["/api/devices"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/goals/suggested"] });
+  }, []);
 
   // We only consider the FAB "sync mode" on native platforms where the
   // health-service is actually wired up. On the web build (and inside the
@@ -78,6 +94,8 @@ export default function BottomNavigation() {
   const runDeviceSync = async () => {
     setSyncing(true);
     let foundData = false;
+    let syncedNative = false;
+    let syncedGarmin = false;
     try {
       // Native health (Apple / Android / Huawei): pull today's data via the
       // health-service and POST to the same /api/devices/sync endpoint used
@@ -101,7 +119,13 @@ export default function BottomNavigation() {
               activities: healthData,
               workouts: detailedWorkouts,
             });
-            if (res.ok) foundData = true;
+            if (res.ok) {
+              const body = await res.json();
+              if ((body?.synced ?? 0) > 0 || (body?.feedPosted ?? 0) > 0) {
+                foundData = true;
+                syncedNative = true;
+              }
+            }
           }
         }
       }
@@ -112,7 +136,10 @@ export default function BottomNavigation() {
           const res = await apiRequest("POST", "/api/garmin/sync", { days: 1 });
           if (res.ok) {
             const body = await res.json().catch(() => ({} as any));
-            if ((body?.synced ?? body?.created ?? 0) > 0) foundData = true;
+            if ((body?.synced ?? 0) > 0) {
+              foundData = true;
+              syncedGarmin = true;
+            }
           }
         } catch {
           // ignore — fall through to the empty-state prompt
@@ -122,6 +149,11 @@ export default function BottomNavigation() {
       invalidateTodayQueries();
 
       if (foundData) {
+        trackEvent("health_sync_completed", {
+          provider: syncedNative && syncedGarmin ? "multiple" : syncedGarmin ? "garmin_connect" : "native_health",
+          location: "bottom_navigation",
+          outcome: "data_synced",
+        });
         toast({
           title: "Synced",
           description: "Latest activity pulled from your device.",

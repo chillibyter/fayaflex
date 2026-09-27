@@ -16,6 +16,7 @@ import { CalendarIcon, Plus, Minus, Camera, X } from "lucide-react";
 import { format } from "date-fns";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 
 interface Props {
@@ -59,6 +60,7 @@ export default function LogActivityDialog({ open, onOpenChange }: Props) {
       return await res.json();
     },
     onSuccess: () => {
+      trackEvent("activity_logged", { source: "manual", location: "log_activity_dialog" });
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/progress/chart"] });

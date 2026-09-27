@@ -10,6 +10,7 @@ import { Users, Plus, Trophy, User, CheckCircle, Loader2, AlertCircle } from "lu
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { trackEvent } from "@/lib/analytics";
 
 type TeamPreview = {
   id: string;
@@ -33,6 +34,7 @@ export default function TeamSelection() {
 
   const handleSkipTeam = () => {
     if (user) {
+      trackEvent("activation_deferred", { location: "team_selection" });
       localStorage.setItem(`fayaflex_skip_team_${user.id}`, "true");
       toast({
         title: "Exploring solo",
@@ -67,6 +69,7 @@ export default function TeamSelection() {
       return res.json();
     },
     onSuccess: () => {
+      trackEvent("team_joined", { location: "team_selection" });
       toast({ title: "Joined team!", description: "You've successfully joined the team." });
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       setLocation("/");
@@ -86,6 +89,7 @@ export default function TeamSelection() {
       return await res.json();
     },
     onSuccess: () => {
+      trackEvent("team_created", { location: "team_selection" });
       toast({ title: "Team created!", description: "You've successfully created your team." });
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       setLocation("/");
