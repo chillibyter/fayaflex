@@ -3,6 +3,7 @@ import {
   teams,
   teamMembers,
   activities,
+  activityScoreRevisions,
   deviceConnections,
   notifications,
   passkeys,
@@ -401,10 +402,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUser(id: string, data: Partial<User>): Promise<User> {
+    // Platform ownership is provisioned out-of-band, never via profile APIs.
+    const { isPlatformOwner: _protectedRole, ...safeData } = data;
     const [user] = await db
       .update(users)
       .set({
-        ...data,
+        ...safeData,
         updatedAt: new Date(),
       })
       .where(eq(users.id, id))
@@ -456,7 +459,18 @@ export class DatabaseStorage implements IStorage {
     // Delete user's comments on other activities
     await db.delete(activityComments).where(eq(activityComments.userId, id));
     // Delete user's activities
-    await db.delete(activities).where(eq(activities.userId, id));
+    await db.transaction(async (tx) => {
+      const rows = await tx.select().from(activities).where(eq(activities.userId, id)).for("update");
+      const deletedAt = new Date();
+      for (const row of rows) {
+        const effectiveAt = row.updatedAt ?? row.createdAt;
+        if (effectiveAt) await tx.insert(activityScoreRevisions).values({
+          activityId: row.id, userId: row.userId, date: row.date,
+          calories: row.calories, effectiveAt, supersededAt: deletedAt,
+        });
+      }
+      await tx.delete(activities).where(eq(activities.userId, id));
+    });
     // Delete user's team memberships
     await db.delete(teamMembers).where(eq(teamMembers.userId, id));
     // Delete user's passkeys
@@ -913,56 +927,68 @@ export class DatabaseStorage implements IStorage {
     let skipped = 0;
 
     for (const incoming of incomingActivities) {
-      // Check if activity already exists for this date and source
-      const [existing] = await db
-        .select()
-        .from(activities)
-        .where(
-          and(
-            eq(activities.userId, userId),
-            eq(activities.date, incoming.date),
-            eq(activities.source, provider)
-          )
-        );
-
-      if (existing) {
-        // Never let a re-sync reduce a day's totals for the same source.
-        // HealthKit / Garmin sometimes report a lower cumulative value
-        // mid-day (recalculation, workout edit, source switch). Take the
-        // max so users don't see their calories/steps drop after a sync.
-        const nextCalories = Math.max(existing.calories ?? 0, incoming.calories ?? 0);
-        const nextSteps = Math.max(existing.steps ?? 0, incoming.steps ?? 0);
-        const nextWorkoutType = incoming.workoutType || existing.workoutType || null;
-
-        if (
-          existing.calories !== nextCalories ||
-          existing.steps !== nextSteps ||
-          existing.workoutType !== nextWorkoutType
-        ) {
-          await db
-            .update(activities)
-            .set({
-              calories: nextCalories,
-              steps: nextSteps,
-              workoutType: nextWorkoutType,
-            })
-            .where(eq(activities.id, existing.id));
-          updated++;
-        } else {
-          skipped++;
-        }
-      } else {
-        // Create new activity
-        await db.insert(activities).values({
-          userId,
-          date: incoming.date,
-          calories: incoming.calories,
-          steps: incoming.steps,
-          workoutType: incoming.workoutType || null,
-          source: provider,
-        });
-        created++;
+      if (!Number.isInteger(incoming.calories) || incoming.calories < 0 || incoming.calories > 2147483647) {
+        throw new Error("Calories must be a non-negative integer");
       }
+      await db.transaction(async (tx) => {
+        // Lock the source row so concurrent syncs archive successive versions.
+        const [existing] = await tx
+          .select()
+          .from(activities)
+          .where(
+            and(
+              eq(activities.userId, userId),
+              eq(activities.date, incoming.date),
+              eq(activities.source, provider)
+            )
+          ).for("update");
+
+        if (existing) {
+          // Never let a re-sync reduce a day's totals for the same source.
+          // HealthKit / Garmin sometimes report a lower cumulative value
+          // mid-day (recalculation, workout edit, source switch). Take the
+          // max so users don't see their calories/steps drop after a sync.
+          const nextCalories = Math.max(existing.calories ?? 0, incoming.calories ?? 0);
+          const nextSteps = Math.max(existing.steps ?? 0, incoming.steps ?? 0);
+          const nextWorkoutType = incoming.workoutType || existing.workoutType || null;
+
+          if (
+            existing.calories !== nextCalories ||
+            existing.steps !== nextSteps ||
+            existing.workoutType !== nextWorkoutType
+          ) {
+            const updatedAt = new Date();
+            const effectiveAt = existing.updatedAt ?? existing.createdAt;
+            if (effectiveAt) await tx.insert(activityScoreRevisions).values({
+              activityId: existing.id, userId: existing.userId, date: existing.date,
+              calories: existing.calories, effectiveAt, supersededAt: updatedAt,
+            });
+            await tx
+              .update(activities)
+              .set({
+                updatedAt,
+                calories: nextCalories,
+                steps: nextSteps,
+                workoutType: nextWorkoutType,
+              })
+              .where(eq(activities.id, existing.id));
+            updated++;
+          } else {
+            skipped++;
+          }
+        } else {
+          // Create new activity
+          await tx.insert(activities).values({
+            userId,
+            date: incoming.date,
+            calories: incoming.calories,
+            steps: incoming.steps,
+            workoutType: incoming.workoutType || null,
+            source: provider,
+          });
+          created++;
+        }
+      });
     }
 
     return { created, updated, skipped };

@@ -30,6 +30,8 @@ import HealthData from "@/pages/HealthData";
 import DeleteAccount from "@/pages/DeleteAccount";
 import DailyChart from "@/pages/DailyChart";
 import Challenges from "@/pages/Challenges";
+import GlobalChallenges from "@/pages/GlobalChallenges";
+import GlobalChallengeDetail from "@/pages/GlobalChallengeDetail";
 import Messages from "@/pages/Messages";
 import ChallengeArchive from "@/pages/ChallengeArchive";
 import ForYou from "@/pages/ForYou";
@@ -85,6 +87,8 @@ function Router() {
       <Route path="/profile" component={Profile} />
       <Route path="/users/:userId/profile" component={UserProfile} />
       <Route path="/challenges" component={Challenges} />
+      <Route path="/global-challenges" component={GlobalChallenges} />
+      <Route path="/global-challenges/:id" component={GlobalChallengeDetail} />
       <Route path="/challenge-archive" component={ChallengeArchive} />
       <Route path="/messages/:partnerId" component={Messages} />
       <Route path="/messages" component={Messages} />

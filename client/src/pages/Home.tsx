@@ -179,6 +179,17 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-20">
       <PulseStrip />
+      <div className="mx-auto max-w-screen-lg px-4 pt-4">
+        <Link href="/global-challenges" className="block">
+          <Card className="border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10"><Trophy className="h-5 w-5 text-primary" /></div>
+              <div className="min-w-0 flex-1"><p className="font-semibold">Global challenges</p><p className="text-xs text-muted-foreground">Compete together for team and individual prizes</p></div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </div>
+          </Card>
+        </Link>
+      </div>
       {/* Team feed lives directly under the pulse strip */}
       <ForYou />
     </div>

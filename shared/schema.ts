@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import type { ChallengeResults, ChallengeStatus } from "./globalChallenge";
 
 // Session storage table for Replit Auth
 export const sessions = pgTable(
@@ -44,6 +45,7 @@ export const users = pgTable("users", {
   townId: varchar("town_id"),
   bmr: integer("bmr"),
   notificationPrefs: jsonb("notification_prefs"),
+  isPlatformOwner: boolean("is_platform_owner").notNull().default(false),
   lastKnownGlobalRank: integer("last_known_global_rank"),
   // Default privacy treatment for GPS routes attached to auto-posted workouts.
   // 'exact' = show the full route, 'fuzzed' = trim ~200m off both ends to hide
@@ -123,7 +125,48 @@ export const activities = pgTable("activities", {
   attachmentUrl: text("attachment_url"), // URL/path to uploaded evidence attachment
   notes: text("notes"), // Optional user-entered notes/caption that ride along onto the auto-generated feed post
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").$onUpdate(() => new Date()),
 });
+
+// Prior scoring versions survive edits/deletions; no FK intentionally, so an
+// account deletion cannot rewrite a competition's historical scores.
+export const activityScoreRevisions = pgTable("activity_score_revisions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  activityId: varchar("activity_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  date: date("date").notNull(),
+  calories: integer("calories").notNull(),
+  effectiveAt: timestamp("effective_at").notNull(),
+  supersededAt: timestamp("superseded_at").notNull(),
+}, (table) => [index("activity_score_revisions_user_date_idx").on(table.userId, table.date)]);
+
+export const globalChallenges = pgTable("global_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description").notNull().default(""),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  timezone: varchar("timezone", { length: 50 }).notNull().default("Africa/Johannesburg"),
+  teamPrizeCents: integer("team_prize_cents").notNull().default(0),
+  individualPrizeCents: integer("individual_prize_cents").notNull().default(0),
+  status: varchar("status", { length: 20 }).$type<ChallengeStatus>().notNull().default("draft"),
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  finalizedAt: timestamp("finalized_at"),
+  results: jsonb("results").$type<ChallengeResults>(),
+});
+
+export const globalChallengeEntries = pgTable("global_challenge_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  challengeId: varchar("challenge_id").notNull().references(() => globalChallenges.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull(),
+  teamId: varchar("team_id"),
+  userName: text("user_name").notNull(),
+  teamName: text("team_name"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("global_challenge_entries_challenge_user_unique").on(table.challengeId, table.userId),
+]);
 
 // Tracks individual workouts that have already been auto-posted to the feed
 // (one row per device-reported workout) so we don't re-post on every sync.
@@ -174,6 +217,7 @@ export const deviceConnectionsRelations = relations(deviceConnections, ({ one })
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export const insertUserSchema = createInsertSchema(users).omit({
+  isPlatformOwner: true,
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -204,11 +248,13 @@ export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
 export type Activity = typeof activities.$inferSelect;
 export const insertActivitySchema = createInsertSchema(activities)
   .omit({
+    updatedAt: true,
     id: true,
     createdAt: true,
     userId: true,
   })
   .extend({
+    calories: z.number().int().min(0).max(2147483647),
     // Server-side validation for attachment images. Evidence images are now
     // stored as base64 data URLs (persisted in the DB so they survive deploys
     // and the 24h evidence cleanup). Legacy `/uploads/evidence/...` file paths

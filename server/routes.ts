@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./auth";
+import { registerGlobalChallengeRoutes } from "./globalChallengeRoutes";
 import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
 import { applyRoutePrivacy, type RoutePrivacy } from "@shared/polyline";
 
@@ -233,6 +234,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth middleware
   setupAuth(app);
+  registerGlobalChallengeRoutes(app);
 
   // Serve uploaded evidence images
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));

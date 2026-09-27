@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import { Link } from "wouter";
 import type { User as UserType, Challenge } from "@shared/schema";
 
 interface EnrichedChallenge extends Challenge {
@@ -220,6 +221,16 @@ export default function Challenges() {
           Compete with teammates in friendly fitness battles
         </p>
       </div>
+
+      <Link href="/global-challenges" className="block">
+        <Card className="border-primary/30 bg-primary/5 transition-colors hover:border-primary">
+          <CardContent className="flex items-center gap-3 p-4">
+            <Trophy className="h-6 w-6 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1"><p className="font-semibold">Global challenges</p><p className="text-sm text-muted-foreground">Enter with your team, follow standings and see results.</p></div>
+            <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+          </CardContent>
+        </Card>
+      </Link>
 
       {pendingChallenges.length > 0 && (
         <div className="space-y-3">

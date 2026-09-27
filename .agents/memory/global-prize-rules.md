@@ -1,0 +1,15 @@
+---
+name: Global prize challenge decisions
+description: Owner access and fair team scoring choices for owner-funded global challenges.
+---
+Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories. Entry and team selection close before the challenge starts.
+
+**Why:** The owner explicitly chose average calories per member over team totals to avoid favouring larger teams. Frozen opt-in entries prevent mid-competition membership changes from manipulating the denominator.
+
+**How to apply:** Keep the registration denominator visible in challenge rules. Do not switch to total team calories or dynamic team membership without agreement.
+
+Platform ownership must be assigned to a confirmed account out-of-band, never inferred from a test-email recipient or team ownership.
+
+**Why:** The existing application had only team ownership, not platform-owner authorization; a recipient address is not evidence of account ownership.
+
+**How to apply:** Confirm the intended account before granting platform permissions. Keep payouts manual unless a separate payment workflow is explicitly authorized.
