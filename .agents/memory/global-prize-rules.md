@@ -2,11 +2,17 @@
 name: Global prize challenge decisions
 description: Owner access and fair team scoring choices for owner-funded global challenges.
 ---
-Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories. Entry and team selection close before the challenge starts.
+Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories. Entry and team selection normally close before the challenge starts.
 
 **Why:** The owner explicitly chose average calories per member over team totals to avoid favouring larger teams. Frozen opt-in entries prevent mid-competition membership changes from manipulating the denominator.
 
 **How to apply:** Keep the registration denominator visible in challenge rules. Do not switch to total team calories or dynamic team membership without agreement.
+
+The October 2026 campaign is an explicitly approved exception: keep the activity window at 1–14 October and allow registration through 6 October inclusive, closing at 00:00 on 7 October SAST.
+
+**Why:** On 2026-09-28, the owner explicitly chose late registration rather than moving the challenge start. This supersedes the start-date entry freeze for this campaign only.
+
+**How to apply:** Keep campaign emails and app behavior aligned. The registration cutoff also freezes withdrawals/team choice and the team scoring denominator. Preserve full-window eligible scoring for late entrants; do not generalize the exception to other challenges.
 
 Platform ownership must be assigned to a confirmed account out-of-band, never inferred from a test-email recipient or team ownership.
 

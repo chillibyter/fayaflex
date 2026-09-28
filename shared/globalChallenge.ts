@@ -22,6 +22,8 @@ export interface Challenge {
   description: string;
   startDate: string;
   endDate: string;
+  // Computed response field, not a configurable or persisted challenge field.
+  registrationCutoffDate: string | null;
   timezone: "Africa/Johannesburg";
   teamPrizeCents: number;
   individualPrizeCents: number;
@@ -48,4 +50,17 @@ export interface GlobalChallengeInput {
   endDate: string;
   teamPrizeCents: number;
   individualPrizeCents: number;
+}
+
+// The verified, already-published October campaign is the sole late-entry exception.
+// Identical dates on another challenge must retain the ordinary start-date cutoff.
+export function registrationCutoffDate(challenge: Pick<Challenge, "id" | "startDate" | "endDate">): string | null {
+  return challenge.id === "146c2824-b499-4d5c-bcb0-dde9a6d785db"
+    && challenge.startDate === "2026-10-01" && challenge.endDate === "2026-10-14"
+    ? "2026-10-07" : null;
+}
+
+// Midnight at the beginning of the exclusive cutoff date in SAST (UTC+02:00).
+export function challengeEntryCutoff(challenge: Pick<Challenge, "id" | "startDate" | "endDate">): Date {
+  return new Date(`${registrationCutoffDate(challenge) ?? challenge.startDate}T00:00:00+02:00`);
 }

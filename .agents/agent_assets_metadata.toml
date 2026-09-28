@@ -174,3 +174,31 @@ mtime_ms = 1790623059854
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9ebe7873-a427-4c67-946d-53498e7e1895/b5c68cdc-a8f5-47a6-b1a4-834b34c84fce"
 storage_version_token = "1790623099012958"
 content_type = "text/html"
+
+[[outputs]]
+id = "EICBGj9ZKnWAdi29AHeHo"
+uri = "file://exports/fayaflex-october-email-preview.html"
+type = "html"
+title = "Updated October Challenge Email"
+description = "FayaFlex branding and burning-man icon, individual entry instructions, and registration through 6 October SAST."
+logical_id = "66619149-2b49-4aa0-8e7f-e698c04ba24c"
+content_hash = "sha256:01c6059adb6913b4edef5fbd3961eddf4b64e29e9419533308b37ddac568222f"
+size = 367083
+mtime_ms = 1790623597887
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/66619149-2b49-4aa0-8e7f-e698c04ba24c/2fbed3fe-d4ae-4ecc-bdb8-23bf7ee47fd5"
+storage_version_token = "1790623932756082"
+content_type = "text/html"
+
+[[outputs]]
+id = "IO08Z2BmZtSQBRjfMasRW"
+uri = "file://exports/fayaflex-october-5-reminder-preview.html"
+type = "html"
+title = "5 October Registration Reminder"
+description = "Unsent reminder draft: registration closes tomorrow, 6 October. Includes the FayaFlex burning-man icon."
+logical_id = "78be3e02-b518-415c-abf0-5bbbccc40057"
+content_hash = "sha256:094fa3522442352b9bf8215b34e09adce33ca22a08a23873c0dbd8f8642a80d4"
+size = 366451
+mtime_ms = 1790623597922
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/78be3e02-b518-415c-abf0-5bbbccc40057/5e2b46e2-9cc5-43ec-b20a-2efde002711f"
+storage_version_token = "1790623933740881"
+content_type = "text/html"

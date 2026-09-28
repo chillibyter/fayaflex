@@ -4,18 +4,18 @@ import { ZodError } from "zod";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { globalChallenges, globalChallengeEntries, users, teams, teamMembers } from "../shared/schema";
-import type { Challenge, ChallengeResults, GlobalChallengeDetails } from "../shared/globalChallenge";
+import { registrationCutoffDate, type Challenge, type ChallengeResults, type GlobalChallengeDetails } from "../shared/globalChallenge";
 import {
   ChallengeError, challengeInput, challengePatch, entryInput, endCutoff, phase,
   requireEntryOpen, requirePlatformOwner, isConfiguredPlatformOwner, scoreChallenge, splitPrize,
-  validatePublish, GLOBAL_CHALLENGE_RULES,
+  validatePublish, globalChallengeRules,
 } from "./globalChallengeLogic";
 
 type Row = typeof globalChallenges.$inferSelect;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 function serialize(row: Row): Challenge {
   return {
-    ...row, timezone: "Africa/Johannesburg", phase: phase(row),
+    ...row, registrationCutoffDate: registrationCutoffDate(row), timezone: "Africa/Johannesburg", phase: phase(row),
     createdAt: row.createdAt.toISOString(), finalizedAt: row.finalizedAt?.toISOString() ?? null,
     results: row.results ?? undefined,
   };
@@ -58,7 +58,7 @@ async function details(tx: Tx, row: Row, userId: string): Promise<GlobalChalleng
   ));
   const scores = row.results ?? await standings(tx, row);
   return { challenge: serialize(row), entry: entry ? { userId: entry.userId, teamId: entry.teamId } : null,
-    individuals: scores.individuals, teams: scores.teams, entriesCount: scores.entriesCount, rules: GLOBAL_CHALLENGE_RULES };
+    individuals: scores.individuals, teams: scores.teams, entriesCount: scores.entriesCount, rules: globalChallengeRules(row) };
 }
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };

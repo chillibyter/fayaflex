@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  challengeInput, challengePatch, endCutoff, isDate, phase, requireEntryOpen,
+  challengeInput, challengePatch, endCutoff, globalChallengeRules, isDate, phase, requireEntryOpen,
   requirePlatformOwner, sastToday, scoreChallenge, splitPrize, validatePublish,
   type ScoreEntry, type ScoreVersion,
 } from "./globalChallengeLogic";
 import { insertUserSchema, insertActivitySchema } from "../shared/schema";
 import { isConfiguredPlatformOwner } from "./globalChallengeLogic";
+import { challengeEntryCutoff, registrationCutoffDate } from "../shared/globalChallenge";
 
 test("configured owner requires exact server-side account ID, not email or a partial match", () => {
   assert.equal(isConfiguredPlatformOwner("production-owner", "production-owner"), true);
@@ -19,7 +20,8 @@ test("configured owner requires exact server-side account ID, not email or a par
 const draft = { title: "October challenge", description: "", startDate: "2026-10-01", endDate: "2026-10-14", teamPrizeCents: 10001, individualPrizeCents: 10001 };
 const before = new Date("2026-09-30T21:59:59Z");
 const after = new Date("2026-10-15T12:00:00Z");
-const published = { ...draft, status: "published" as const };
+const published = { ...draft, id: "unrelated-challenge", status: "published" as const };
+const october = { ...published, id: "146c2824-b499-4d5c-bcb0-dde9a6d785db" };
 const entry = (userId: string, teamId: string | null = null): ScoreEntry => ({ userId, userName: userId, teamId, teamName: teamId });
 const version = (activityId: string, userId: string, calories: number, date = "2026-10-01", effectiveAt = "2026-10-01T12:00:00Z"): ScoreVersion =>
   ({ activityId, userId, calories, date, effectiveAt: new Date(effectiveAt) });
@@ -58,6 +60,40 @@ test("entry changes freeze at the start, and only published upcoming accepts ent
   assert.throws(() => requireEntryOpen(published, new Date("2026-09-30T22:00:00Z")));
   assert.throws(() => requireEntryOpen({ ...published, status: "draft" }, before));
   assert.throws(() => requireEntryOpen(published, after));
+});
+test("October-only registration stays open during active scoring through 6 October SAST, then freezes exactly at midnight", () => {
+  assert.equal(registrationCutoffDate(october), "2026-10-07");
+  assert.equal(challengeEntryCutoff(october).toISOString(), "2026-10-06T22:00:00.000Z");
+  assert.equal(phase(october, new Date("2026-10-06T21:59:59.999Z")), "active");
+  requireEntryOpen(october, new Date("2026-09-30T22:00:00Z"));
+  requireEntryOpen(october, new Date("2026-10-06T21:59:59.999Z"));
+  assert.throws(() => requireEntryOpen(october, new Date("2026-10-06T22:00:00Z")));
+  assert.throws(() => requireEntryOpen({ ...october, status: "cancelled" }, new Date("2026-10-02T00:00:00Z")));
+  // Neither identical dates on another challenge nor a forged response field extends entry.
+  for (const other of [
+    published, { ...october, id: "other-id" },
+    { ...october, startDate: "2026-10-02" },
+    { ...october, endDate: "2026-10-15" },
+    { ...published, registrationCutoffDate: "2026-10-07" },
+  ]) {
+    assert.equal(registrationCutoffDate(other), null);
+    assert.equal(challengeEntryCutoff(other).toISOString(), new Date(`${other.startDate}T00:00:00+02:00`).toISOString());
+    assert.throws(() => requireEntryOpen(other, new Date("2026-10-02T00:00:00Z")));
+    assert.match(globalChallengeRules(other)[0], /start date/);
+  }
+  assert.equal(challengeInput.safeParse({ ...draft, registrationCutoffDate: "2026-10-07" }).success, false);
+  assert.equal(challengePatch.safeParse({ registrationCutoffDate: "2026-10-07" }).success, false);
+  assert.match(globalChallengeRules(october)[0], /through 6 October/);
+  assert.match(globalChallengeRules(october)[2], /before entry/);
+});
+test("late entrant earns prior-to-entry eligible days; registered zero scorers remain in average denominator", () => {
+  const results = scoreChallenge([entry("late", "team"), entry("zero", "team")], [
+    version("before-entry", "late", 180, "2026-10-01", "2026-10-01T10:00:00Z"),
+    version("after-entry", "late", 20, "2026-10-07", "2026-10-07T10:00:00Z"),
+  ], draft.startDate, draft.endDate, after);
+  assert.equal(results.individuals[0].calories, 200);
+  assert.equal(results.teams[0].memberCount, 2);
+  assert.equal(results.teams[0].averageCalories, 100);
 });
 test("daily max rather than sum, out-of-window/future/negative/late values excluded", () => {
   const result = scoreChallenge([entry("a")], [
