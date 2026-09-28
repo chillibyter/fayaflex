@@ -1,0 +1,219 @@
+[
+  {
+    "graphic": "facebook",
+    "png": "facebook.png",
+    "expected": [
+      1200,
+      630
+    ],
+    "size": [
+      1200,
+      630
+    ],
+    "imageLoaded": true,
+    "fontsReady": "loaded",
+    "overflow": [],
+    "essentialBoxes": [
+      {
+        "name": "brand",
+        "top": 35,
+        "bottom": 87
+      },
+      {
+        "name": "label",
+        "top": 152,
+        "bottom": 168
+      },
+      {
+        "name": "title",
+        "top": 195,
+        "bottom": 334
+      },
+      {
+        "name": "date",
+        "top": 364,
+        "bottom": 380
+      },
+      {
+        "name": "footer",
+        "top": 490,
+        "bottom": 630
+      },
+      {
+        "name": "prizes",
+        "top": 550,
+        "bottom": 600
+      },
+      {
+        "name": "prizes",
+        "top": 550,
+        "bottom": 600
+      },
+      {
+        "name": "condition",
+        "top": 540,
+        "bottom": 585
+      }
+    ],
+    "errors": []
+  },
+  {
+    "graphic": "instagram",
+    "png": "instagram.png",
+    "expected": [
+      1080,
+      1350
+    ],
+    "size": [
+      1080,
+      1350
+    ],
+    "imageLoaded": true,
+    "fontsReady": "loaded",
+    "overflow": [],
+    "essentialBoxes": [
+      {
+        "name": "brand",
+        "top": 39,
+        "bottom": 99
+      },
+      {
+        "name": "label",
+        "top": 137,
+        "bottom": 153
+      },
+      {
+        "name": "title",
+        "top": 177,
+        "bottom": 357
+      },
+      {
+        "name": "image-caption",
+        "top": 925,
+        "bottom": 945
+      },
+      {
+        "name": "footer",
+        "top": 980,
+        "bottom": 1350
+      },
+      {
+        "name": "prizes",
+        "top": 1064,
+        "bottom": 1136
+      },
+      {
+        "name": "prizes",
+        "top": 1064,
+        "bottom": 1136
+      },
+      {
+        "name": "condition",
+        "top": 1167,
+        "bottom": 1221
+      }
+    ],
+    "errors": []
+  },
+  {
+    "graphic": "twitter",
+    "png": "twitter.png",
+    "expected": [
+      1200,
+      675
+    ],
+    "size": [
+      1200,
+      675
+    ],
+    "imageLoaded": true,
+    "fontsReady": "loaded",
+    "overflow": [],
+    "essentialBoxes": [
+      {
+        "name": "brand",
+        "top": 32,
+        "bottom": 84
+      },
+      {
+        "name": "label",
+        "top": 146,
+        "bottom": 162
+      },
+      {
+        "name": "title",
+        "top": 187,
+        "bottom": 341
+      },
+      {
+        "name": "date",
+        "top": 368,
+        "bottom": 392
+      },
+      {
+        "name": "foot",
+        "top": 530,
+        "bottom": 675
+      },
+      {
+        "name": "condition",
+        "top": 582,
+        "bottom": 628
+      }
+    ],
+    "errors": []
+  },
+  {
+    "graphic": "instagram-story",
+    "png": "instagram-story.png",
+    "expected": [
+      1080,
+      1920
+    ],
+    "size": [
+      1080,
+      1920
+    ],
+    "imageLoaded": true,
+    "fontsReady": "loaded",
+    "overflow": [],
+    "essentialBoxes": [
+      {
+        "name": "brand",
+        "top": 270,
+        "bottom": 338
+      },
+      {
+        "name": "label",
+        "top": 420,
+        "bottom": 440
+      },
+      {
+        "name": "title",
+        "top": 465,
+        "bottom": 671
+      },
+      {
+        "name": "date",
+        "top": 926,
+        "bottom": 947
+      },
+      {
+        "name": "reward",
+        "top": 1040,
+        "bottom": 1259
+      },
+      {
+        "name": "condition",
+        "top": 1190,
+        "bottom": 1239
+      },
+      {
+        "name": "sticker",
+        "top": 1381,
+        "bottom": 1495
+      }
+    ],
+    "errors": []
+  }
+]

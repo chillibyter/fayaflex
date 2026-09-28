@@ -202,3 +202,73 @@ mtime_ms = 1790625021322
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/78be3e02-b518-415c-abf0-5bbbccc40057/81acdd18-9fd6-4bd1-8204-cbfba79005dd"
 storage_version_token = "1790625051560551"
 content_type = "text/html"
+
+[[outputs]]
+id = "oOdkVlnWmR-VnAFj5OmQt"
+uri = "file://exports/fayaflex-social/index.html"
+type = "html"
+title = "FayaFlex Social Post Kit"
+description = "All four visuals, ready-to-copy captions, clickable challenge and app-store links, and Instagram publishing instructions."
+logical_id = "3775908d-8d9e-4846-a812-98335a5ab942"
+content_hash = "sha256:476e0bd75661fad87bd80fa422646bed1021d8ac0f9170ffbce16becc9cd283d"
+size = 8907436
+mtime_ms = 1790628443610
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/3775908d-8d9e-4846-a812-98335a5ab942/ddfe4d7c-a014-45c1-a644-b89c8516471e"
+storage_version_token = "1790628460853433"
+content_type = "text/html"
+
+[[outputs]]
+id = "fJQRCcfTyJEAqr-480PcM"
+uri = "file://exports/fayaflex-social/facebook.png"
+type = "image"
+title = "Facebook Challenge Visual"
+description = "1200 × 630 PNG. Pair with the Facebook caption and clickable challenge link in the kit."
+logical_id = "e2741a12-bc8b-4aa1-9bc6-52ed546fac56"
+content_hash = "sha256:e54048f30f3caf2ab9ee969a5245629ff64d6796faecaa794b0be8f4370aca3b"
+size = 425722
+mtime_ms = 1790628441642
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/e2741a12-bc8b-4aa1-9bc6-52ed546fac56/49e85941-7b37-4a16-b7d3-062a895bbcc5"
+storage_version_token = "1790628461696279"
+content_type = "image/png"
+
+[[outputs]]
+id = "rTTS6QhqQiLk60TXboXjE"
+uri = "file://exports/fayaflex-social/instagram.png"
+type = "image"
+title = "Instagram Feed Visual"
+description = "1080 × 1350 PNG. Pair with the caption and set the challenge URL as your bio link."
+logical_id = "2d7f3bd7-86cc-4302-ab02-d4dcb0abbe36"
+content_hash = "sha256:eb043b273ec6e8abfc63136a388c1370ef0350c5bdb00aefb3d3d4e3abf6d392"
+size = 621301
+mtime_ms = 1790628442242
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/2d7f3bd7-86cc-4302-ab02-d4dcb0abbe36/e87ed00f-d205-4d87-9eb9-f7470aa8ea1b"
+storage_version_token = "1790628462825856"
+content_type = "image/png"
+
+[[outputs]]
+id = "BUIfXuAkYpO8hpG0UhvSU"
+uri = "file://exports/fayaflex-social/twitter.png"
+type = "image"
+title = "X / Twitter Challenge Visual"
+description = "1200 × 675 PNG. Includes a matching short post with a clickable challenge link in the kit."
+logical_id = "cac85851-9cc2-4b72-ac49-f2159f0db4b6"
+content_hash = "sha256:869de68ffcfa74d5db362c4a8c725140f98f507a7dfdd3cf31b6ec5cda4f0129"
+size = 468843
+mtime_ms = 1790628442734
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/cac85851-9cc2-4b72-ac49-f2159f0db4b6/c2515898-3138-45ef-b30e-7de0826b546f"
+storage_version_token = "1790628463674415"
+content_type = "image/png"
+
+[[outputs]]
+id = "u73qJTxZh5PTYNRYu3OEb"
+uri = "file://exports/fayaflex-social/instagram-story.png"
+type = "image"
+title = "Instagram Story Visual"
+description = "1080 × 1920 PNG. Add Instagram’s native link sticker over the CTA area using the URL in the kit."
+logical_id = "7e761e75-1abf-425a-b5b7-bc13fe63fb73"
+content_hash = "sha256:7e574f79c5cd5b003d3c0e915a5cce66bad79fc75dcacb6bd00fc52859c5d5de"
+size = 776286
+mtime_ms = 1790628443526
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/7e761e75-1abf-425a-b5b7-bc13fe63fb73/02599e3a-f67f-474a-bf5d-ebf646c8d686"
+storage_version_token = "1790628464452203"
+content_type = "image/png"
