@@ -20,6 +20,12 @@ Platform ownership must be assigned to a confirmed account out-of-band, never in
 
 **How to apply:** Confirm the intended account before granting platform permissions. Keep payouts manual unless a separate payment workflow is explicitly authorized.
 
+Do not infer an activity-frequency requirement from the October prize condition, “at least 20 active members during the 14 days.”
+
+**Why:** The owner supplied that threshold but did not define “active” or require activity on every day. The email-copy request also calls for evidence uploads and manual-entry accuracy audits, not automatic approval of those entries.
+
+**How to apply:** Confirm the operational definition of an active member before implementing automated prize eligibility. Do not add per-team minimums, daily participation requirements, or claim an automated audit exists.
+
 Resolve privileged accounts independently in development and production.
 
 **Why:** The same confirmed owner login has different account IDs in the two databases. A development role grant does not provision production access.

@@ -61,5 +61,5 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=Path, help="Separate directory for this recipient's drafts")
     args = parser.parse_args()
     username = "FayaRunner" if args.preview else args.username
-    build("fayaflex-october-email", "Join the October 14-Day Challenge — enter by 6 October", username, example=args.preview, output_dir=args.output_dir)
-    build("fayaflex-october-5-reminder", "Last chance to join: registration closes tomorrow — FayaFlex", username, example=args.preview, output_dir=args.output_dir)
+    build("fayaflex-october-email", "Team up or go solo — join the FayaFlex October Challenge", username, example=args.preview, output_dir=args.output_dir)
+    build("fayaflex-october-5-reminder", "Bring your team or join solo — registration closes tomorrow", username, example=args.preview, output_dir=args.output_dir)

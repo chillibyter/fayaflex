@@ -31,6 +31,12 @@ class PersonalizationTests(unittest.TestCase):
                 self.assertIn("Hi Zoë&lt;&amp;,", preview)
                 self.assertNotIn("{{username}}", preview)
                 self.assertNotIn("FayaRunner", preview)
+                for phrase in ["20 active members during the 14 days", "audited for accuracy",
+                               "upload supporting evidence", "Individual only",
+                               "Team members also compete individually", "6 October"]:
+                    self.assertIn(phrase, preview)
+                self.assertNotIn("still to be confirmed", preview)
+                self.assertNotIn("No team needed", preview)
                 message = BytesParser(policy=policy.default).parsebytes((Path(directory) / f"{stem}.eml").read_bytes())
                 self.assertIn("Hi Zoë<&,", message.get_body(preferencelist=("plain",)).get_content())
                 self.assertIn("Hi Zoë&lt;&amp;,", message.get_body(preferencelist=("html",)).get_content())
