@@ -2,3 +2,4 @@
 - [Global prize challenge decisions](global-prize-rules.md) — confirmed average-based team scoring, frozen entries, and explicit platform-owner provisioning.
 - [Activation browser test boundary](activation-browser-testing.md) — stateful API mocks cover UI regressions; block service workers and treat backend contracts separately.
 - [Post-merge timeout overrides](post-merge-timeout.md) — pass an explicit timeout on an immediate retry after changing the saved configuration.
+- [Campaign email decisions](campaign-email-decisions.md) — scoped announcement consent, approved hosting change, and conservative handling of uncertain SMTP sends.

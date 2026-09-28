@@ -1,0 +1,21 @@
+---
+name: Challenge announcement email consent and delivery
+description: Scope of the approved September announcement, hosting choice, and safe SMTP delivery semantics.
+---
+The owner confirmed on 2026-09-28 that all registered FayaFlex members had agreed to receive challenge announcement emails, and authorized the October challenge announcement for 2026-09-29 at 10:00 Africa/Johannesburg. This confirmation is scoped to this campaign, not blanket consent for unrelated future marketing. No October reminder send was authorized.
+
+**Why:** The existing account model did not record email-marketing consent; the audience and consent were explicitly confirmed before scheduling.
+
+**How to apply:** Use actual account usernames for personalization, honor unsubscribe suppression, and do not infer consent for future campaigns from this approval.
+
+The owner approved changing the app to Reserved VM hosting and agreed to republish after being told it changes hosting costs.
+
+**Why:** Autoscale may stop when idle and cannot reliably execute an in-process scheduled send at the requested time.
+
+**How to apply:** Keep the scheduling worker production-only and distinguish a prepared schedule from an activated, published schedule. Do not claim live scheduling based only on development setup.
+
+Treat uncertain SMTP outcomes as requiring review, not as automatically retryable.
+
+**Why:** SMTP can accept an email immediately before a connection/process failure; retrying an ambiguous attempt can send duplicates. SMTP acceptance also does not prove inbox delivery.
+
+**How to apply:** Preserve delivery state across restarts, avoid resending accepted or uncertain attempts, and report accepted versus delivered accurately.

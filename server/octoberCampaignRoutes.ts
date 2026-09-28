@@ -1,0 +1,102 @@
+import { Router, type Express, type Request, type Response, type NextFunction } from "express";
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "./db";
+import { isAuthenticated } from "./auth";
+import { isConfiguredPlatformOwner, requirePlatformOwner } from "./globalChallengeLogic";
+import { emailCampaigns, emailCampaignDeliveries, emailUnsubscribes, users } from "../shared/schema";
+import { OCTOBER_CAMPAIGN, campaignEnabled, hashUnsubscribeToken, validUnsubscribeToken } from "./octoberCampaignDefinition";
+
+const wrap = (fn: (req: Request, res: Response) => Promise<void>) =>
+  (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
+
+export async function unsubscribeWithToken(token: string, store: typeof db = db) {
+  if (!validUnsubscribeToken(token)) return false;
+  return store.transaction(async tx => {
+    const [delivery] = await tx.select({ email: emailCampaignDeliveries.email }).from(emailCampaignDeliveries)
+      .where(eq(emailCampaignDeliveries.tokenHash, hashUnsubscribeToken(token)));
+    if (!delivery) return false;
+    await tx.insert(emailUnsubscribes).values({ email: delivery.email }).onConflictDoNothing();
+    await tx.update(emailCampaignDeliveries).set({ status: "suppressed", finishedAt: new Date() })
+      .where(and(eq(emailCampaignDeliveries.email, delivery.email), eq(emailCampaignDeliveries.status, "pending")));
+    return true;
+  });
+}
+
+export async function cancelOctoberCampaign(store: typeof db = db) {
+  return store.transaction(async tx => {
+    await tx.insert(emailCampaigns).values({
+      id: OCTOBER_CAMPAIGN.id, subject: OCTOBER_CAMPAIGN.subject,
+      scheduledAt: OCTOBER_CAMPAIGN.scheduledAt, expiresAt: OCTOBER_CAMPAIGN.expiresAt, status: "cancelled",
+    }).onConflictDoNothing();
+    const [row] = await tx.select().from(emailCampaigns).where(eq(emailCampaigns.id, OCTOBER_CAMPAIGN.id)).for("update");
+    if (row.status === "completed" || row.status === "expired") return row.status;
+    await tx.update(emailCampaigns).set({ status: "cancelled" }).where(eq(emailCampaigns.id, row.id));
+    await tx.update(emailCampaignDeliveries).set({ status: "suppressed", finishedAt: new Date() })
+      .where(and(eq(emailCampaignDeliveries.campaignId, row.id), eq(emailCampaignDeliveries.status, "pending")));
+    return "cancelled";
+  });
+}
+
+async function owner(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user?.id) { res.status(401).json({ message: "Authentication required" }); return; }
+    const [user] = await db.select({ id: users.id, isPlatformOwner: users.isPlatformOwner })
+      .from(users).where(eq(users.id, req.user.id));
+    if (!user) { res.status(401).json({ message: "User no longer exists" }); return; }
+    requirePlatformOwner(user.isPlatformOwner || isConfiguredPlatformOwner(user.id));
+    next();
+  } catch (error) {
+    if (error instanceof Error && "status" in error && error.status === 403) {
+      res.status(403).json({ message: "Only the platform owner can manage campaigns" }); return;
+    }
+    next(error);
+  }
+}
+
+export function registerOctoberCampaignRoutes(app: Express) {
+  const router = Router();
+  router.get("/unsubscribe/:token", wrap(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const token = req.params.token;
+    if (!validUnsubscribeToken(token)) { res.status(404).send("Invalid unsubscribe link"); return; }
+    const [delivery] = await db.select({ id: emailCampaignDeliveries.id }).from(emailCampaignDeliveries)
+      .where(eq(emailCampaignDeliveries.tokenHash, hashUnsubscribeToken(token)));
+    if (!delivery) { res.status(404).send("Invalid unsubscribe link"); return; }
+    // Safe for mail scanners: GET never mutates.
+    res.type("html").send(`<!doctype html><html><head><meta charset="utf-8"><title>Unsubscribe</title></head><body><h1>Unsubscribe from FayaFlex campaign emails?</h1><form method="post" action="/api/email-campaigns/unsubscribe/${token}"><button type="submit">Confirm unsubscribe</button></form></body></html>`);
+  }));
+  router.post("/unsubscribe/:token", wrap(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const token = req.params.token;
+    if (!validUnsubscribeToken(token)) { res.status(404).send("Invalid unsubscribe link"); return; }
+    const success = await unsubscribeWithToken(token);
+    if (!success) { res.status(404).send("Invalid unsubscribe link"); return; }
+    res.type("html").send("<!doctype html><html><body><h1>You are unsubscribed from FayaFlex campaign emails.</h1></body></html>");
+  }));
+
+  router.get("/october-announcement", isAuthenticated, owner, wrap(async (_req, res) => {
+    const enabled = campaignEnabled();
+    const [campaign] = enabled ? await db.select().from(emailCampaigns).where(eq(emailCampaigns.id, OCTOBER_CAMPAIGN.id)) : [];
+    const counts: Record<"pending" | "sending" | "sent" | "failed" | "uncertain" | "suppressed", number> =
+      { pending: 0, sending: 0, sent: 0, failed: 0, uncertain: 0, suppressed: 0 };
+    if (campaign) {
+      const rows = await db.select({ status: emailCampaignDeliveries.status, count: sql<number>`count(*)::int` })
+        .from(emailCampaignDeliveries).where(eq(emailCampaignDeliveries.campaignId, campaign.id)).groupBy(emailCampaignDeliveries.status);
+      for (const row of rows) if (row.status in counts) counts[row.status as keyof typeof counts] = row.count;
+    }
+    res.json({
+      id: OCTOBER_CAMPAIGN.id, subject: campaign?.subject ?? OCTOBER_CAMPAIGN.subject,
+      scheduledAt: (campaign?.scheduledAt ?? OCTOBER_CAMPAIGN.scheduledAt).toISOString(),
+      expiresAt: (campaign?.expiresAt ?? OCTOBER_CAMPAIGN.expiresAt).toISOString(),
+      status: !enabled ? "awaiting_publish" : campaign?.status ?? "unavailable",
+      enabled, environment: process.env.NODE_ENV ?? "unknown", counts,
+      lastError: campaign?.lastError ?? (enabled && !campaign ? "CAMPAIGN_NOT_INITIALIZED" : null),
+    });
+  }));
+  router.post("/october-announcement/cancel", isAuthenticated, owner, wrap(async (_req, res) => {
+    if (!campaignEnabled()) { res.status(409).json({ message: "Campaign is not enabled in this environment" }); return; }
+    const status = await cancelOctoberCampaign();
+    res.json({ id: OCTOBER_CAMPAIGN.id, status });
+  }));
+  app.use("/api/email-campaigns", router);
+}

@@ -63,6 +63,39 @@ export const usersRelations = relations(users, ({ many }) => ({
   passkeys: many(passkeys),
 }));
 
+// A durable, one-time outbound campaign. Apply schema migrations before enabling
+// the production worker; application startup never creates tables.
+export const emailCampaigns = pgTable("email_campaigns", {
+  id: varchar("id", { length: 100 }).primaryKey(),
+  subject: text("subject").notNull(),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("scheduled"),
+  snapshotAt: timestamp("snapshot_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const emailCampaignDeliveries = pgTable("email_campaign_deliveries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id", { length: 100 }).notNull().references(() => emailCampaigns.id),
+  userId: varchar("user_id").notNull(), // no FK: account deletion must not erase delivery history
+  email: text("email").notNull(),
+  username: text("username").notNull(),
+  tokenHash: varchar("token_hash", { length: 64 }).unique(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("email_campaign_deliveries_campaign_email_uq").on(table.campaignId, table.email),
+  index("email_campaign_deliveries_queue_idx").on(table.campaignId, table.status),
+]);
+
+export const emailUnsubscribes = pgTable("email_unsubscribes", {
+  email: text("email").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // Teams table
 export const teams = pgTable("teams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
