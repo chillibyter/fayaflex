@@ -160,3 +160,17 @@ mtime_ms = 1790525882237
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/62e4a62c-7159-4b0a-a462-98fd3ac0bc9a/9c1143a7-4201-497b-bd16-0331c1337292"
 storage_version_token = "1790525888360458"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "pbbz7Rz4L5oH2b5aNWMkG"
+uri = "file://exports/fayaflex-october-email.html"
+type = "html"
+title = "October Challenge Email — Updated Draft"
+description = "Mobile-friendly email explaining the 1–14 October challenge, conditional prizes, and how to join as an individual. Not sent."
+logical_id = "9ebe7873-a427-4c67-946d-53498e7e1895"
+content_hash = "sha256:6aaf95a03200016231e2d290abeff7833d7582c802804bd085f1f20c5379d791"
+size = 5944
+mtime_ms = 1790623059854
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9ebe7873-a427-4c67-946d-53498e7e1895/b5c68cdc-a8f5-47a6-b1a4-834b34c84fce"
+storage_version_token = "1790623099012958"
+content_type = "text/html"
