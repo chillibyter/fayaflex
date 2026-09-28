@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FayaFlex — Journey analytics &amp; background calorie sync</title>
+<style>
+:root{color-scheme:light;--ink:#102b20;--green:#137e45;--muted:#53665c}
+*{box-sizing:border-box}body{margin:0;background:#f1f5f2;color:var(--ink);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:auto;background:white;padding:48px 56px}header{border-top:7px solid var(--green);padding-top:25px}h1{font-size:38px;line-height:1.15;letter-spacing:-1px;max-width:780px;margin:15px 0}
+h2{font-size:25px;line-height:1.25;margin:38px 0 16px}h3{font-size:18px;margin:23px 0 8px}
+.eyebrow{font-size:12px;letter-spacing:2px;font-weight:750;color:var(--green);text-transform:uppercase}.meta,small{color:var(--muted);font-size:14px}.lead{font-size:20px}
+.finding{border-left:4px solid var(--green);background:#ecf8f0;padding:18px 22px;margin:22px 0}.warning{border-color:#c38117;background:#fff5df}
+nav{display:flex;gap:20px;flex-wrap:wrap;border-block:1px solid #dbe5de;padding:12px 0;margin:28px 0}a{color:#12683d;text-underline-offset:3px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:13px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #dbe5de}th{background:#eaf2ec;font-weight:700}
+code{font-size:12px;overflow-wrap:anywhere;background:#f1f5f2;padding:2px 4px}.table-wrap{overflow-x:auto}li{margin:8px 0}.sources li{font-size:13px}.pill{font-size:12px;font-weight:750;text-transform:uppercase;color:#825608}
+footer{border-top:1px solid #dbe5de;padding-top:20px;margin-top:35px;color:var(--muted);font-size:13px}
+@media(max-width:650px){main{padding:26px 20px}h1{font-size:30px}h2{font-size:23px}table{min-width:540px}.lead{font-size:18px}}
+@media print{body{background:white}main{max-width:none;padding:15px}nav{display:none}h2,h3{break-after:avoid}.finding,tr{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">FayaFlex · Product health review</div>
+<h1>User journey analytics &amp; background calorie syncing</h1>
+<p class="meta">Report date: 28 September 2026 · Africa/Johannesburg (SAST, UTC+02:00)<br>
+Requested analytics window: 27 September 2026, 00:00 SAST through the time of review on 28 September (approximately 22:56 SAST). Today is a partial day.</p>
+<p class="lead">The journey cannot yet be measured from the available analytics. Calorie uploads are currently foreground-driven, not a supported closed-app background process.</p></header>
+<nav aria-label="Report sections"><a href="#analytics">Analytics findings</a><a href="#journey">Journey coverage</a><a href="#sync">Background sync</a><a href="#actions">Recommended next steps</a><a href="#sources">Evidence</a></nav>
+
+<section id="analytics"><h2>1. No collected journey data was returned</h2>
+<div class="finding warning"><strong>This is a measurement gap, not evidence of zero users.</strong>
+<p>I could not find analytics data in the requested window or the trailing seven-day diagnostic window. Conversion, drop-off, retention and traffic-source performance therefore cannot be calculated.</p></div>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Observed result</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>Requested window, all project hostnames</td><td>0 collected pageview rows; 0 collected custom events</td><td>No measurable funnel or journey sequence.</td></tr>
+<tr><td>Trailing seven days</td><td>0 collected pageview rows; 0 collected custom events</td><td>The lack of records is not confined to yesterday.</td></tr>
+<tr><td>Custom-event instrumentation in repository</td><td>Present; history dates it to 27 September at 18:18 SAST</td><td>Code presence does not prove live collection.</td></tr>
+<tr><td>Live browser: ultimatefitnesschallenge.com and fayaflex.com</td><td>No analytics script detected; <code>window.umami</code> unavailable after page load</td><td>Consistent with a missing live tracker. The exact Publishing setting or injection cause was not established.</td></tr>
+</tbody></table></div>
+<p>The analytics access check was authorized. This confirms query access, not that collection is enabled. Analytics records only activity captured after collection is enabled, published and used. Neither the member count nor existing activity records can substitute for analytics visitors or an ordered conversion funnel.</p>
+<p><strong>Important mobile limitation:</strong> Replit-hosted analytics supports websites, not native-app analytics. This app's custom-event wrapper calls only <code>window.umami?.track()</code>; it has no native analytics SDK, event queue or bridge fallback. Do not interpret these queries as a complete account of iOS or Android users.</p>
+</section>
+
+<section id="journey"><h2>2. What the current events can—and cannot—tell us</h2>
+<p>The following describes implemented instrumentation, <strong>not observed user behavior</strong>. Every listed event is configured in source but had no recorded activity in the queried period; deployment/runtime delivery has not been demonstrated.</p>
+<div class="table-wrap"><table><thead><tr><th>Journey stage</th><th>Configured events</th><th>Coverage and limitation</th></tr></thead><tbody>
+<tr><td>Discover / register / sign in</td><td>No dedicated custom events identified</td><td>Website pageviews are normally automatic, but none were collected. Signup and login conversion cannot be measured.</td></tr>
+<tr><td>Choose a first action</td><td><code>activation_action_selected</code><br><code>activation_deferred</code></td><td>Records checklist choices and skipping. No checklist impression or consolidated activation-complete event supplies a denominator.</td></tr>
+<tr><td>Connect health source</td><td><code>health_connect_started</code><br><code>health_connected</code></td><td>Connect start/success are instrumented. Permission denial, failed reads and OAuth failures are not explicitly recorded.</td></tr>
+<tr><td>Sync calories / health data</td><td><code>health_sync_completed</code></td><td>Manual sync paths emit success. No-data coverage differs by screen. The automatic foreground sync hook does not emit these events.</td></tr>
+<tr><td>Log activity manually</td><td><code>activity_logged</code></td><td>Successful manual submissions only. Validation and API failures are missing.</td></tr>
+<tr><td>Participate with a team</td><td><code>team_created</code><br><code>team_joined</code></td><td>Successful team mutations only; not equivalent to entering the October global challenge.</td></tr>
+</tbody></table></div>
+<h3>What cannot be concluded yet</h3>
+<ul><li>There is no basis for saying users abandon setup, prefer solo participation, or fail health connection at a particular rate.</li>
+<li>Successful sync events do not prove background syncing and do not cover every automatic sync.</li>
+<li>Team membership does not prove challenge entry. A challenge view → entry-start → entry-success journey needs its own verified event coverage.</li>
+<li>No behavioral chart is included: plotting an empty collection window as “zero engagement” would be misleading.</li></ul>
+</section>
+
+<section id="sync"><h2>3. Does syncing work while the app is not open?</h2>
+<div class="finding"><strong>Not as an implemented, reliable background calorie-upload feature.</strong>
+<p>The current native app queries health data while active and catches up on launch or foreground resume. The source contains no HealthKit background-delivery upload pipeline or Android background health-sync worker.</p></div>
+<div class="table-wrap"><table><thead><tr><th>App state</th><th>Current behavior</th><th>Confidence / limits</th></tr></thead><tbody>
+<tr><td>Open and active</td><td>Attempts today's native health sync every 60 seconds for a signed-in user with a suitable provider.</td><td>Verified in source; still depends on permissions, source data and network.</td></tr>
+<tr><td>Opened or resumed</td><td>Attempts a seven-day catch-up sync, with a five-minute cooldown.</td><td>Verified in the mounted auto-sync hook. Catch-up is not continuous background delivery.</td></tr>
+<tr><td>Backgrounded / suspended</td><td>The active polling timer stops when the app becomes inactive.</td><td>No supported periodic upload while suspended. An already-started request may finish, but that is not a background-sync mechanism.</td></tr>
+<tr><td>Force-quit / terminated</td><td>No implemented closed-app sync path was found.</td><td>A future implementation would still be subject to OS restrictions; force-quit delivery cannot be promised.</td></tr>
+<tr><td>Apple Health / Health Connect independently collecting</td><td>Those sources can retain activity without FayaFlex being open.</td><td>Collection by the health source is distinct from uploading calories into FayaFlex.</td></tr>
+<tr><td>Garmin / website</td><td>Garmin sync is request-driven; no scheduled background provider pull was found. The web app cannot directly read native health stores.</td><td>Push reminders and always-running server hosting do not grant access to on-device calories.</td></tr>
+</tbody></table></div>
+<h3>iOS evidence</h3><p>The HealthKit plugin exposes permission and on-demand query methods, but no <code>HKObserverQuery</code>, <code>enableBackgroundDelivery</code>, or native background upload. App lifecycle handlers are empty. HealthKit access entitlement and usage descriptions are present; background delivery/task plumbing is not.</p>
+<h3>Android evidence</h3><p>Health Connect read permissions include calorie data, but no app-owned WorkManager/JobScheduler health worker or background-health permission flow was found. Reads are invoked by the JavaScript health service while the app executes.</p>
+<p><strong>Verification boundary:</strong> This was a source/configuration audit, not a test on physical phones or a verification of the exact binary currently installed from either app store.</p>
+</section>
+
+<section id="actions"><h2>4. Recommended next steps, in priority order</h2>
+<ol><li><strong>Restore and verify website collection first.</strong> Check analytics in Publishing settings, enable it if needed, then republish. Confirm the injected tracker loads and that a controlled page visit and a non-sensitive test interaction reach analytics. Do not add a second tracker manually.</li>
+<li><strong>Make mobile measurement explicit.</strong> Choose a supported mobile analytics transport rather than relying on an optional browser global. Add privacy-safe app-open, onboarding, permission outcome, sync result and challenge-entry events. No personal details or raw health metrics are needed to measure the journey.</li>
+<li><strong>Give members an accurate interim instruction.</strong> Ask them to open FayaFlex regularly and confirm the latest sync; if necessary, use Sync Now. Do not advertise “syncs while closed” today.</li>
+<li><strong>Implement native background sync separately.</strong> iOS needs HealthKit observer/background delivery and a secure upload path; Android needs an OS-supported scheduled worker plus relevant permission handling. Both need idempotent uploads, retry/backoff, token expiry handling and visible last-successful-sync status. This requires native build/release work, not merely republishing the web server.</li>
+<li><strong>Test the actual device states.</strong> Validate foreground, background, screen locked, offline/reconnect, revoked permissions, battery restrictions and force-quit on physical iOS/Android devices. Document OS limitations honestly.</li>
+</ol>
+<p>After verified collection begins, review at least a full day of actual events before drawing initial conclusions, and a longer window for meaningful conversion or retention comparisons.</p>
+</section>
+
+<section id="sources"><h2>Evidence and method</h2>
+<ul class="sources">
+<li>Read-only Replit project analytics: <code>website_event</code>, pageviews <code>event_type=1</code>, custom events <code>event_type=2</code>. Requested window begins <code>2026-09-26 22:00:00 UTC</code> (27 September 00:00 SAST), ending at query execution; a separate trailing-seven-day aggregate was checked. No hostname filter, no sampling, no personal event records exported.</li>
+<li>Public browser checks: <a href="https://ultimatefitnesschallenge.com">ultimatefitnesschallenge.com</a> and <a href="https://fayaflex.com">fayaflex.com</a>, checking loaded scripts and the tracker global after network idle. These controlled audit visits are not customer behavior.</li>
+<li>Analytics wrapper: <code>client/src/lib/analytics.ts:1–20</code>. Event triggers: <code>ActivationChecklist.tsx</code>, <code>HealthDevices.tsx</code>, <code>BottomNavigation.tsx</code>, <code>TeamSelection.tsx</code>, team pages and manual activity forms. Repository history confirms instrumentation authored on 27 September; it does not confirm when a live build received it.</li>
+<li>Foreground sync: <code>client/src/hooks/use-auto-health-sync.ts:36–79,81–139,149–183</code>; mounted by <code>client/src/App.tsx</code>. Native API authentication: <code>client/src/lib/queryClient.ts</code>; authenticated upload endpoint: <code>server/routes.ts</code>, <code>/api/devices/sync</code>.</li>
+<li>iOS: <code>ios/App/App/HealthKitPlugin.swift:6–18,53–75,198–241,340–452</code>; <code>ios/App/App/AppDelegate.swift:4–49</code>; <code>ios/App/App/App.entitlements</code>; <code>ios/App/App/Info.plist</code>.</li>
+<li>Android: <code>android/app/src/main/AndroidManifest.xml:67–106</code>; <code>client/src/lib/healthService.ts</code>. Integration documentation was treated as secondary to executable source, since older manual-only descriptions omit newer foreground auto-sync.</li>
+</ul>
+</section>
+<footer>Prepared as a read-only analysis. No application behavior, analytics configuration, device permissions or production data was changed. This file is a static snapshot and performs no data queries.</footer>
+</main></body></html>

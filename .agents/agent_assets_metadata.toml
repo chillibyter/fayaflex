@@ -272,3 +272,17 @@ mtime_ms = 1790628443526
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/7e761e75-1abf-425a-b5b7-bc13fe63fb73/02599e3a-f67f-474a-bf5d-ebf646c8d686"
 storage_version_token = "1790628464452203"
 content_type = "image/png"
+
+[[outputs]]
+id = "a12_IN4PrrZHYPPbJEH8B"
+uri = "file://exports/fayaflex-journey-and-background-sync-report-2026-09-28.html"
+type = "html"
+title = "FayaFlex User Journey & Background Sync Report"
+description = "Findings for 27–28 September 2026: analytics collection checks, journey instrumentation gaps, iOS/Android background-sync audit, evidence and prioritized recommendations."
+logical_id = "0355e9f6-8988-4387-a230-43785536512c"
+content_hash = "sha256:4c7f733ccb6ed3b91f022c82be0de9dd2c686e05192f550b6168b7af2f33b48b"
+size = 14036
+mtime_ms = 1790629067818
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/0355e9f6-8988-4387-a230-43785536512c/c0cd7dba-6df0-4734-8e8e-0e7a64cada2d"
+storage_version_token = "1790629093053106"
+content_type = "text/html"
