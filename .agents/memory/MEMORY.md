@@ -1,2 +1,3 @@
 - [Feed auto-post backfill window](feed-autopost-backfill.md) — synced-workout feed posts use a 7-day window + backdated createdAt; why the window exists and why posts are backdated.
 - [Global prize challenge decisions](global-prize-rules.md) — confirmed average-based team scoring, frozen entries, and explicit platform-owner provisioning.
+- [Activation browser test boundary](activation-browser-testing.md) — stateful API mocks cover UI regressions; block service workers and treat backend contracts separately.
