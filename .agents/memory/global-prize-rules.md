@@ -20,11 +20,11 @@ Platform ownership must be assigned to a confirmed account out-of-band, never in
 
 **How to apply:** Confirm the intended account before granting platform permissions. Keep payouts manual unless a separate payment workflow is explicitly authorized.
 
-Do not infer an activity-frequency requirement from the October prize condition, “at least 20 active members during the 14 days.”
+The October prize condition counts registered challenge entrants with at least one eligible workout above zero calories during the challenge. Manual activity qualifies only after owner audit approval; evidence is optional. No daily participation or per-team minimum applies.
 
-**Why:** The owner supplied that threshold but did not define “active” or require activity on every day. The email-copy request also calls for evidence uploads and manual-entry accuracy audits, not automatic approval of those entries.
+**Why:** The owner explicitly confirmed these operational definitions on 2026-09-28 before eligibility enforcement was implemented.
 
-**How to apply:** Confirm the operational definition of an active member before implementing automated prize eligibility. Do not add per-team minimums, daily participation requirements, or claim an automated audit exists.
+**How to apply:** Preserve the 20-member campaign-wide threshold and human approval requirement. Do not make evidence mandatory, apply a daily minimum, or claim an automated audit exists. Keep other campaigns' prize rules unchanged.
 
 Resolve privileged accounts independently in development and production.
 

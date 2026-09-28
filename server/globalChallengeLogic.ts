@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { challengeEntryCutoff, registrationCutoffDate, type ChallengePhase, type ChallengeStatus, type IndividualStanding, type TeamStanding, type PrizeSplit } from "../shared/globalChallenge";
+import { challengeEntryCutoff, registrationCutoffDate, type ChallengePhase, type ChallengeStatus, type IndividualStanding, type TeamStanding, type PrizeSplit, type PrizeEligibility } from "../shared/globalChallenge";
 
 export class ChallengeError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -28,6 +28,11 @@ export const challengeFields = z.object({
 export const challengeInput = challengeFields.refine(v => v.endDate >= v.startDate, "End date must be on or after start date");
 export const challengePatch = challengeFields.partial().strict();
 export const entryInput = z.object({ teamId: z.string().min(1).max(100).nullable().optional() }).strict();
+export const activityReviewInput = z.object({
+  activityId: z.string().min(1).max(255),
+  effectiveAt: z.string().datetime({ offset: true }),
+  approved: z.boolean(),
+}).strict();
 export function startInstant(date: string) { return new Date(`${date}T00:00:00+02:00`); }
 export function endCutoff(date: string) { return new Date(startInstant(date).getTime() + 86400000); }
 export function sastToday(now = new Date()) { return new Date(now.getTime() + 7200000).toISOString().slice(0, 10); }
@@ -45,9 +50,13 @@ export function validatePublish(c: z.infer<typeof challengeInput>, now = new Dat
   if (c.teamPrizeCents <= 0 || c.individualPrizeCents <= 0) throw new ChallengeError(400, "Both prizes must be positive integer cents to publish");
   if (startInstant(c.startDate) <= now) throw new ChallengeError(409, "Publish before the start date");
 }
-export interface ScoreVersion { activityId: string; userId: string; date: string; calories: number; effectiveAt: Date; supersededAt?: Date }
+export interface ScoreVersion { activityId: string; userId: string; date: string; calories: number; effectiveAt: Date; supersededAt?: Date; source?: string | null; attachmentUrl?: string | null }
 export interface ScoreEntry { userId: string; teamId: string | null; userName: string; teamName: string | null }
-export function scoreChallenge(entries: ScoreEntry[], versions: ScoreVersion[], startDate: string, endDate: string, now = new Date()) {
+const knownDeviceSources = new Set(["apple_health", "android_health", "huawei_health", "garmin_connect"]);
+export function needsActivityReview(source: string | null | undefined) {
+  return !source || !knownDeviceSources.has(source);
+}
+export function eligibleVersions(versions: ScoreVersion[], startDate: string, endDate: string, now = new Date()) {
   const cutoff = endCutoff(endDate);
   const today = sastToday(now);
   const latest = new Map<string, ScoreVersion>();
@@ -60,8 +69,26 @@ export function scoreChallenge(entries: ScoreEntry[], versions: ScoreVersion[], 
     const old = latest.get(v.activityId);
     if (!old || old.effectiveAt < v.effectiveAt) latest.set(v.activityId, v);
   }
+  return Array.from(latest.values());
+}
+export function prizeEligibility(entries: ScoreEntry[], versions: ScoreVersion[], approvedVersions: ReadonlySet<string>, startDate: string, endDate: string, now = new Date()): PrizeEligibility {
+  const entrants = new Set(entries.map(e => e.userId));
+  const qualifying = new Set<string>();
+  for (const v of eligibleVersions(versions, startDate, endDate, now)) {
+    if (entrants.has(v.userId) && v.calories > 0 &&
+      (!needsActivityReview(v.source) || approvedVersions.has(`${v.activityId}|${v.effectiveAt.toISOString()}`)))
+      qualifying.add(v.userId);
+  }
+  return { requiredMembers: 20, qualifyingMembers: qualifying.size, eligible: qualifying.size >= 20 };
+}
+export function requirePrizeEligibility(eligibility: PrizeEligibility) {
+  if (!eligibility.eligible) throw new ChallengeError(409,
+    `Cannot finalize: ${eligibility.qualifyingMembers} of ${eligibility.requiredMembers} required registered members have eligible workouts. Review manual workouts before finalizing.`);
+}
+export function scoreChallenge(entries: ScoreEntry[], versions: ScoreVersion[], startDate: string, endDate: string, now = new Date()) {
+  const latest = eligibleVersions(versions, startDate, endDate, now);
   const daily = new Map<string, Map<string, number>>();
-  for (const v of Array.from(latest.values())) {
+  for (const v of latest) {
     const days = daily.get(v.userId) ?? new Map<string, number>();
     days.set(v.date, Math.max(days.get(v.date) ?? 0, v.calories));
     daily.set(v.userId, days);
@@ -102,8 +129,9 @@ export function globalChallengeRules(c: { id: string; startDate: string; endDate
   "Each person enters individually and may choose one active team they currently belong to. Leaving a team later does not change a frozen entry.",
   "Individual scores sum the maximum calories per date, not the sum across devices or workouts. Once entered, all eligible challenge days count, including days before entry. Only challenge dates up to today in SAST and versions submitted before the closing deadline count. Invalid or negative calories do not count.",
   "Teams rank by average calories across ALL registered team entrants, including members with zero calories, not all members of the underlying team. The registered entrant denominator freezes at the entry cutoff; live averages may change as people enter or withdraw before then.",
-  "Scores are provisional until the platform owner reviews and finalizes them. Manual entries are permitted and require review; these scores are not guaranteed anti-cheat verification.",
+  "Scores are provisional until the platform owner reviews and finalizes them. Manual entries are permitted; their scores are not guaranteed anti-cheat verification.",
   "Ties share the same rank. First-place ties split each prize equally in whole cents; any indivisible remainder is unallocated. Zero scores receive no prize. Team prizes are awarded to winning teams, not automatically distributed to members.",
   "Finalization locks the results. No automatic payouts are performed. Activity revisions preserve pre-deadline values when later health syncs update them. Edits made before revision tracking was deployed cannot be reconstructed.",
+  ...(registrationCutoffDate(c) ? ["Prize eligibility requires at least 20 registered entrants with a positive-calorie workout in the challenge window. Manual or historically unknown-source versions count only after owner approval of that exact version. This condition affects the qualifying member count only; scores, team averages and prize splits are unchanged."] : []),
   ];
 }

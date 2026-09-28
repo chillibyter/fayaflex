@@ -3,10 +3,10 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { ZodError } from "zod";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
-import { globalChallenges, globalChallengeEntries, users, teams, teamMembers } from "../shared/schema";
-import { registrationCutoffDate, type Challenge, type ChallengeResults, type GlobalChallengeDetails } from "../shared/globalChallenge";
+import { globalChallenges, globalChallengeEntries, globalChallengeActivityReviews, users, teams, teamMembers } from "../shared/schema";
+import { registrationCutoffDate, type Challenge, type ChallengeResults, type GlobalChallengeDetails, type ManualActivityReview } from "../shared/globalChallenge";
 import {
-  ChallengeError, challengeInput, challengePatch, entryInput, endCutoff, phase,
+  ChallengeError, challengeInput, challengePatch, entryInput, activityReviewInput, eligibleVersions, needsActivityReview, prizeEligibility, requirePrizeEligibility, endCutoff, phase,
   requireEntryOpen, requirePlatformOwner, isConfiguredPlatformOwner, scoreChallenge, splitPrize,
   validatePublish, globalChallengeRules,
 } from "./globalChallengeLogic";
@@ -37,28 +37,49 @@ async function standings(tx: Tx, row: Row) {
   // sync transactions atomically archive old values and update current rows.
   const versions = await tx.execute(sql`
     SELECT a.id AS "activityId", a.user_id AS "userId", a.date::text AS date,
-      a.calories, coalesce(a.updated_at, a.created_at) AS "effectiveAt"
+      a.calories, a.source, a.attachment_url AS "attachmentUrl", coalesce(a.updated_at, a.created_at) AS "effectiveAt"
     FROM activities a INNER JOIN global_challenge_entries e ON e.user_id = a.user_id
     WHERE e.challenge_id = ${row.id} AND a.date >= ${row.startDate}::date AND a.date <= ${row.endDate}::date
       AND coalesce(a.updated_at, a.created_at) < ${endCutoff(row.endDate)}
     UNION ALL
     SELECT r.activity_id AS "activityId", r.user_id AS "userId", r.date::text AS date,
-      r.calories, r.effective_at AS "effectiveAt"
+      r.calories, r.source, r.attachment_url AS "attachmentUrl", r.effective_at AS "effectiveAt"
     FROM activity_score_revisions r INNER JOIN global_challenge_entries e ON e.user_id = r.user_id
     WHERE e.challenge_id = ${row.id} AND r.date >= ${row.startDate}::date AND r.date <= ${row.endDate}::date
       AND r.effective_at < ${endCutoff(row.endDate)}
   `);
-  return scoreChallenge(entries, versions.rows.map((v: any) => ({
+  const history = versions.rows.map((v: any) => ({
     ...v, effectiveAt: new Date(v.effectiveAt),
-  })), row.startDate, row.endDate);
+  }));
+  // Audit decisions are scoped to this challenge AND exact historical version.
+  const approvals = registrationCutoffDate(row)
+    ? await tx.select().from(globalChallengeActivityReviews).where(eq(globalChallengeActivityReviews.challengeId, row.id))
+    : [];
+  const approved = new Set(approvals.filter(a => a.approved).map(a => `${a.activityId}|${a.effectiveAt.toISOString()}`));
+  const scores = scoreChallenge(entries, history, row.startDate, row.endDate);
+  if (!registrationCutoffDate(row)) return { scores, manualReviews: [] as ManualActivityReview[] };
+  const names = new Map(entries.map(e => [e.userId, e.userName]));
+  const manualReviews: ManualActivityReview[] = eligibleVersions(history, row.startDate, row.endDate)
+    .filter(v => names.has(v.userId) && v.calories > 0 && needsActivityReview(v.source))
+    .map(v => ({
+      activityId: v.activityId, effectiveAt: v.effectiveAt.toISOString(), userId: v.userId,
+      userName: names.get(v.userId)!, date: v.date, calories: v.calories,
+      source: v.source ?? null, attachmentUrl: v.attachmentUrl ?? null,
+      approved: approved.has(`${v.activityId}|${v.effectiveAt.toISOString()}`),
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.userName.localeCompare(b.userName) || a.activityId.localeCompare(b.activityId));
+  return { scores, prizeEligibility: prizeEligibility(entries, history, approved, row.startDate, row.endDate), manualReviews };
 }
-async function details(tx: Tx, row: Row, userId: string): Promise<GlobalChallengeDetails> {
+async function details(tx: Tx, row: Row, userId: string, owner = false): Promise<GlobalChallengeDetails> {
   const [entry] = await tx.select().from(globalChallengeEntries).where(and(
     eq(globalChallengeEntries.challengeId, row.id), eq(globalChallengeEntries.userId, userId),
   ));
-  const scores = row.results ?? await standings(tx, row);
+  const live = row.results ? null : await standings(tx, row);
+  const scores = row.results ?? live!.scores;
   return { challenge: serialize(row), entry: entry ? { userId: entry.userId, teamId: entry.teamId } : null,
-    individuals: scores.individuals, teams: scores.teams, entriesCount: scores.entriesCount, rules: globalChallengeRules(row) };
+    individuals: scores.individuals, teams: scores.teams, entriesCount: scores.entriesCount, rules: globalChallengeRules(row),
+    ...(registrationCutoffDate(row) ? { prizeEligibility: row.results?.prizeEligibility ?? live?.prizeEligibility } : {}),
+    ...(owner && live && registrationCutoffDate(row) ? { manualReviews: live.manualReviews } : {}) };
 }
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
@@ -85,12 +106,12 @@ export function registerGlobalChallengeRoutes(app: Express) {
       const user = await identity(req, tx);
       const [row] = await tx.select().from(globalChallenges).where(eq(globalChallenges.id, req.params.id)).for("share");
       if (!row || (row.status === "draft" && !user.isPlatformOwner)) throw new ChallengeError(404, "Challenge not found");
-      return details(tx, row, user.id);
+      return details(tx, row, user.id, user.isPlatformOwner);
     });
     res.json(result);
   }));
 
-  const mutate = (action: "edit" | "publish" | "cancel" | "delete" | "enter" | "leave" | "finalize") =>
+  const mutate = (action: "edit" | "publish" | "cancel" | "delete" | "enter" | "leave" | "finalize" | "activity-review") =>
     wrap(async (req, res) => {
       const result = await db.transaction(async tx => {
         const user = await identity(req, tx);
@@ -99,6 +120,24 @@ export function registerGlobalChallengeRoutes(app: Express) {
         const [row] = await tx.select().from(globalChallenges).where(eq(globalChallenges.id, req.params.id)).for("update");
         if (!row) throw new ChallengeError(404, "Challenge not found");
         const where = eq(globalChallenges.id, row.id);
+        if (action === "activity-review") {
+          if (!registrationCutoffDate(row)) throw new ChallengeError(404, "Activity review is not available for this challenge");
+          if (row.status === "finalized") throw new ChallengeError(409, "Finalized results cannot be reviewed");
+          if (row.status !== "published") throw new ChallengeError(409, "Only published challenges can be reviewed");
+          const input = activityReviewInput.parse(req.body);
+          const versionDate = new Date(input.effectiveAt);
+          const live = await standings(tx, row);
+          const review = live.manualReviews.find(v => v.activityId === input.activityId && v.effectiveAt === versionDate.toISOString());
+          if (!review) throw new ChallengeError(409, "This activity version is not currently eligible for review");
+          await tx.insert(globalChallengeActivityReviews).values({
+            challengeId: row.id, activityId: input.activityId, effectiveAt: versionDate,
+            approved: input.approved, reviewedBy: user.id,
+          }).onConflictDoUpdate({
+            target: [globalChallengeActivityReviews.challengeId, globalChallengeActivityReviews.activityId, globalChallengeActivityReviews.effectiveAt],
+            set: { approved: input.approved, reviewedBy: user.id, reviewedAt: new Date() },
+          });
+          return details(tx, row, user.id, true);
+        }
         if (action === "enter" || action === "leave") {
           requireEntryOpen(row);
           const entryWhere = and(eq(globalChallengeEntries.challengeId, row.id), eq(globalChallengeEntries.userId, user.id));
@@ -123,7 +162,7 @@ export function registerGlobalChallengeRoutes(app: Express) {
               set: { teamId, teamName, userName },
             });
           }
-          return details(tx, row, user.id);
+          return details(tx, row, user.id, user.isPlatformOwner);
         }
         if (action === "delete") {
           if (row.status !== "draft") throw new ChallengeError(409, "Only drafts can be deleted");
@@ -133,10 +172,12 @@ export function registerGlobalChallengeRoutes(app: Express) {
         if (action === "finalize") {
           if (row.status === "finalized") return { challenge: serialize(row), results: row.results };
           if (phase(row) !== "ended") throw new ChallengeError(409, "Only an ended published challenge can be finalized");
-          const scores = await standings(tx, row);
+          const { scores, prizeEligibility: eligibility } = await standings(tx, row);
+          if (eligibility) requirePrizeEligibility(eligibility);
           const finalizedAt = new Date();
           const results: ChallengeResults = {
             ...scores, finalizedAt: finalizedAt.toISOString(),
+            ...(eligibility ? { prizeEligibility: eligibility } : {}),
             individualPrize: splitPrize(scores.individuals.filter(v => v.rank === 1 && v.calories > 0).map(v => v.userId), row.individualPrizeCents),
             teamPrize: splitPrize(scores.teams.filter(v => v.rank === 1 && v.calories > 0).map(v => v.teamId), row.teamPrizeCents),
           };
@@ -173,6 +214,7 @@ export function registerGlobalChallengeRoutes(app: Express) {
   router.post("/:id/enter", mutate("enter"));
   router.delete("/:id/enter", mutate("leave"));
   router.post("/:id/finalize", mutate("finalize"));
+  router.post("/:id/activity-review", mutate("activity-review"));
   router.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof ZodError) { res.status(400).json({ message: error.issues.map(i => i.message).join("; ") }); return; }
     if (error instanceof ChallengeError) { res.status(error.status).json({ message: error.message }); return; }

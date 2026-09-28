@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   challengeInput, challengePatch, endCutoff, globalChallengeRules, isDate, phase, requireEntryOpen,
   requirePlatformOwner, sastToday, scoreChallenge, splitPrize, validatePublish,
+  activityReviewInput, eligibleVersions, needsActivityReview, prizeEligibility, requirePrizeEligibility,
   type ScoreEntry, type ScoreVersion,
 } from "./globalChallengeLogic";
 import { insertUserSchema, insertActivitySchema } from "../shared/schema";
@@ -131,4 +132,55 @@ test("equal whole-cent prize shares never exceed budget, remainder unallocated a
   const zero = scoreChallenge([entry("a", "team")], [], draft.startDate, draft.endDate, after);
   const winners = zero.individuals.filter(v => v.rank === 1 && v.calories > 0).map(v => v.userId);
   assert.equal(splitPrize(winners, 100).shareCents, 0);
+});
+
+test("prize threshold applies only to October campaign; unique entrants with positive eligible workouts count", () => {
+  assert.equal(registrationCutoffDate(october) !== null, true);
+  assert.equal(registrationCutoffDate(published), null);
+  const entrants = Array.from({ length: 21 }, (_, i) => entry(`u${i}`));
+  const workouts = entrants.map((e, i) => ({ ...version(`w${i}`, e.userId, 10), source: "apple_health" }));
+  const count = (v: typeof workouts) => prizeEligibility(entrants, v, new Set(), draft.startDate, draft.endDate, after);
+  assert.deepEqual(count(workouts.slice(0, 19)), { requiredMembers: 20, qualifyingMembers: 19, eligible: false });
+  assert.throws(() => requirePrizeEligibility(count(workouts.slice(0, 19))), /19 of 20/);
+  assert.deepEqual(count(workouts.slice(0, 20)), { requiredMembers: 20, qualifyingMembers: 20, eligible: true });
+  assert.equal(count(workouts).qualifyingMembers, 21);
+  assert.equal(count([...workouts.slice(0, 19), version("repeat", "u0", 50), version("outsider", "not-entered", 100)]).qualifyingMembers, 19);
+});
+
+test("manual/unknown historical provenance requires exact-version approval; rejection and edits revoke count but never scoring", () => {
+  const entrants = [entry("manual"), entry("device")];
+  const old = { ...version("x", "manual", 100), source: "manual", attachmentUrl: null };
+  const newVersion = { ...version("x", "manual", 120, "2026-10-01", "2026-10-02T12:00:00Z"), source: null };
+  const automatic = { ...version("y", "device", 20), source: "garmin_connect" };
+  const approved = new Set([`x|${old.effectiveAt.toISOString()}`]);
+  const count = (rows: ScoreVersion[], approvals = approved) =>
+    prizeEligibility(entrants, rows, approvals, draft.startDate, draft.endDate, after).qualifyingMembers;
+  assert.equal(count([old, automatic]), 2);
+  assert.equal(count([old, automatic], new Set()), 1);
+  assert.equal(count([old, newVersion, automatic]), 1);
+  assert.equal(scoreChallenge(entrants, [old, newVersion, automatic], draft.startDate, draft.endDate, after).individuals[0].calories, 120);
+  assert.equal(count([old, newVersion, automatic], new Set([...approved, `x|${newVersion.effectiveAt.toISOString()}`])), 2);
+  assert.equal(eligibleVersions([old, newVersion], draft.startDate, draft.endDate, after)[0].source, null);
+});
+
+test("eligibility respects inclusive challenge dates, SAST today, and exclusive submission cutoff", () => {
+  const e = [entry("a")];
+  const count = (v: ScoreVersion[], now = after) => prizeEligibility(e, v, new Set(), draft.startDate, draft.endDate, now).qualifyingMembers;
+  assert.equal(count([{ ...version("start", "a", 1, draft.startDate, "2026-09-30T22:00:00Z"), source: "garmin_connect" }]), 1);
+  assert.equal(count([{ ...version("end", "a", 1, draft.endDate, "2026-10-14T21:59:59Z"), source: "garmin_connect" }]), 1);
+  for (const [date, time] of [["2026-09-30", "2026-09-30T12:00:00Z"], ["2026-10-15", "2026-10-14T20:00:00Z"], ["2026-10-14", "2026-10-14T22:00:00Z"]]) {
+    assert.equal(count([{ ...version("bad", "a", 5, date, time), source: "garmin_connect" }]), 0);
+  }
+  assert.equal(count([{ ...version("future", "a", 1, "2026-10-02", "2026-10-01T21:00:00Z"), source: "garmin_connect" }], new Date("2026-10-01T21:00:00Z")), 0);
+  assert.equal(count([{ ...version("zero", "a", 0), source: "garmin_connect" }]), 0);
+});
+
+test("review input enforces boolean and version identity", () => {
+  const valid = { activityId: "a", effectiveAt: "2026-10-01T12:00:00.000Z", approved: false };
+  assert.equal(activityReviewInput.safeParse(valid).success, true);
+  assert.equal(activityReviewInput.safeParse({ ...valid, approved: "true" }).success, false);
+  assert.equal(activityReviewInput.safeParse({ ...valid, effectiveAt: "yesterday" }).success, false);
+  assert.equal(activityReviewInput.safeParse({ ...valid, userId: "other" }).success, false);
+  assert.equal(needsActivityReview("unrecognized_source"), true);
+  assert.equal(needsActivityReview(""), true);
 });

@@ -191,6 +191,9 @@ export const activityScoreRevisions = pgTable("activity_score_revisions", {
   userId: varchar("user_id").notNull(),
   date: date("date").notNull(),
   calories: integer("calories").notNull(),
+  // Null for revisions predating provenance tracking; unknown is review-required.
+  source: varchar("source", { length: 50 }),
+  attachmentUrl: text("attachment_url"),
   effectiveAt: timestamp("effective_at").notNull(),
   supersededAt: timestamp("superseded_at").notNull(),
 }, (table) => [index("activity_score_revisions_user_date_idx").on(table.userId, table.date)]);
@@ -223,8 +226,17 @@ export const globalChallengeEntries = pgTable("global_challenge_entries", {
   uniqueIndex("global_challenge_entries_challenge_user_unique").on(table.challengeId, table.userId),
 ]);
 
-// Tracks individual workouts that have already been auto-posted to the feed
-// (one row per device-reported workout) so we don't re-post on every sync.
+export const globalChallengeActivityReviews = pgTable("global_challenge_activity_reviews", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  challengeId: varchar("challenge_id").notNull().references(() => globalChallenges.id, { onDelete: "cascade" }),
+  activityId: varchar("activity_id").notNull(),
+  effectiveAt: timestamp("effective_at").notNull(),
+  approved: boolean("approved").notNull(),
+  reviewedBy: varchar("reviewed_by").notNull(),
+  reviewedAt: timestamp("reviewed_at").notNull().defaultNow(),
+}, table => [
+  uniqueIndex("global_challenge_activity_review_version_unique").on(table.challengeId, table.activityId, table.effectiveAt),
+]);
 export const syncedWorkouts = pgTable("synced_workouts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id")

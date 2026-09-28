@@ -15,6 +15,19 @@ export interface ChallengeResults {
   individualPrize: PrizeSplit;
   teamPrize: PrizeSplit;
   finalizedAt: string;
+  prizeEligibility?: PrizeEligibility;
+}
+export interface PrizeEligibility { requiredMembers: number; qualifyingMembers: number; eligible: boolean }
+export interface ManualActivityReview {
+  activityId: string;
+  effectiveAt: string;
+  userId: string;
+  userName: string;
+  date: string;
+  calories: number;
+  source: string | null;
+  attachmentUrl: string | null;
+  approved: boolean;
 }
 export interface Challenge {
   id: string;
@@ -41,6 +54,8 @@ export interface GlobalChallengeDetails {
   teams: TeamStanding[];
   entriesCount: number;
   rules: string[];
+  prizeEligibility?: PrizeEligibility;
+  manualReviews?: ManualActivityReview[];
 }
 export interface GlobalChallengesResponse { challenges: Challenge[]; canManage: boolean; currentUserId: string }
 export interface GlobalChallengeInput {

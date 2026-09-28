@@ -32,7 +32,9 @@ class PersonalizationTests(unittest.TestCase):
                 self.assertNotIn("{{username}}", preview)
                 self.assertNotIn("FayaRunner", preview)
                 for phrase in ["20 active members during the 14 days", "audited for accuracy",
-                               "upload supporting evidence", "Individual only",
+                               "encouraged but not required", "registered challenge entrant",
+                               "above zero calories", "after owner audit approval",
+                               "no daily participation requirement or per-team minimum", "Individual only",
                                "Team members also compete individually", "6 October"]:
                     self.assertIn(phrase, preview)
                 self.assertNotIn("still to be confirmed", preview)

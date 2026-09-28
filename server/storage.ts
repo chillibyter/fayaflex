@@ -466,7 +466,7 @@ export class DatabaseStorage implements IStorage {
         const effectiveAt = row.updatedAt ?? row.createdAt;
         if (effectiveAt) await tx.insert(activityScoreRevisions).values({
           activityId: row.id, userId: row.userId, date: row.date,
-          calories: row.calories, effectiveAt, supersededAt: deletedAt,
+          calories: row.calories, source: row.source, attachmentUrl: row.attachmentUrl, effectiveAt, supersededAt: deletedAt,
         });
       }
       await tx.delete(activities).where(eq(activities.userId, id));
@@ -785,7 +785,9 @@ export class DatabaseStorage implements IStorage {
     console.log('[Storage] createActivity called with:', { activityData, userId });
     const [activity] = await db
       .insert(activities)
-      .values({ ...activityData, userId })
+      // This endpoint is user-authored; never trust a client-supplied source
+      // to bypass the October challenge's manual-version audit.
+      .values({ ...activityData, userId, source: "manual" })
       .returning();
     console.log('[Storage] Activity inserted, id:', activity.id);
     return activity;
@@ -961,7 +963,7 @@ export class DatabaseStorage implements IStorage {
             const effectiveAt = existing.updatedAt ?? existing.createdAt;
             if (effectiveAt) await tx.insert(activityScoreRevisions).values({
               activityId: existing.id, userId: existing.userId, date: existing.date,
-              calories: existing.calories, effectiveAt, supersededAt: updatedAt,
+              calories: existing.calories, source: existing.source, attachmentUrl: existing.attachmentUrl, effectiveAt, supersededAt: updatedAt,
             });
             await tx
               .update(activities)
