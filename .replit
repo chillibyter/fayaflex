@@ -7,7 +7,7 @@ channel = "stable-24_05"
 packages = ["cairo", "ffmpeg-full", "freetype", "ghostscript", "gobject-introspection", "gtk3", "pkg-config", "qhull", "tcl", "tk", "unzip", "nspr", "nss", "atk", "at-spi2-atk", "cups", "dbus", "expat", "libdrm", "libxkbcommon", "mesa", "pango", "alsa-lib", "glib", "xorg.libX11", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXext", "xorg.libXfixes", "xorg.libXrandr", "xorg.libxcb"]
 
 [deployment]
-deploymentTarget = "cloudrun"
+deploymentTarget = "vm"
 build = ["npm", "run", "build"]
 run = ["npm", "run", "start"]
 
@@ -81,6 +81,7 @@ VITE_GOOGLE_CLIENT_ID = "389653262932-o11o8g7cv616b3svs0i3h9idkgu3bho7.apps.goog
 [userenv.production]
 FAYAFLEX_OWNER_USER_ID = "daeefa3a-8fae-46d1-aea7-af609e5b27bd"
 EMAIL_CAMPAIGNS_ENABLED = "true"
+CHALLENGE_PUSH_CAMPAIGN_ENABLED = "true"
 
 [postMerge]
 path = "scripts/post-merge.sh"

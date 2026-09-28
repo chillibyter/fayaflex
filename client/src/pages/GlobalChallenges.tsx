@@ -87,6 +87,49 @@ function OctoberCampaignStatusCard() {
   );
 }
 
+type OctoberPushStatus = {
+  id: string; title: string; scheduledAt: string; expiresAt: string; status: string;
+  enabled: boolean; environment: string; lastError: string | null;
+  counts: { pending: number; sending: number; attempting: number; sent: number; uncertain: number; suppressed: number };
+};
+
+function OctoberPushStatusCard() {
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const queryClient = useQueryClient();
+  const key = ["/api/push-campaigns/october-announcement"];
+  const campaign = useQuery<OctoberPushStatus>({
+    queryKey: key,
+    queryFn: async () => (await apiRequest("GET", key[0])).json(),
+    refetchInterval: 30000,
+  });
+  const cancel = useMutation({
+    mutationFn: () => apiRequest("POST", `${key[0]}/cancel`),
+    onSuccess: async () => {
+      setConfirmCancel(false);
+      await queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+  if (campaign.isLoading) return <Card><CardContent className="py-4 text-sm text-muted-foreground">Loading October push status…</CardContent></Card>;
+  if (campaign.isError || !campaign.data) return <Card><CardContent className="space-y-2 py-4 text-sm"><p>October push status could not be loaded: {(campaign.error as Error)?.message}</p><Button variant="outline" size="sm" onClick={() => campaign.refetch()}>Try again</Button></CardContent></Card>;
+  const data = campaign.data;
+  const terminal = ["completed", "cancelled", "expired"].includes(data.status);
+  const cancelDisabled = !data.enabled || terminal || cancel.isPending;
+  const scheduled = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" }).format(new Date(data.scheduledAt));
+  return <>
+    <Card><CardContent className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">October native push &amp; inbox announcement</h2><Badge variant={!data.enabled ? "secondary" : "outline"} className="capitalize">{data.status.replace(/_/g, " ")}</Badge></div>
+      {!data.enabled && <p className="text-sm font-medium text-amber-700 dark:text-amber-400">Awaiting publish/enable — no push or inbox announcements will send.</p>}
+      <p className="text-sm text-muted-foreground">Audience: members with registered iOS/Android devices and challenge announcements enabled. Web-only members are excluded.</p>
+      <p className="text-sm"><span className="text-muted-foreground">Scheduled:</span> {scheduled} SAST</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Pending {data.counts.pending}</span><span>Claimed {data.counts.sending}</span><span>Attempting {data.counts.attempting}</span><span>Provider accepted {data.counts.sent}</span><span>Needs review {data.counts.uncertain}</span><span>Suppressed {data.counts.suppressed}</span></div>
+      {data.lastError && <p className="text-sm text-destructive">Latest campaign error: {data.lastError}</p>}
+      {cancel.isError && <p role="alert" className="text-sm text-destructive">Campaign could not be cancelled: {(cancel.error as Error).message}</p>}
+      <Button variant="outline" size="sm" disabled={cancelDisabled} onClick={() => setConfirmCancel(true)}>Cancel push campaign</Button>
+    </CardContent></Card>
+    <Dialog open={confirmCancel} onOpenChange={value => { if (!cancel.isPending) setConfirmCancel(value); }}><DialogContent><DialogHeader><DialogTitle>Cancel October push campaign?</DialogTitle><DialogDescription>This permanently cancels pending deliveries. In-flight provider attempts cannot be recalled.</DialogDescription></DialogHeader><div className="flex justify-end gap-2"><Button variant="outline" disabled={cancel.isPending} onClick={() => setConfirmCancel(false)}>Keep campaign</Button><Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Confirm cancellation</Button></div></DialogContent></Dialog>
+  </>;
+}
+
 export default function GlobalChallenges() {
   const [open, setOpen] = useState(false);
   const [, navigate] = useLocation();
@@ -109,7 +152,7 @@ export default function GlobalChallenges() {
         <div><p className="text-xs font-semibold uppercase tracking-widest text-primary">FayaFlex together</p><h1 className="mt-1 flex items-center gap-2 text-3xl font-bold tracking-tight"><Globe2 className="h-7 w-7 text-primary" /> Global challenges</h1><p className="mt-2 text-sm text-muted-foreground">Small teams. Daily activity. One shared leaderboard.</p></div>
         {list.data?.canManage && <Button onClick={() => setOpen(true)} size="sm" className="shrink-0"><Plus className="mr-1 h-4 w-4" /> Create</Button>}
       </div>
-      {list.data?.canManage && <OctoberCampaignStatusCard />}
+      {list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
       {list.isLoading ? <div className="space-y-3"><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
         : list.isError ? <Card><CardContent className="space-y-3 py-8 text-center"><p>Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">{(list.error as Error).message}</p><Button variant="outline" onClick={() => list.refetch()}>Try again</Button></CardContent></Card>
         : !list.data?.challenges.length ? <Card className="border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Trophy className="h-9 w-9 text-primary" /><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>

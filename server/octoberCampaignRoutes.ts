@@ -3,8 +3,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner, requirePlatformOwner } from "./globalChallengeLogic";
-import { emailCampaigns, emailCampaignDeliveries, emailUnsubscribes, users } from "../shared/schema";
+import { challengePushCampaigns, challengePushDeliveries, emailCampaigns, emailCampaignDeliveries, emailUnsubscribes, users } from "../shared/schema";
 import { OCTOBER_CAMPAIGN, campaignEnabled, hashUnsubscribeToken, validUnsubscribeToken } from "./octoberCampaignDefinition";
+import { OCTOBER_PUSH, cancelOctoberPushCampaign, pushCampaignEnabled } from "./octoberPushCampaign";
 
 const wrap = (fn: (req: Request, res: Response) => Promise<void>) =>
   (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
@@ -99,4 +100,31 @@ export function registerOctoberCampaignRoutes(app: Express) {
     res.json({ id: OCTOBER_CAMPAIGN.id, status });
   }));
   app.use("/api/email-campaigns", router);
+
+  const pushRouter = Router();
+  pushRouter.get("/october-announcement", isAuthenticated, owner, wrap(async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    const enabled = pushCampaignEnabled();
+    const [campaign] = enabled ? await db.select().from(challengePushCampaigns).where(eq(challengePushCampaigns.id, OCTOBER_PUSH.id)) : [];
+    const counts: Record<"pending" | "sending" | "attempting" | "sent" | "uncertain" | "suppressed", number> =
+      { pending: 0, sending: 0, attempting: 0, sent: 0, uncertain: 0, suppressed: 0 };
+    if (campaign) {
+      const rows = await db.select({ status: challengePushDeliveries.status, count: sql<number>`count(*)::int` })
+        .from(challengePushDeliveries).where(eq(challengePushDeliveries.campaignId, campaign.id))
+        .groupBy(challengePushDeliveries.status);
+      for (const row of rows) if (row.status in counts) counts[row.status as keyof typeof counts] = row.count;
+    }
+    res.json({
+      id: OCTOBER_PUSH.id, title: OCTOBER_PUSH.title, scheduledAt: OCTOBER_PUSH.scheduledAt.toISOString(),
+      expiresAt: OCTOBER_PUSH.expiresAt.toISOString(),
+      status: !enabled ? "awaiting_publish" : campaign?.status ?? "unavailable",
+      enabled, environment: process.env.NODE_ENV ?? "unknown", counts,
+      lastError: campaign?.lastError ?? (enabled && !campaign ? "CAMPAIGN_NOT_INITIALIZED" : null),
+    });
+  }));
+  pushRouter.post("/october-announcement/cancel", isAuthenticated, owner, wrap(async (_req, res) => {
+    if (!pushCampaignEnabled()) { res.status(409).json({ message: "Campaign is not enabled in this environment" }); return; }
+    res.json({ id: OCTOBER_PUSH.id, status: await cancelOctoberPushCampaign() });
+  }));
+  app.use("/api/push-campaigns", pushRouter);
 }

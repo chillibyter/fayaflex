@@ -213,7 +213,14 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload): 
   await Promise.all(userIds.map((id) => sendPushToUser(id, payload)));
 }
 
-async function sendToToken(t: { id: string; token: string; platform: string; webSubscription: any }, payload: PushPayload) {
+// Campaign workers own their durable inbox/claim transaction. Only fan out to
+// registered native devices here; never turn a web subscription into an audience.
+export async function sendCampaignNativePush(tokens: Array<{ id: string; token: string; platform: string; webSubscription: any }>, payload: PushPayload) {
+  await Promise.all(tokens.filter(t => t.platform === "ios" || t.platform === "android")
+    .map(t => sendToToken(t, payload, true)));
+}
+
+async function sendToToken(t: { id: string; token: string; platform: string; webSubscription: any }, payload: PushPayload, strict = false) {
   try {
     if (t.platform === "web") {
       if (!webPushReady) return;
@@ -230,6 +237,7 @@ async function sendToToken(t: { id: string; token: string; platform: string; web
       );
     } else if (t.platform === "ios" && APNS_TOKEN_REGEX.test(t.token)) {
       if ((!apnsProviderProd && !apnsProviderSandbox) || !apnsBundleId) {
+        if (strict) throw new Error("APNs provider not configured");
         console.warn("[Push] APNs not initialized — cannot send to iOS device");
         return;
       }
@@ -247,7 +255,7 @@ async function sendToToken(t: { id: string; token: string; platform: string; web
         note.alert = { title: payload.title, body: payload.body };
         note.sound = "default";
         note.badge = 1;
-        note.mutableContent = 1;
+        note.mutableContent = true;
         note.payload = {
           url: payload.url || "/",
           type: payload.type,
@@ -297,10 +305,14 @@ async function sendToToken(t: { id: string; token: string; platform: string; web
           await storage.deletePushTokenById(t.id);
           console.log(`[Push] Pruned dead APNs token ${t.id} (reason=${reason})`);
         }
+        if (strict) throw new Error("APNs provider did not accept notification");
       }
     } else {
       // FCM token (android, or future iOS via Firebase SDK)
-      if (!firebaseReady) return;
+      if (!firebaseReady) {
+        if (strict) throw new Error("FCM provider not configured");
+        return;
+      }
       await admin.messaging().send({
         token: t.token,
         notification: {
@@ -342,6 +354,7 @@ async function sendToToken(t: { id: string; token: string; platform: string; web
     } else {
       console.warn(`[Push] Send failed for ${t.platform}:`, msg);
     }
+    if (strict) throw e;
   }
 }
 

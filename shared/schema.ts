@@ -96,6 +96,28 @@ export const emailUnsubscribes = pgTable("email_unsubscribes", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Native October push campaign. The campaign row serializes claims/cancellation.
+export const challengePushCampaigns = pgTable("challenge_push_campaigns", {
+  id: varchar("id", { length: 100 }).primaryKey(),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("scheduled"),
+  snapshotAt: timestamp("snapshot_at", { withTimezone: true }),
+  lastError: text("last_error"),
+});
+
+export const challengePushDeliveries = pgTable("challenge_push_deliveries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id", { length: 100 }).notNull().references(() => challengePushCampaigns.id),
+  userId: varchar("user_id").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("challenge_push_delivery_user_uq").on(table.campaignId, table.userId),
+  index("challenge_push_delivery_queue_idx").on(table.campaignId, table.status),
+]);
+
 // Teams table
 export const teams = pgTable("teams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -897,6 +919,7 @@ export type InsertPushToken = z.infer<typeof insertPushTokenSchema>;
 
 // Per-user notification preferences (defaults to all on if null)
 export const notificationPrefsSchema = z.object({
+  challengeAnnouncement: z.boolean().default(true),
   dailyReminder: z.boolean().default(true),
   teamMessage: z.boolean().default(true),
   reaction: z.boolean().default(true),
@@ -907,6 +930,7 @@ export const notificationPrefsSchema = z.object({
 });
 export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  challengeAnnouncement: true,
   dailyReminder: true,
   teamMessage: true,
   reaction: true,

@@ -19,3 +19,9 @@ Treat uncertain SMTP outcomes as requiring review, not as automatically retryabl
 **Why:** SMTP can accept an email immediately before a connection/process failure; retrying an ambiguous attempt can send duplicates. SMTP acceptance also does not prove inbox delivery.
 
 **How to apply:** Preserve delivery state across restarts, avoid resending accepted or uncertain attempts, and report accepted versus delivered accurately.
+
+The owner also authorized an app push announcement at the same 2026-09-29 10:00 SAST time, inviting teams and individuals to join the challenge.
+
+**Why:** This is a separate explicitly approved notification channel; email consent alone was not treated as permission to schedule push.
+
+**How to apply:** Target registered native devices, respect notification preferences, and link to the verified published October challenge. Do not interpret download counts as reachable push recipients.

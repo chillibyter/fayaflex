@@ -5,6 +5,7 @@ import { setupAuth, isAuthenticated } from "./auth";
 import { registerGlobalChallengeRoutes } from "./globalChallengeRoutes";
 import { registerOctoberCampaignRoutes } from "./octoberCampaignRoutes";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
+import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
 import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
 import { applyRoutePrivacy, type RoutePrivacy } from "@shared/polyline";
 
@@ -239,6 +240,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerGlobalChallengeRoutes(app);
   registerOctoberCampaignRoutes(app);
   startOctoberCampaignScheduler();
+  startOctoberPushCampaignScheduler();
 
   // Serve uploaded evidence images
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));

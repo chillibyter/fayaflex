@@ -10,6 +10,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { initPushNotifications, sendTestPush, getPushStatus, type PushStatus } from "@/lib/pushNotifications";
 
 type Prefs = {
+  challengeAnnouncement: boolean;
   dailyReminder: boolean;
   teamMessage: boolean;
   reaction: boolean;
@@ -20,6 +21,7 @@ type Prefs = {
 };
 
 const ITEMS: { key: keyof Prefs; label: string; description: string }[] = [
+  { key: "challengeAnnouncement", label: "Challenge announcements", description: "One-time announcements for upcoming global challenges." },
   { key: "dailyReminder", label: "Daily reminders", description: "A nudge if you haven't logged any activity today." },
   { key: "teamMessage", label: "Team messages", description: "When a teammate posts in your team chat." },
   { key: "reaction", label: "Reactions", description: "When someone reacts to your activity." },
