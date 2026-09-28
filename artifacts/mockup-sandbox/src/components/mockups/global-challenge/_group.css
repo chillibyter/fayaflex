@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* Values transcribed from client/src/index.css; sandbox @theme inline maps these HSL channels. */
+:root {
+  --button-outline: rgba(0,0,0,.10);
+  --badge-outline: rgba(0,0,0,.05);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(0,0,0,.03);
+  --elevate-2: rgba(0,0,0,.08);
+  --background: 0 0% 98%;
+  --foreground: 220 20% 15%;
+  --border: 220 10% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 20% 15%;
+  --card-border: 220 8% 93%;
+  --sidebar: 220 6% 96%;
+  --sidebar-foreground: 220 20% 15%;
+  --sidebar-border: 220 8% 90%;
+  --sidebar-primary: 142 71% 30%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 220 8% 92%;
+  --sidebar-accent-foreground: 220 20% 15%;
+  --sidebar-ring: 142 71% 30%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 20% 15%;
+  --popover-border: 220 10% 88%;
+  --primary: 142 71% 30%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 220 8% 94%;
+  --secondary-foreground: 220 20% 15%;
+  --muted: 220 10% 95%;
+  --muted-foreground: 220 10% 45%;
+  --accent: 220 12% 94%;
+  --accent-foreground: 220 20% 15%;
+  --destructive: 0 75% 45%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 220 15% 75%;
+  --ring: 142 71% 30%;
+  --chart-1: 142 71% 30%;
+  --chart-2: 200 85% 40%;
+  --chart-3: 270 80% 50%;
+  --chart-4: 25 95% 50%;
+  --chart-5: 340 75% 45%;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+  --radius: .5rem;
+  --shadow-2xs: 0px 1px 2px 0px hsl(220 20% 15% / .03);
+  --shadow-xs: 0px 1px 3px 0px hsl(220 20% 15% / .04);
+  --shadow-sm: 0px 2px 4px -1px hsl(220 20% 15% / .04), 0px 1px 2px -1px hsl(220 20% 15% / .03);
+  --shadow: 0px 4px 6px -1px hsl(220 20% 15% / .05), 0px 2px 4px -1px hsl(220 20% 15% / .03);
+  --shadow-md: 0px 6px 12px -2px hsl(220 20% 15% / .06), 0px 3px 6px -2px hsl(220 20% 15% / .04);
+  --shadow-lg: 0px 10px 20px -4px hsl(220 20% 15% / .08), 0px 4px 8px -2px hsl(220 20% 15% / .04);
+  --shadow-xl: 0px 20px 30px -6px hsl(220 20% 15% / .10), 0px 8px 16px -4px hsl(220 20% 15% / .05);
+  --shadow-2xl: 0px 30px 50px -12px hsl(220 20% 15% / .15);
+  --primary-border: hsl(var(--primary));
+  --secondary-border: hsl(var(--secondary));
+  --destructive-border: hsl(var(--destructive));
+}
+.dark {
+  --button-outline: rgba(255,255,255,.10);
+  --badge-outline: rgba(255,255,255,.05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255,255,255,.04);
+  --elevate-2: rgba(255,255,255,.09);
+  --background: 220 15% 12%;
+  --foreground: 0 0% 98%;
+  --border: 220 12% 22%;
+  --card: 220 12% 18%;
+  --card-foreground: 0 0% 98%;
+  --card-border: 220 10% 24%;
+  --sidebar: 220 14% 15%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-border: 220 12% 21%;
+  --sidebar-primary: 142 85% 45%;
+  --sidebar-primary-foreground: 220 15% 12%;
+  --sidebar-accent: 220 12% 20%;
+  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-ring: 142 85% 45%;
+  --popover: 220 12% 18%;
+  --popover-foreground: 0 0% 98%;
+  --popover-border: 220 10% 24%;
+  --primary: 142 85% 45%;
+  --primary-foreground: 220 15% 12%;
+  --secondary: 220 10% 24%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 220 12% 22%;
+  --muted-foreground: 220 10% 65%;
+  --accent: 220 14% 23%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 75% 42%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 220 12% 35%;
+  --ring: 142 85% 45%;
+  --chart-1: 142 70% 50%;
+  --chart-2: 200 85% 50%;
+  --chart-3: 270 80% 60%;
+  --chart-4: 25 95% 55%;
+  --chart-5: 340 75% 55%;
+  --primary-border: hsl(var(--primary));
+  --secondary-border: hsl(var(--secondary));
+  --destructive-border: hsl(var(--destructive));
+}
+/* Tailwind v4 token mapping is already defined in sandbox index.css. */
+body { font-family: var(--font-sans); background: hsl(var(--background)); color: hsl(var(--foreground)); }
+/* The main app's Card uses border-card-border and shadow-sm; sandbox Card uses border and shadow. */
+.global-challenge-preview .rounded-xl.border.bg-card {
+  border-color: hsl(var(--card-border));
+  box-shadow: var(--shadow-sm);
+}
