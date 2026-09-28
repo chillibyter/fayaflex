@@ -83,4 +83,4 @@ FAYAFLEX_OWNER_USER_ID = "daeefa3a-8fae-46d1-aea7-af609e5b27bd"
 
 [postMerge]
 path = "scripts/post-merge.sh"
-timeoutMs = 20000
+timeoutMs = 180000
