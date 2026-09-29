@@ -1,0 +1,62 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* Extracted from client/src/index.css; scoped so other mockup groups keep their own tokens. */
+.profile-redesign {
+  --button-outline: rgba(0,0,0,.10);
+  --badge-outline: rgba(0,0,0,.05);
+  --elevate-1: rgba(0,0,0,.03);
+  --elevate-2: rgba(0,0,0,.08);
+  --background: 0 0% 98%;
+  --foreground: 220 20% 15%;
+  --border: 220 10% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 20% 15%;
+  --card-border: 220 8% 93%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 20% 15%;
+  --primary: 142 71% 30%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 220 8% 94%;
+  --secondary-foreground: 220 20% 15%;
+  --muted: 220 10% 95%;
+  --muted-foreground: 220 10% 45%;
+  --accent: 220 12% 94%;
+  --accent-foreground: 220 20% 15%;
+  --destructive: 0 75% 45%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 220 15% 75%;
+  --ring: 142 71% 30%;
+  --chart-1: 142 71% 30%;
+  --chart-2: 200 85% 40%;
+  --radius: .5rem;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+}
+.profile-redesign.dark {
+  --background: 220 15% 12%;
+  --foreground: 0 0% 98%;
+  --border: 220 12% 22%;
+  --card: 220 12% 18%;
+  --card-foreground: 0 0% 98%;
+  --popover: 220 12% 18%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 142 85% 45%;
+  --primary-foreground: 220 15% 12%;
+  --secondary: 220 10% 24%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 220 12% 22%;
+  --muted-foreground: 220 10% 65%;
+  --accent: 220 14% 23%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 75% 42%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 220 12% 35%;
+  --ring: 142 85% 45%;
+}
+.profile-redesign .hover-elevate { position: relative; }
+.profile-redesign .hover-elevate:hover::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--elevate-1); pointer-events: none;
+}
