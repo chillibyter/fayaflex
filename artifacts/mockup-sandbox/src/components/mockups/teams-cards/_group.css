@@ -1,0 +1,145 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+@theme inline {
+  --color-card-border: hsl(var(--card-border));
+  --color-primary-border: var(--primary-border);
+}
+
+/* Scoped app tokens, transcribed from client/src/index.css.
+   The sandbox uses Tailwind 4; these HSL values feed its semantic theme utilities. */
+.teams-cards-preview {
+  --button-outline: rgba(0,0,0, .10);
+  --badge-outline: rgba(0,0,0, .05);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(0,0,0, .03);
+  --elevate-2: rgba(0,0,0, .08);
+  --background: 0 0% 98%;
+  --foreground: 220 20% 15%;
+  --border: 220 10% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 20% 15%;
+  --card-border: 220 8% 93%;
+  --sidebar: 220 6% 96%;
+  --sidebar-foreground: 220 20% 15%;
+  --sidebar-border: 220 8% 90%;
+  --sidebar-primary: 142 71% 30%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 220 8% 92%;
+  --sidebar-accent-foreground: 220 20% 15%;
+  --sidebar-ring: 142 71% 30%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 20% 15%;
+  --popover-border: 220 10% 88%;
+  --primary: 142 71% 30%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 220 8% 94%;
+  --secondary-foreground: 220 20% 15%;
+  --muted: 220 10% 95%;
+  --muted-foreground: 220 10% 45%;
+  --accent: 220 12% 94%;
+  --accent-foreground: 220 20% 15%;
+  --destructive: 0 75% 45%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 220 15% 75%;
+  --ring: 142 71% 30%;
+  --chart-1: 142 71% 30%;
+  --chart-2: 200 85% 40%;
+  --chart-3: 270 80% 50%;
+  --chart-4: 25 95% 50%;
+  --chart-5: 340 75% 45%;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+  --radius: .5rem;
+  --shadow-2xs: 0px 1px 2px 0px hsl(220 20% 15% / 0.03);
+  --shadow-xs: 0px 1px 3px 0px hsl(220 20% 15% / 0.04);
+  --shadow-sm: 0px 2px 4px -1px hsl(220 20% 15% / 0.04), 0px 1px 2px -1px hsl(220 20% 15% / 0.03);
+  --shadow: 0px 4px 6px -1px hsl(220 20% 15% / 0.05), 0px 2px 4px -1px hsl(220 20% 15% / 0.03);
+  --shadow-md: 0px 6px 12px -2px hsl(220 20% 15% / 0.06), 0px 3px 6px -2px hsl(220 20% 15% / 0.04);
+  --shadow-lg: 0px 10px 20px -4px hsl(220 20% 15% / 0.08), 0px 4px 8px -2px hsl(220 20% 15% / 0.04);
+  --shadow-xl: 0px 20px 30px -6px hsl(220 20% 15% / 0.10), 0px 8px 16px -4px hsl(220 20% 15% / 0.05);
+  --shadow-2xl: 0px 30px 50px -12px hsl(220 20% 15% / 0.15);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+  --primary-border: hsl(var(--primary));
+  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  font-family: var(--font-sans);
+}
+
+.teams-cards-preview.dark {
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+  --background: 220 15% 12%;
+  --foreground: 0 0% 98%;
+  --border: 220 12% 22%;
+  --card: 220 12% 18%;
+  --card-foreground: 0 0% 98%;
+  --card-border: 220 10% 24%;
+  --sidebar: 220 14% 15%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-border: 220 12% 21%;
+  --sidebar-primary: 142 85% 45%;
+  --sidebar-primary-foreground: 220 15% 12%;
+  --sidebar-accent: 220 12% 20%;
+  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-ring: 142 85% 45%;
+  --popover: 220 12% 18%;
+  --popover-foreground: 0 0% 98%;
+  --popover-border: 220 10% 24%;
+  --primary: 142 85% 45%;
+  --primary-foreground: 220 15% 12%;
+  --secondary: 220 10% 24%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 220 12% 22%;
+  --muted-foreground: 220 10% 65%;
+  --accent: 220 14% 23%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 75% 42%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 220 12% 35%;
+  --ring: 142 85% 45%;
+  --chart-1: 142 70% 50%;
+  --chart-2: 200 85% 50%;
+  --chart-3: 270 80% 60%;
+  --chart-4: 25 95% 55%;
+  --chart-5: 340 75% 55%;
+  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.15);
+  --shadow-xs: 0px 1px 3px 0px hsl(0 0% 0% / 0.20);
+  --shadow-sm: 0px 2px 4px -1px hsl(0 0% 0% / 0.25), 0px 1px 2px -1px hsl(0 0% 0% / 0.15);
+  --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.30), 0px 2px 4px -1px hsl(0 0% 0% / 0.20);
+  --shadow-md: 0px 6px 12px -2px hsl(0 0% 0% / 0.35), 0px 3px 6px -2px hsl(0 0% 0% / 0.25);
+  --shadow-lg: 0px 10px 20px -4px hsl(0 0% 0% / 0.40), 0px 4px 8px -2px hsl(0 0% 0% / 0.30);
+  --shadow-xl: 0px 20px 30px -6px hsl(0 0% 0% / 0.50), 0px 8px 16px -4px hsl(0 0% 0% / 0.35);
+  --shadow-2xl: 0px 30px 50px -12px hsl(0 0% 0% / 0.60);
+}
+
+/* App's hover-elevate utilities (sandbox defaults omit them). */
+.teams-cards-preview .hover-elevate, .teams-cards-preview .active-elevate-2 { position: relative; z-index: 0; }
+.teams-cards-preview .hover-elevate::after, .teams-cards-preview .active-elevate-2::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0; border-radius: inherit; z-index: 999;
+}
+.teams-cards-preview .hover-elevate:hover::after { background-color: var(--elevate-1); }
+.teams-cards-preview .active-elevate-2:active::after { background-color: var(--elevate-2); }
+
+/* Same four cinematic rank gradients as the source TeamCard; explicit selectors
+   are needed because Tailwind 4 cannot parse the source's Tailwind 3 arbitrary gradient syntax. */
+.teams-cards-preview .team-hero-rank-1 {
+  background: radial-gradient(ellipse at top right, rgba(251,191,36,.35), transparent 60%),
+              radial-gradient(ellipse at bottom left, rgba(249,115,22,.18), transparent 55%),
+              linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+}
+.teams-cards-preview .team-hero-rank-2 {
+  background: radial-gradient(ellipse at top right, rgba(229,231,235,.28), transparent 60%),
+              linear-gradient(135deg, #0c0c0c 0%, #1c1c1c 100%);
+}
+.teams-cards-preview .team-hero-rank-3 {
+  background: radial-gradient(ellipse at top right, rgba(217,119,6,.28), transparent 60%),
+              linear-gradient(135deg, #0c0c0c 0%, #1c1c1c 100%);
+}
+.teams-cards-preview .team-hero-rank-other {
+  background: radial-gradient(ellipse at top right, rgba(249,115,22,.18), transparent 60%),
+              linear-gradient(135deg, #0c0c0c 0%, #1c1c1c 100%);
+}

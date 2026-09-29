@@ -1,0 +1,94 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap");
+
+.performance-page {
+  --paper: #e9eadb;
+  --ink: #192522;
+  --deep: #20302b;
+  --lime: #d7f25a;
+  --orange: #ef744e;
+  --line: #b9c1ac;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  padding: 27px 16px 60px;
+}
+.performance-page * { box-sizing: border-box; }
+.performance-shell { width: min(100%, 390px); margin: 0 auto; }
+.performance-heading { margin: 0 0 23px; }
+.performance-eyebrow { display: flex; align-items: center; gap: 8px; color: #455d32; font-size: 10px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+.performance-eyebrow::before { content: ""; width: 15px; height: 7px; background: var(--orange); transform: skew(-23deg); }
+.performance-heading h1 { font-family: "Barlow Condensed", sans-serif; font-size: 42px; line-height: .97; text-transform: uppercase; letter-spacing: -.025em; font-weight: 800; margin: 10px 0 7px; }
+.performance-heading p { font-size: 12px; color: #4c5a50; margin: 0; line-height: 1.5; }
+.performance-heading .performance-disclaimer { margin-top: 6px; color: #576259; font-size: 10px; letter-spacing: .025em; }
+.performance-list { display: grid; gap: 17px; }
+
+.performance-card { border: 1px solid #809085; border-radius: 14px; overflow: hidden; background: #f5f5e9; box-shadow: 4px 5px 0 #b7c3a7; }
+.performance-board { background: var(--deep); color: #f4f6e9; padding: 19px 19px 18px; position: relative; overflow: hidden; }
+.performance-board::after { content: ""; position: absolute; width: 190px; height: 190px; right: -78px; top: 50px; border: 1px solid #ffffff18; border-radius: 50%; box-shadow: 0 0 0 34px #ffffff09, 0 0 0 68px #ffffff07; pointer-events: none; }
+.performance-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; position: relative; z-index: 1; }
+.performance-team-button { min-width: 0; flex: 1; display: flex; align-items: flex-start; gap: 8px; margin: -7px 0 0 -7px; padding: 7px; background: none; border: 0; border-radius: 7px; text-align: left; color: inherit; cursor: pointer; }
+.performance-team-button .performance-team-copy { min-width: 0; }
+.performance-kicker { display: block; color: #b6c6ba; font-size: 10px; text-transform: uppercase; font-weight: 800; letter-spacing: .15em; margin: 0 0 5px; }
+.performance-team-name { display: block; font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 27px; text-transform: uppercase; line-height: 1; overflow-wrap: anywhere; letter-spacing: .005em; }
+.performance-team-button svg { flex: none; margin-top: 19px; color: var(--lime); }
+.performance-rank { flex: none; min-width: 76px; border-left: 1px solid #668073; padding-left: 14px; text-align: right; }
+.performance-rank-label { display: block; color: #b6c6ba; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .15em; margin-bottom: -5px; }
+.performance-rank-number { display: block; color: var(--orange); font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 55px; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.performance-rank-number span { font-size: 25px; vertical-align: 12px; margin-right: 1px; letter-spacing: 0; }
+.performance-rule { border: 0; border-top: 1px solid #536a5f; margin: 18px 0 17px; }
+.performance-primary-label { display: flex; align-items: center; gap: 7px; color: var(--lime); text-transform: uppercase; font-size: 10px; font-weight: 800; letter-spacing: .19em; }
+.performance-primary-label svg { flex: none; }
+.performance-calorie-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 1px; }
+.performance-calories { font-family: "Barlow Condensed", sans-serif; color: var(--lime); font-size: clamp(54px, 16vw, 75px); font-weight: 900; letter-spacing: -.025em; line-height: 1; font-variant-numeric: tabular-nums; }
+.performance-calorie-unit { font-size: 12px; color: #d4dfcd; font-weight: 700; letter-spacing: .04em; }
+.performance-secondary { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #536a5f; margin-top: 15px; padding-top: 14px; position: relative; z-index: 1; }
+.performance-secondary-item { min-width: 0; padding-left: 14px; border-left: 1px solid #536a5f; }
+.performance-secondary-item:first-child { padding-left: 0; border-left: 0; }
+.performance-secondary-item span { display: flex; align-items: center; gap: 5px; color: #bdcbbd; font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: .12em; white-space: nowrap; }
+.performance-secondary-item strong { display: block; font-family: "Barlow Condensed", sans-serif; font-size: 29px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .01em; margin-top: 4px; }
+
+.performance-lower { padding: 0 15px 14px; }
+.performance-members { display: flex; justify-content: space-between; align-items: center; min-height: 58px; gap: 8px; border-bottom: 1px solid #d2d7c7; }
+.performance-members-label { display: flex; align-items: center; gap: 5px; color: #33493e; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.performance-members-label small { font-size: 10px; font-weight: 500; color: #526458; }
+.performance-avatars { display: flex; align-items: center; padding-left: 7px; }
+.performance-avatar { display: grid; place-items: center; flex: none; margin-left: -7px; width: 29px; height: 29px; border: 2px solid #f5f5e9; border-radius: 50%; background: #d7dfa8; color: #24362d; font-size: 10px; font-weight: 800; }
+.performance-avatar:nth-child(2) { background: #f0b297; }.performance-avatar:nth-child(3) { background: #b4d4cb; }.performance-avatar:nth-child(4) { background: #e5d19c; }
+.performance-avatar-extra { background: #293c32; color: #f2f6dd; font-size: 9px; }
+.performance-chat { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 2px; background: none; border: 0; border-bottom: 1px solid #d2d7c7; text-align: left; color: var(--ink); cursor: pointer; }
+.performance-chat-icon { width: 32px; height: 32px; flex: none; border-radius: 7px; display: grid; place-items: center; background: #e2eac2; color: #23402f; }
+.performance-chat-copy { flex: 1; min-width: 0; }
+.performance-chat-title { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; line-height: 1.3; }
+.performance-unread { width: 6px; height: 6px; border-radius: 50%; background: #bc4c2e; }
+.performance-chat-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 11px; color: #526055; }
+.performance-chat-time { color: #627065; font-size: 10px; flex: none; align-self: flex-start; margin-top: 3px; }
+.performance-chat-chevron { color: #526055; flex: none; }
+.performance-chat-thread { padding: 12px 13px; background: #e7ead8; border-bottom: 1px solid #d2d7c7; font-size: 12px; line-height: 1.5; }
+.performance-chat-thread strong { color: #274935; }
+.performance-chat-thread p { margin: 3px 0 0; overflow-wrap: anywhere; }
+.performance-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 13px; }
+.performance-action { display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #849384; border-radius: 7px; min-height: 44px; padding: 7px 8px; background: transparent; color: #26392d; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.performance-action-invite { background: #d7f25a; border-color: #8da83b; }
+.performance-page button { transition: transform .18s ease, background-color .18s ease, border-color .18s ease; }
+.performance-page button:hover { transform: translateY(-2px); }
+.performance-action:not(.performance-action-invite):hover { background: #e9eddb; }
+.performance-action-invite:hover { background: #c5e449; }
+.performance-page button:focus-visible, .performance-page input:focus-visible { outline: 3px solid #de704b; outline-offset: 3px; }
+
+.performance-dialog-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; background: #0b1712a8; }
+.performance-dialog { width: min(100%, 390px); max-height: calc(100dvh - 40px); overflow-y: auto; position: relative; background: #f5f5e9; color: var(--ink); border-radius: 12px; padding: 25px; box-shadow: 7px 7px 0 #a9bd76; }
+.performance-dialog-close { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #bcc6b0; border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
+.performance-dialog-eyebrow { color: #54732b; text-transform: uppercase; font-size: 10px; letter-spacing: .15em; font-weight: 800; padding-right: 48px; }
+.performance-dialog h2 { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; font-size: 35px; line-height: 1; margin: 9px 48px 12px 0; overflow-wrap: anywhere; }
+.performance-dialog p { font-size: 13px; color: #485a4f; line-height: 1.55; margin: 0 0 14px; }
+.performance-dialog-facts { border-top: 1px solid #b8c4b4; border-bottom: 1px solid #b8c4b4; padding: 10px 0; margin: 16px 0; display: grid; gap: 7px; font-size: 12px; }
+.performance-dialog-facts span { display: flex; justify-content: space-between; gap: 12px; }
+.performance-dialog-facts strong { color: #24392c; }
+.performance-dialog label { display: block; margin: 18px 0 7px; font-weight: 800; font-size: 12px; }
+.performance-dialog input { display: block; width: 100%; height: 46px; padding: 0 12px; border: 1px solid #899a88; border-radius: 7px; font: inherit; font-size: 13px; background: #fafbf1; color: var(--ink); }
+.performance-dialog-primary { width: 100%; min-height: 45px; background: #24382d; color: #f6f8e9; border: 0; border-radius: 7px; margin-top: 13px; font: 800 12px "DM Sans", sans-serif; cursor: pointer; }
+.performance-dialog-result { margin-top: 12px !important; padding: 10px; border-radius: 6px; background: #e1ebbf; color: #284129 !important; }
+@media (min-width: 768px) { .performance-page { padding-top: 55px; } .performance-shell { width: min(100%, 900px); } .performance-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px; } }
+@media (max-width: 360px) { .performance-page { padding-inline: 12px; } .performance-board { padding-inline: 15px; } .performance-rank { min-width: 65px; padding-left: 9px; } .performance-team-name { font-size: 25px; } .performance-calories { font-size: 56px; } }
+@media (prefers-reduced-motion: reduce) { .performance-page button { transition: none; } .performance-page button:hover { transform: none; } }
