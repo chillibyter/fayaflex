@@ -26,6 +26,12 @@ On 2026-09-29, the owner explicitly authorized one retry of the uncertain Octobe
 
 **How to apply:** Preserve original outcomes and record the explicitly authorized retry separately. Never extend this approval to subsequent uncertain attempts or other campaigns.
 
+On 2026-09-29, the owner subsequently confirmed that Zoho outgoing mail was unblocked and authorized recovery of the stopped retry batch.
+
+**Why:** This separately approved recovery follows a provider rejection, not evidence that all uncertain SMTP attempts are safe to resend.
+
+**How to apply:** Limit that recovery approval to never-attempted stopped recipients and definitive provider rejections. Retain prior attempts; do not interpret it as permission to resend accepted or genuinely ambiguous attempts.
+
 The owner also authorized an app push announcement at the same 2026-09-29 10:00 SAST time, inviting teams and individuals to join the challenge.
 
 **Why:** This is a separate explicitly approved notification channel; email consent alone was not treated as permission to schedule push.

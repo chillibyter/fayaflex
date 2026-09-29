@@ -108,6 +108,21 @@ export const emailCampaignRetries = pgTable("email_campaign_retries", {
   index("email_campaign_retries_queue_idx").on(table.status, table.claimedAt),
 ]);
 
+// Append-only evidence of each owner-authorized restart. Never erase the prior
+// outcome when the single retry row for a source is requeued.
+export const emailCampaignRetryRecoveries = pgTable("email_campaign_retry_recoveries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  retryId: varchar("retry_id").notNull().references(() => emailCampaignRetries.id),
+  actorId: varchar("actor_id").notNull(),
+  recoveredAt: timestamp("recovered_at", { withTimezone: true }).notNull(),
+  priorStatus: varchar("prior_status", { length: 20 }).notNull(),
+  priorErrorCode: varchar("prior_error_code", { length: 64 }),
+  priorSmtpResponseCode: integer("prior_smtp_response_code"),
+  priorRequestedAt: timestamp("prior_requested_at", { withTimezone: true }).notNull(),
+  priorClaimedAt: timestamp("prior_claimed_at", { withTimezone: true }),
+  priorFinishedAt: timestamp("prior_finished_at", { withTimezone: true }),
+}, table => [index("email_campaign_retry_recoveries_retry_idx").on(table.retryId)]);
+
 export const emailUnsubscribes = pgTable("email_unsubscribes", {
   email: text("email").primaryKey(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

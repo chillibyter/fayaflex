@@ -23,12 +23,15 @@ type OctoberCampaign = {
   counts: { pending: number; sending: number; sent: number; failed: number; uncertain: number; suppressed: number };
   retryCounts: { pending: number; sending: number; sent: number; uncertain: number; suppressed: number; failed: number; blocked: number };
   latestRetry: { status: string; errorCode: string | null; smtpResponseCode: number | null; finishedAt: string | null } | null;
+  recovery: { eligibleCount: number; historyCount: number; inFlight: boolean; ambiguous: boolean };
   lastError: string | null;
 };
 
 function OctoberCampaignStatusCard() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmRetry, setConfirmRetry] = useState(false);
+  const [confirmRecovery, setConfirmRecovery] = useState(false);
+  const [recoveryResult, setRecoveryResult] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const campaign = useQuery<OctoberCampaign>({
     queryKey: ["/api/email-campaigns/october-announcement"],
@@ -50,6 +53,18 @@ function OctoberCampaignStatusCard() {
       { confirmation: "I ACCEPT THE DUPLICATE EMAIL RISK" }),
     onSuccess: async () => {
       setConfirmRetry(false);
+      await queryClient.invalidateQueries({ queryKey: ["/api/email-campaigns/october-announcement"] });
+    },
+  });
+  const recovery = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/email-campaigns/october-announcement/recover-retry-batch",
+        { confirmation: "I AUTHORIZE THE BLOCKED OCTOBER RETRY RECOVERY" });
+      return response.json() as Promise<{ queued: number; status: string }>;
+    },
+    onSuccess: async result => {
+      setConfirmRecovery(false);
+      setRecoveryResult(`${result.queued} retries queued (${result.status.replace(/_/g, " ")}).`);
       await queryClient.invalidateQueries({ queryKey: ["/api/email-campaigns/october-announcement"] });
     },
   });
@@ -91,6 +106,15 @@ function OctoberCampaignStatusCard() {
             failed {data.retryCounts.failed}, batch stopped {data.retryCounts.blocked}.
           </div>
           {data.latestRetry?.errorCode && <p className="text-xs text-destructive">Latest retry: {data.latestRetry.status} ({data.latestRetry.errorCode}{data.latestRetry.smtpResponseCode ? `, SMTP ${data.latestRetry.smtpResponseCode}` : ""}).</p>}
+          <p className="text-xs text-muted-foreground">Retry recovery: {data.recovery.eligibleCount} eligible; {data.recovery.historyCount} prior outcomes preserved in recovery history.</p>
+          {data.recovery.ambiguous && <p className="text-xs text-destructive">An ambiguous retry outcome requires separate review; recovery is unavailable.</p>}
+          {recoveryResult && <p role="status" className="text-sm">{recoveryResult}</p>}
+          {recovery.isError && <p role="alert" className="text-sm text-destructive">Recovery failed: {(recovery.error as Error).message}</p>}
+          <Button variant="outline" size="sm"
+            disabled={!data.enabled || data.environment !== "production" || ["cancelled", "expired"].includes(data.status) ||
+              new Date() < new Date(data.scheduledAt) || new Date() > new Date(data.expiresAt) ||
+              !data.recovery.eligibleCount || data.recovery.inFlight || data.recovery.ambiguous || recovery.isPending}
+            onClick={() => setConfirmRecovery(true)}>Recover blocked retry batch ({data.recovery.eligibleCount})</Button>
           {data.lastError && <p className="text-sm text-destructive">Latest campaign error: {data.lastError}</p>}
           {retry.isError && <p role="alert" className="text-sm text-destructive">Retry could not be queued: {(retry.error as Error).message}</p>}
           <Button variant="outline" size="sm" disabled={!data.enabled || terminal && data.status !== "completed" || new Date() > new Date(data.expiresAt) || !data.counts.uncertain || retry.isPending}
@@ -111,6 +135,14 @@ function OctoberCampaignStatusCard() {
             <DialogDescription>These messages may already have arrived even though delivery could not be confirmed. Retrying can send duplicate emails. Only existing uncertain originals are eligible, at most once each. Sending is paced to one per minute and stops if the mail server fails. This cannot be undone.</DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2"><Button variant="outline" disabled={retry.isPending} onClick={() => setConfirmRetry(false)}>Do not retry</Button><Button variant="destructive" disabled={retry.isPending} onClick={() => retry.mutate()}>I accept duplicate risk — queue retries</Button></div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={confirmRecovery} onOpenChange={value => { if (!recovery.isPending) setConfirmRecovery(value); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Restart blocked October email retries?</DialogTitle>
+            <DialogDescription>Requeue up to {data.recovery.eligibleCount} retries: never-attempted blocked rows and definitive 5xx message rejections only. Accepted, stale and ambiguous attempts will not be resent. Previous outcomes are preserved in an audit history. The worker sends at most one per minute and stops on another SMTP problem.</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2"><Button variant="outline" disabled={recovery.isPending} onClick={() => setConfirmRecovery(false)}>Keep stopped</Button><Button variant="destructive" disabled={recovery.isPending} onClick={() => recovery.mutate()}>Confirm recovery of {data.recovery.eligibleCount}</Button></div>
         </DialogContent>
       </Dialog>
     </>

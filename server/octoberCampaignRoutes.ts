@@ -3,10 +3,10 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner, requirePlatformOwner } from "./globalChallengeLogic";
-import { challengePushCampaigns, challengePushDeliveries, emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailUnsubscribes, users } from "../shared/schema";
+import { challengePushCampaigns, challengePushDeliveries, emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailCampaignRetryRecoveries, emailUnsubscribes, users } from "../shared/schema";
 import { OCTOBER_CAMPAIGN, campaignEnabled, hashUnsubscribeToken, validUnsubscribeToken } from "./octoberCampaignDefinition";
 import { OCTOBER_PUSH, cancelOctoberPushCampaign, pushCampaignEnabled } from "./octoberPushCampaign";
-import { queueOctoberRetries } from "./octoberCampaignRetry";
+import { queueOctoberRetries, recoverOctoberRetries } from "./octoberCampaignRetry";
 
 const wrap = (fn: (req: Request, res: Response) => Promise<void>) =>
   (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
@@ -108,12 +108,31 @@ export function registerOctoberCampaignRoutes(app: Express) {
     }).from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
       .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id))
       .orderBy(desc(emailCampaignRetries.requestedAt), desc(emailCampaignRetries.id)).limit(1);
+    const recoveryRows = await db.select({
+      status: emailCampaignRetries.status, errorCode: emailCampaignRetries.errorCode,
+      smtpResponseCode: emailCampaignRetries.smtpResponseCode, claimedAt: emailCampaignRetries.claimedAt,
+      tokenHash: emailCampaignRetries.tokenHash, originalStatus: emailCampaignDeliveries.status,
+    }).from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id));
+    const definitive = (row: typeof recoveryRows[number]) => row.status === "uncertain" &&
+      ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(row.errorCode ?? "") &&
+      row.smtpResponseCode !== null && row.smtpResponseCode >= 500 && row.smtpResponseCode <= 599;
+    const eligibleCount = recoveryRows.filter(row => row.originalStatus === "uncertain" &&
+      (definitive(row) || row.status === "blocked" && row.errorCode === "SMTP_BATCH_STOPPED" &&
+        row.claimedAt === null && row.tokenHash === null)).length;
+    const [recoveryCount] = await db.select({ count: sql<number>`count(*)::int` })
+      .from(emailCampaignRetryRecoveries).innerJoin(emailCampaignRetries, eq(emailCampaignRetryRecoveries.retryId, emailCampaignRetries.id))
+      .innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id));
     res.json({
       id: OCTOBER_CAMPAIGN.id, subject: campaign?.subject ?? OCTOBER_CAMPAIGN.subject,
       scheduledAt: (campaign?.scheduledAt ?? OCTOBER_CAMPAIGN.scheduledAt).toISOString(),
       expiresAt: (campaign?.expiresAt ?? OCTOBER_CAMPAIGN.expiresAt).toISOString(),
       status: !enabled ? "awaiting_publish" : campaign?.status ?? "unavailable",
       enabled, environment: process.env.NODE_ENV ?? "unknown", counts, retryCounts, latestRetry: latestRetry ?? null,
+      recovery: { eligibleCount, historyCount: recoveryCount?.count ?? 0,
+        inFlight: counts.sending > 0 || recoveryRows.some(row => row.status === "sending"),
+        ambiguous: recoveryRows.some(row => row.status === "uncertain" && !definitive(row)) },
       lastError: campaign?.lastError ?? (enabled && !campaign ? "CAMPAIGN_NOT_INITIALIZED" : null),
     });
   }));
@@ -127,6 +146,21 @@ export function registerOctoberCampaignRoutes(app: Express) {
       res.json({ queued });
     } catch (error) {
       if (error instanceof Error && ["RETRY_NOT_ENABLED", "CAMPAIGN_WINDOW_EXPIRED", "CAMPAIGN_STOPPED", "CAMPAIGN_NOT_FOUND", "RETRY_BATCH_STOPPED"].includes(error.message)) {
+        res.status(409).json({ message: error.message }); return;
+      }
+      throw error;
+    }
+  }));
+  router.post("/october-announcement/recover-retry-batch", isAuthenticated, octoberCampaignOwner, wrap(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (req.body?.confirmation !== "I AUTHORIZE THE BLOCKED OCTOBER RETRY RECOVERY") {
+      res.status(400).json({ message: "Explicit recovery confirmation required" }); return;
+    }
+    try {
+      res.json(await recoverOctoberRetries(req.user!.id));
+    } catch (error) {
+      if (error instanceof Error && ["RETRY_NOT_ENABLED", "CAMPAIGN_WINDOW_EXPIRED", "CAMPAIGN_STOPPED",
+        "CAMPAIGN_NOT_FOUND", "RETRY_IN_FLIGHT", "RETRY_AMBIGUOUS_OUTCOME"].includes(error.message)) {
         res.status(409).json({ message: error.message }); return;
       }
       throw error;

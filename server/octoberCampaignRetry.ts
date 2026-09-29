@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import { and, desc, eq, isNull, like, lt, or, sql } from "drizzle-orm";
 import { resolve } from "node:path";
 import { db } from "./db";
-import { emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailUnsubscribes, users } from "../shared/schema";
+import { emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailCampaignRetryRecoveries, emailUnsubscribes, users } from "../shared/schema";
 import { OCTOBER_CAMPAIGN, assertCampaignConfig, campaignEnabled, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail } from "./octoberCampaignDefinition";
 
 const transport = nodemailer.createTransport({
@@ -12,8 +12,54 @@ const transport = nodemailer.createTransport({
 });
 type Sender = { sendMail: (options: Parameters<typeof transport.sendMail>[0]) => Promise<{ accepted?: Array<string | { address: string }> }> };
 type Store = typeof db;
+// A 5xx message/envelope rejection is definitive; transport errors, missing
+// acceptance, 4xx, and stale attempts remain ambiguous even with a response code.
+const definitiveRejection = and(eq(emailCampaignRetries.status, "uncertain"),
+  or(eq(emailCampaignRetries.errorCode, "SMTP_EMESSAGE"), eq(emailCampaignRetries.errorCode, "SMTP_EENVELOPE")),
+  sql`${emailCampaignRetries.smtpResponseCode} between 500 and 599`);
 const batchStopped = or(eq(emailCampaignRetries.status, "blocked"), and(eq(emailCampaignRetries.status, "uncertain"),
-  or(like(emailCampaignRetries.errorCode, "SMTP_%"), eq(emailCampaignRetries.errorCode, "STALE_SMTP_ATTEMPT"))));
+  or(like(emailCampaignRetries.errorCode, "SMTP_%"), eq(emailCampaignRetries.errorCode, "STALE_SMTP_ATTEMPT")),
+  sql`not (${definitiveRejection})`));
+
+export async function recoverOctoberRetries(actorId: string, store: Store = db, env: NodeJS.ProcessEnv = process.env, now = new Date()) {
+  if (!campaignEnabled(env)) throw new Error("RETRY_NOT_ENABLED");
+  return store.transaction(async tx => {
+    const [campaign] = await tx.select().from(emailCampaigns).where(eq(emailCampaigns.id, OCTOBER_CAMPAIGN.id)).for("update");
+    if (!campaign) throw new Error("CAMPAIGN_NOT_FOUND");
+    if (now < campaign.scheduledAt || now > campaign.expiresAt) throw new Error("CAMPAIGN_WINDOW_EXPIRED");
+    if (campaign.status === "cancelled" || campaign.status === "expired") throw new Error("CAMPAIGN_STOPPED");
+    const [originalInFlight] = await tx.select({ id: emailCampaignDeliveries.id }).from(emailCampaignDeliveries)
+      .where(and(eq(emailCampaignDeliveries.campaignId, campaign.id), eq(emailCampaignDeliveries.status, "sending"))).limit(1);
+    if (originalInFlight) throw new Error("RETRY_IN_FLIGHT");
+    const rows = await tx.select({ retry: emailCampaignRetries, originalStatus: emailCampaignDeliveries.status })
+      .from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .where(eq(emailCampaignDeliveries.campaignId, campaign.id));
+    if (rows.some(({ retry }) => retry.status === "sending"))
+      throw new Error("RETRY_IN_FLIGHT");
+    // Never override an ambiguous stopper: an owner must inspect it separately.
+    if (rows.some(({ retry }) => retry.status === "uncertain" && !(
+      ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(retry.errorCode ?? "") &&
+      retry.smtpResponseCode !== null && retry.smtpResponseCode >= 500 && retry.smtpResponseCode <= 599
+    ))) throw new Error("RETRY_AMBIGUOUS_OUTCOME");
+    const eligible = rows.filter(({ retry, originalStatus }) => originalStatus === "uncertain" && (
+      (retry.status === "blocked" && retry.errorCode === "SMTP_BATCH_STOPPED" &&
+        retry.claimedAt === null && retry.tokenHash === null) ||
+      (retry.status === "uncertain" && ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(retry.errorCode ?? "") &&
+        retry.smtpResponseCode !== null && retry.smtpResponseCode >= 500 && retry.smtpResponseCode <= 599)
+    ));
+    if (!eligible.length) return { queued: 0, status: "nothing_eligible" as const };
+    await tx.insert(emailCampaignRetryRecoveries).values(eligible.map(({ retry }) => ({
+      retryId: retry.id, actorId, recoveredAt: now, priorStatus: retry.status,
+      priorErrorCode: retry.errorCode, priorSmtpResponseCode: retry.smtpResponseCode,
+      priorRequestedAt: retry.requestedAt, priorClaimedAt: retry.claimedAt, priorFinishedAt: retry.finishedAt,
+    })));
+    await tx.update(emailCampaignRetries).set({
+      status: "pending", requestedAt: now, claimedAt: null, finishedAt: null,
+      tokenHash: null, errorCode: null, smtpResponseCode: null,
+    }).where(sql`${emailCampaignRetries.id} in (${sql.join(eligible.map(({ retry }) => sql`${retry.id}`), sql`, `)})`);
+    return { queued: eligible.length, status: "queued" as const };
+  });
+}
 
 // Only an explicit owner action inserts rows. The unique source constraint is the
 // durable guard against double clicks, concurrent owners, and repeated requests.

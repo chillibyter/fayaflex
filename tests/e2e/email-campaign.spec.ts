@@ -1,10 +1,15 @@
 import { expect, test, type Page } from "playwright/test";
 
-async function setup(page: Page, options: { owner?: boolean; live?: boolean; error?: boolean } = {}) {
+async function setup(page: Page, options: {
+  owner?: boolean; live?: boolean; error?: boolean; recovery?: "blocked" | "error" | "ambiguous";
+} = {}) {
   let cancelled = false;
   let pushCancelled = false;
   let statusRequests = 0;
   let pushStatusRequests = 0;
+  let recoveryRequests = 0;
+  let recovered = false;
+  await page.clock.setFixedTime(new Date("2026-09-29T10:00:00.000Z"));
   await page.addInitScript(() => {
     localStorage.setItem("fayaflex_onboarding_seen_campaign-test", "true");
     localStorage.setItem("fayaflex_profile_gate_complete_campaign-test", "true");
@@ -22,6 +27,22 @@ async function setup(page: Page, options: { owner?: boolean; live?: boolean; err
       expect(route.request().method()).toBe("POST");
       cancelled = true;
       body = { status: "cancelled" };
+    } else if (path === "/api/email-campaigns/october-announcement/recover-retry-batch") {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({
+        confirmation: "I AUTHORIZE THE BLOCKED OCTOBER RETRY RECOVERY",
+      });
+      recoveryRequests++;
+      if (options.recovery === "error") {
+        status = 409;
+        body = { message: "Retry batch recovery was rejected" };
+      } else if (options.recovery === "blocked" && !recovered) {
+        recovered = true;
+        body = { queued: 2, status: "queued" };
+      } else {
+        status = 409;
+        body = { message: "No eligible retries remain" };
+      }
     } else if (path === "/api/email-campaigns/october-announcement") {
       statusRequests++;
       status = options.error ? 503 : 200;
@@ -34,6 +55,23 @@ async function setup(page: Page, options: { owner?: boolean; live?: boolean; err
         enabled: Boolean(options.live),
         environment: options.live ? "production" : "development",
         counts: { pending: 57, sending: 0, sent: 0, failed: 0, uncertain: 0, suppressed: 0 },
+        retryCounts: {
+          pending: recovered ? 2 : 0, sending: 0, sent: 0, uncertain: 0, suppressed: 0,
+          failed: options.recovery && !recovered ? 1 : 0,
+          blocked: options.recovery && !recovered ? 2 : 0,
+        },
+        latestRetry: options.recovery ? {
+          status: recovered ? "pending" : "blocked",
+          errorCode: recovered ? null : "SMTP_REJECTED",
+          smtpResponseCode: recovered ? null : 550,
+          finishedAt: recovered ? null : "2026-09-29T09:30:00.000Z",
+        } : null,
+        recovery: {
+          eligibleCount: options.recovery && !recovered ? 2 : 0,
+          historyCount: recovered ? 3 : 0,
+          inFlight: recovered,
+          ambiguous: options.recovery === "ambiguous",
+        },
         lastError: null,
       };
     } else if (path === "/api/push-campaigns/october-announcement/cancel") {
@@ -57,6 +95,7 @@ async function setup(page: Page, options: { owner?: boolean; live?: boolean; err
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   });
   return { wasCancelled: () => cancelled, statusRequests: () => statusRequests,
+    recoveryRequests: () => recoveryRequests, wasRecovered: () => recovered,
     pushWasCancelled: () => pushCancelled, pushStatusRequests: () => pushStatusRequests };
 }
 
@@ -114,4 +153,48 @@ test("campaign status errors are explicit", async ({ page }) => {
   await setup(page, { error: true });
   await page.goto("/global-challenges");
   await expect(page.getByText("October campaign status could not be loaded.")).toBeVisible({ timeout: 15000 });
+});
+
+test("owner explicitly confirms blocked retry recovery; a subsequent duplicate is disabled", async ({ page }) => {
+  const state = await setup(page, { live: true, recovery: "blocked" });
+  await page.goto("/global-challenges");
+  await expect(page.getByText("Retry recovery: 2 eligible; 0 prior outcomes preserved in recovery history.")).toBeVisible();
+  await expect(page.getByText("Latest retry: blocked (SMTP_REJECTED, SMTP 550).")).toBeVisible();
+  const recover = page.getByRole("button", { name: "Recover blocked retry batch (2)" });
+  await expect(recover).toBeEnabled();
+  await page.screenshot({ path: "/tmp/email-recovery-owner.png", fullPage: true });
+  await recover.click();
+  await expect(page.getByRole("heading", { name: "Restart blocked October email retries?" })).toBeVisible();
+  await expect(page.getByText(/never-attempted blocked rows and definitive 5xx message rejections only/)).toBeVisible();
+  expect(state.recoveryRequests()).toBe(0);
+  await page.getByRole("button", { name: "Keep stopped" }).click();
+  expect(state.recoveryRequests()).toBe(0);
+  await recover.click();
+  await page.getByRole("button", { name: "Confirm recovery of 2" }).click();
+  await expect(page.getByRole("status").getByText("2 retries queued (queued).")).toBeVisible();
+  await expect(page.getByText("Retry recovery: 0 eligible; 3 prior outcomes preserved in recovery history.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recover blocked retry batch (0)" })).toBeDisabled();
+  expect(state.wasRecovered()).toBe(true);
+  expect(state.recoveryRequests()).toBe(1);
+});
+
+test("blocked retry recovery surfaces a server error without claiming success", async ({ page }) => {
+  const state = await setup(page, { live: true, recovery: "error" });
+  await page.goto("/global-challenges");
+  await page.getByRole("button", { name: "Recover blocked retry batch (2)" }).click();
+  expect(state.recoveryRequests()).toBe(0);
+  await page.getByRole("button", { name: "Confirm recovery of 2" }).click();
+  await page.getByRole("button", { name: "Keep stopped" }).click();
+  await expect(page.getByRole("alert").getByText(/Recovery failed: 409:.*Retry batch recovery was rejected/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recover blocked retry batch (2)" })).toBeEnabled();
+  expect(state.wasRecovered()).toBe(false);
+  expect(state.recoveryRequests()).toBe(1);
+});
+
+test("ambiguous retry outcomes cannot be recovered", async ({ page }) => {
+  const state = await setup(page, { live: true, recovery: "ambiguous" });
+  await page.goto("/global-challenges");
+  await expect(page.getByText("An ambiguous retry outcome requires separate review; recovery is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recover blocked retry batch (2)" })).toBeDisabled();
+  expect(state.recoveryRequests()).toBe(0);
 });

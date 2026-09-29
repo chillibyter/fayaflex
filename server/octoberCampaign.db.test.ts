@@ -63,6 +63,14 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
          claimed_at timestamptz, finished_at timestamptz,
          error_code varchar(64), smtp_response_code integer
        );
+       CREATE TABLE "${name}".email_campaign_retry_recoveries (
+         id varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+         retry_id varchar NOT NULL REFERENCES "${name}".email_campaign_retries(id),
+         actor_id varchar NOT NULL, recovered_at timestamptz NOT NULL,
+         prior_status varchar(20) NOT NULL, prior_error_code varchar(64),
+         prior_smtp_response_code integer, prior_requested_at timestamptz NOT NULL,
+         prior_claimed_at timestamptz, prior_finished_at timestamptz
+       );
     `);
     // db.ts constructs the default (unused) app pool at import time.
     process.env.DATABASE_URL ??= url;
@@ -189,7 +197,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     const [ambiguous] = await store.select().from(schema.emailCampaignDeliveries)
       .where(eq(schema.emailCampaignDeliveries.id, smtpFailure.delivery.id));
     assert.equal(ambiguous.status, "uncertain");
-    const { queueOctoberRetries, claimOctoberRetry, sendOctoberRetry } = await import("./octoberCampaignRetry");
+    const { queueOctoberRetries, claimOctoberRetry, sendOctoberRetry, recoverOctoberRetries } = await import("./octoberCampaignRetry");
     await store.update(schema.emailCampaigns).set({ status: "completed" })
       .where(eq(schema.emailCampaigns.id, OCTOBER_CAMPAIGN.id));
     const retryUsers = Array.from({ length: 5 }, (_, i) => ({
@@ -273,6 +281,81 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     await assert.rejects(() => queueOctoberRetries("owner-id", store, env, thirdTime), /RETRY_BATCH_STOPPED/);
     await assert.rejects(() => queueOctoberRetries("owner-id", store, env, new Date("2026-09-29T22:00:00Z")),
       /CAMPAIGN_WINDOW_EXPIRED/);
+
+    // Production-shaped recovery: one definitive 550, 46 never-attempted
+    // blocked rows, and one accepted original. No network transport is used.
+    await store.delete(schema.emailCampaignRetries);
+    await store.delete(schema.emailCampaignDeliveries);
+    const batchUsers = Array.from({ length: 48 }, (_, i) => ({
+      id: randomUUID(), email: `recovery_${i}@example.invalid`, username: `recovery_${i}`,
+    }));
+    await store.insert(schema.users).values(batchUsers);
+    const originals = await store.insert(schema.emailCampaignDeliveries).values(batchUsers.map((u, i) => ({
+      campaignId: OCTOBER_CAMPAIGN.id, userId: u.id, email: u.email, username: u.username,
+      status: i === 47 ? "sent" : "uncertain",
+    }))).returning();
+    assert.equal(await queueOctoberRetries("owner-id", store, env, due), 47);
+    const rows = await store.select().from(schema.emailCampaignRetries);
+    const rejected = rows.find(r => r.sourceDeliveryId === originals[0].id)!;
+    const priorClaimedAt = new Date(due.getTime() - 60_000);
+    await store.update(schema.emailCampaignRetries).set({
+      status: "uncertain", claimedAt: priorClaimedAt, finishedAt: due,
+      errorCode: "SMTP_EMESSAGE", smtpResponseCode: 550,
+    }).where(eq(schema.emailCampaignRetries.id, rejected.id));
+    await store.update(schema.emailCampaignRetries).set({
+      status: "blocked", finishedAt: due, errorCode: "SMTP_BATCH_STOPPED",
+    }).where(eq(schema.emailCampaignRetries.status, "pending"));
+    assert.equal(await claimOctoberRetry(new Date(due.getTime() + 60_000), store, env), null);
+    assert.deepEqual(await recoverOctoberRetries("owner-recovery", store, env, due), { queued: 47, status: "queued" });
+    assert.deepEqual(await recoverOctoberRetries("owner-recovery", store, env, due), { queued: 0, status: "nothing_eligible" });
+    assert.equal((await store.select().from(schema.emailCampaignRetries)).filter(r => r.status === "pending").length, 47);
+    assert.ok((await store.select().from(schema.emailCampaignRetries)).every(r => r.actorId === "owner-id"));
+    assert.equal((await store.select().from(schema.emailCampaignRetries)
+      .where(eq(schema.emailCampaignRetries.sourceDeliveryId, originals[47].id))).length, 0);
+    const history = await store.select().from(schema.emailCampaignRetryRecoveries);
+    assert.equal(history.length, 47);
+    assert.ok(history.every(h => h.actorId === "owner-recovery" && h.recoveredAt.getTime() === due.getTime()));
+    assert.equal(history.find(h => h.retryId === rejected.id)?.priorStatus, "uncertain");
+    assert.equal(history.find(h => h.retryId === rejected.id)?.priorSmtpResponseCode, 550);
+    assert.equal(history.find(h => h.retryId === rejected.id)?.priorClaimedAt?.getTime(), priorClaimedAt.getTime());
+    assert.equal(history.filter(h => h.priorStatus === "blocked" && h.priorErrorCode === "SMTP_BATCH_STOPPED").length, 46);
+    assert.ok(history.every(h => !h.priorErrorCode?.includes("@")));
+    await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, { ...env, NODE_ENV: "test" }, due), /RETRY_NOT_ENABLED/);
+    await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, env, new Date("2026-09-29T22:00:00Z")),
+      /CAMPAIGN_WINDOW_EXPIRED/);
+    const nextClaim = await claimOctoberRetry(due, store, env);
+    assert.ok(nextClaim);
+    await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, env, due), /RETRY_IN_FLIGHT/);
+    const rejectionSender = { sendMail: async (_options: any): Promise<{ accepted: string[] }> => {
+      throw { code: "EMESSAGE", responseCode: 550 };
+    } };
+    await sendOctoberRetry(nextClaim, rejectionSender, store, env, fixed);
+    assert.equal(await claimOctoberRetry(new Date(due.getTime() + 60_000), store, env), null);
+    // A new definitive rejection still stops the batch until a fresh owner
+    // confirmation; a genuinely ambiguous result cannot be recovered.
+    assert.deepEqual(await recoverOctoberRetries("owner-recovery", store, env, due), { queued: 47, status: "queued" });
+    const subsequentClaim = await claimOctoberRetry(new Date(due.getTime() + 60_000), store, env);
+    assert.ok(subsequentClaim);
+    await sendOctoberRetry(subsequentClaim, failingSender, store, env, () => new Date(due.getTime() + 60_000));
+    assert.equal(await claimOctoberRetry(new Date(due.getTime() + 120_000), store, env), null);
+    await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, env, due), /RETRY_AMBIGUOUS_OUTCOME/);
+    assert.equal((await store.select().from(schema.emailCampaignRetryRecoveries)).length, 94);
+    const ambiguousRetry = subsequentClaim.retry;
+    for (const [code, response] of [["SMTP_EMESSAGE", null], ["STALE_SMTP_ATTEMPT", null], ["SMTP_EMESSAGE", 450]] as const) {
+      await store.update(schema.emailCampaignRetries).set({ errorCode: code, smtpResponseCode: response })
+        .where(eq(schema.emailCampaignRetries.id, ambiguousRetry.id));
+      await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, env, due), /RETRY_AMBIGUOUS_OUTCOME/);
+    }
+    // Even when recovery is allowed again, an accepted retry and original
+    // cannot be reset by a repeat click.
+    await store.update(schema.emailCampaignRetries).set({ status: "sent", errorCode: null, smtpResponseCode: null })
+      .where(eq(schema.emailCampaignRetries.id, ambiguousRetry.id));
+    assert.deepEqual(await recoverOctoberRetries("owner-recovery", store, env, due), { queued: 46, status: "queued" });
+    assert.equal((await store.select().from(schema.emailCampaignRetries)
+      .where(eq(schema.emailCampaignRetries.id, ambiguousRetry.id)))[0].status, "sent");
+    assert.equal((await store.select().from(schema.emailCampaignRetryRecoveries)).length, 140);
+    await store.update(schema.emailCampaigns).set({ status: "cancelled" }).where(eq(schema.emailCampaigns.id, OCTOBER_CAMPAIGN.id));
+    await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, env, due), /CAMPAIGN_STOPPED/);
   } finally {
     await pool.end();
     if (created) await admin.query(`DROP SCHEMA "${name}" CASCADE`);
