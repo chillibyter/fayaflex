@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Copy, Dumbbell, Flame, Footprints, MessageCircle, Share2, Trophy, UserPlus, Users, X } from "lucide-react";
+import { ArrowUpRight, Copy, Dumbbell, Flame, Footprints, MessageCircle, QrCode, Share2, Trophy, UserPlus, Users, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import "./_group.css";
 import "./Performance.css";
@@ -80,6 +80,7 @@ function AthleticTeamCard({ team, onPanel }: { team: TeamCardProps; onPanel: (pa
 export function Performance() {
   const [panel, setPanel] = useState<Panel>(null);
   const [prepared, setPrepared] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -89,7 +90,11 @@ export function Performance() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [panel]);
-  const openPanel = (next: Panel) => { setPrepared(false); setPanel(next); };
+  const openPanel = (next: Panel) => { setPrepared(false); setShowQr(false); setPanel(next); };
+  const getPreviewInviteLink = (team: TeamCardProps) => {
+    const sampleCode = team.teamId === "sample-summit" ? "SUMMITDEMO" : "PULSEDEMO";
+    return `https://fayaflex.com/join/${sampleCode}`;
+  };
 
   return (
     <main className="teams-cards-preview performance-page">
@@ -122,23 +127,33 @@ export function Performance() {
           </>}
           {panel.kind === "wall" && <p>Victory Wall opens here in the preview. No wall posts are included in this fictional sample, so there is nothing to display yet.</p>}
           {panel.kind === "invite" && <>
-            <p>Share a link to bring a teammate in. {panel.team.memberCount} of {MAX_TEAM_MEMBERS} spots are filled.</p>
-            <label htmlFor="performance-invite-link">Invite link · sample only</label>
-            <input id="performance-invite-link" type="text" readOnly value={`https://fayaflex.com/join/${panel.team.teamId}`} onFocus={event => event.currentTarget.select()} />
+            <p>Share this invite link or let a teammate scan its QR code. {panel.team.memberCount} of {MAX_TEAM_MEMBERS} spots are filled.</p>
+            <label htmlFor="performance-invite-link">Invite link · preview sample</label>
+            <input id="performance-invite-link" type="text" readOnly value={getPreviewInviteLink(panel.team)} onFocus={event => event.currentTarget.select()} />
             <div className="performance-share-actions">
               <button className="performance-dialog-primary" type="button" onClick={async () => {
-                try { await navigator.clipboard.writeText(`https://fayaflex.com/join/${panel.team.teamId}`); setPrepared(true); }
+                try { await navigator.clipboard.writeText(getPreviewInviteLink(panel.team)); setPrepared(true); }
                 catch { setPrepared(false); }
               }}><Copy size={16} /> Copy link</button>
               <button className="performance-dialog-secondary" type="button" onClick={async () => {
                 if (navigator.share) {
-                  try { await navigator.share({ title: `Join ${panel.team.name}`, text: `Join my fitness team ${panel.team.name} on FayaFlex`, url: `https://fayaflex.com/join/${panel.team.teamId}` }); }
-                  catch { /* share cancelled */ }
-                } else { setPrepared(true); }
+                  try { await navigator.share({ title: `Join ${panel.team.name}`, text: `Join my fitness team ${panel.team.name} on FayaFlex`, url: getPreviewInviteLink(panel.team) }); setPrepared(true); }
+                  catch { setPrepared(false); }
+                } else {
+                  try { await navigator.clipboard.writeText(getPreviewInviteLink(panel.team)); setPrepared(true); }
+                  catch { setPrepared(false); }
+                }
               }}><Share2 size={16} /> Share</button>
             </div>
-            {prepared && <p className="performance-dialog-result" role="status">{navigator.share ? "Sample invite link copied." : "Copy the sample invite link above to share it."}</p>}
-            <p style={{ fontSize: 11, marginTop: 12 }}>Preview only — this fictional link cannot join a real team.</p>
+            <button className="performance-dialog-secondary performance-qr-toggle" type="button" aria-expanded={showQr} onClick={() => setShowQr(!showQr)}>
+              <QrCode size={16} /> {showQr ? "Hide QR code" : "Show QR code"}
+            </button>
+            {showQr && <div className="performance-qr-panel">
+              <img className="performance-qr-image" src={`https://api.qrserver.com/v1/create-qr-code/?size=192x192&margin=8&data=${encodeURIComponent(getPreviewInviteLink(panel.team))}`} alt={`QR code for the sample invite link to ${panel.team.name}`} />
+              <span>Scan to open this team invite</span>
+            </div>}
+            {prepared && <p className="performance-dialog-result" role="status">{navigator.share ? "Invite link shared." : "Invite link copied."}</p>}
+            <p style={{ fontSize: 11, marginTop: 12 }}>Design preview only — this fictional invite code cannot join a real team.</p>
           </>}
         </div>
       </div>}
