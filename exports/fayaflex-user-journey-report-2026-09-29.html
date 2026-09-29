@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FayaFlex — Updated user journey report · 29 September 2026</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#eef4f0;color:#163526;font:16px/1.65 system-ui,-apple-system,sans-serif}main{max-width:1040px;margin:auto;background:white;padding:48px 56px}header{border-top:7px solid #137e45;padding-top:24px}.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:750;color:#137e45}h1{font-size:38px;line-height:1.16;letter-spacing:-1px}h2{font-size:25px;line-height:1.3;margin-top:36px}h3{font-size:18px}.meta,footer{font-size:14px;color:#53665c}.lead{font-size:21px}.notice{background:#fff5df;border-left:4px solid #ac7318;padding:18px 22px}.finding{background:#edf8f0;border-left:4px solid #137e45;padding:18px 22px}nav{display:flex;gap:20px;flex-wrap:wrap;border-block:1px solid #dbe5de;padding:14px 0;margin:28px 0}a{color:#12683d}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:13px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #dbe5de}th{background:#eaf2ec}code{font-size:12px;overflow-wrap:anywhere}li{margin:10px 0}footer{border-top:1px solid #dbe5de;margin-top:36px;padding-top:20px}@media(max-width:650px){main{padding:26px 20px}h1{font-size:30px}table{min-width:560px}}@media print{body{background:white}main{padding:15px;max-width:none}nav{display:none}h2,h3{break-after:avoid}tr,.notice,.finding{break-inside:avoid}}
+</style></head><body><main>
+<header><div class="eyebrow">FayaFlex · Product health review</div><h1>User journey report</h1>
+<p class="meta">Updated 29 September 2026 at approximately 22:10 SAST (20:10 UTC).<br>Analytics window: 22 September 2026, approximately 22:10 SAST → 29 September 2026, approximately 22:10 SAST. The boundary days are partial days.</p>
+<p class="lead">The current analytics still cannot show how members progress through FayaFlex. Background calorie uploads remain foreground/resume-driven in the source reviewed.</p></header>
+<nav aria-label="Report sections"><a href="#findings">Latest findings</a><a href="#journey">Journey coverage</a><a href="#sync">Health syncing</a><a href="#actions">Next steps</a><a href="#method">Evidence</a></nav>
+<section id="findings"><h2>What changed since the previous report?</h2>
+<p>This refresh re-queried the latest seven days and checked the current source against the report dated 28 September. The central findings are unchanged. This is a new measurement window, not a same-period conversion comparison.</p>
+<div class="notice"><strong>No collected analytics data was returned. This is not evidence of zero users.</strong><p>The query returned 0 pageviews and 0 custom events across all project hostnames. Conversion, drop-off, retention and source performance cannot be calculated from these results.</p></div>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Latest observation</th><th>What it establishes</th></tr></thead><tbody>
+<tr><td>Analytics access</td><td>Authorized</td><td>Permission to query, not proof that collection is enabled.</td></tr>
+<tr><td>Seven-day pageviews</td><td>0 collected pageviews</td><td>No usable pageview denominator; not a count of actual app users.</td></tr>
+<tr><td>Seven-day custom events</td><td>0 collected events; event-name query returned no rows</td><td>Configured events had no recorded activity in this window.</td></tr>
+<tr><td>Deployment metadata</td><td>Public deployment; successful build; Autoscale</td><td>The deployment service reports an active successful build, not verified analytics delivery.</td></tr>
+<tr><td>Source instrumentation</td><td>Optional browser tracker calls remain present</td><td>Code exists, but delivery is not guaranteed.</td></tr>
+</tbody></table></div>
+<p>No behavioral chart is included because charting these empty results as “zero engagement” would be misleading. Account totals, workout totals, SMTP acceptance and campaign activity are not substitutes for an ordered user journey.</p>
+<p><strong>Live-tracker boundary:</strong> The previous report found no live tracker. This refresh did not repeat that browser inspection, so it does not assert that the tracker is currently absent or identify the current collection failure.</p></section>
+<section id="journey"><h2>Where the journey can be measured in code</h2>
+<p>These are configured event hooks, <strong>not observed behavior</strong>. None had recorded activity in the queried window.</p>
+<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Configured coverage</th><th>Missing evidence</th></tr></thead><tbody>
+<tr><td>Discover, register and sign in</td><td>Automatic website pageviews depend on the injected tracker. No dedicated signup/login custom events found.</td><td>No measurable visit → signup → login funnel; social/passkey outcomes are also uncovered.</td></tr>
+<tr><td>Choose a first action</td><td><code>activation_action_selected</code>, <code>activation_deferred</code></td><td>No checklist-impression denominator or consolidated activation-complete event.</td></tr>
+<tr><td>Connect a health source</td><td><code>health_connect_started</code>, <code>health_connected</code></td><td>Permission denials and failed connection/read outcomes are not explicitly tracked.</td></tr>
+<tr><td>Sync health data</td><td><code>health_sync_completed</code> on manual paths</td><td>Foreground automatic syncing does not emit this event; manual events cannot measure all syncs.</td></tr>
+<tr><td>Log an activity</td><td><code>activity_logged</code></td><td>Success only; validation/API failures and abandonment are missing.</td></tr>
+<tr><td>Create or join a team</td><td><code>team_created</code>, <code>team_joined</code></td><td>Team membership is not equivalent to challenge entry.</td></tr>
+<tr><td>Enter and complete a challenge</td><td>No dedicated challenge funnel events found</td><td>No view → entry-start → entry-success sequence or completion outcome measurement.</td></tr>
+</tbody></table></div>
+<p><strong>Mobile coverage:</strong> Replit-hosted analytics covers websites, not native-app analytics. The current wrapper only calls <code>window.umami?.track()</code>; no native SDK, durable queue or bridge fallback was found. This report is not a complete behavioral account of iOS and Android members.</p>
+<p>There is no evidence here for concluding that members abandon setup, prefer solo participation, or fail health connection at any particular rate.</p></section>
+<section id="sync"><h2>Does syncing work while FayaFlex is closed?</h2>
+<div class="finding"><strong>Not as an implemented, reliable closed-app calorie-upload feature.</strong><p>The reviewed code attempts sync while active and catches up when opened or resumed. This remains distinct from background delivery.</p></div>
+<div class="table-wrap"><table><thead><tr><th>State</th><th>Current source behavior</th><th>Limit</th></tr></thead><tbody>
+<tr><td>Open and active</td><td>Attempts today's health sync every 60 seconds for an eligible signed-in member.</td><td>Depends on permissions, provider data and network.</td></tr>
+<tr><td>Opened or resumed</td><td>Attempts a seven-day catch-up with a five-minute cooldown.</td><td>Catch-up is not continuous background uploading.</td></tr>
+<tr><td>Backgrounded / suspended</td><td>Active polling stops when the app becomes inactive.</td><td>An in-flight request may finish; that is not a supported background worker.</td></tr>
+<tr><td>Force-quit / terminated</td><td>No implemented native closed-app upload path found.</td><td>Future support would still depend on operating-system restrictions.</td></tr>
+<tr><td>Health source collecting independently</td><td>Apple Health or Health Connect can retain activity separately.</td><td>Source collection does not prove that FayaFlex received the calories.</td></tr>
+</tbody></table></div>
+<p>iOS source contains on-demand HealthKit methods, but no observer/background-delivery upload pipeline. Android source has health-read permissions, but no app-owned scheduled background health worker was found.</p>
+<p><strong>Verification boundary:</strong> These are source findings—not physical-device tests or verification of the binaries currently installed from the app stores.</p></section>
+<section id="actions"><h2>Recommended next steps</h2><ol>
+<li><strong>Verify website collection first.</strong> Check that analytics is enabled in Publishing settings, then publish or republish. Confirm the injected tracker and a controlled pageview/custom event reach analytics; label controlled tests separately from customer behavior. Do not install a duplicate tracker.</li>
+<li><strong>Measure the complete activation journey.</strong> Add privacy-safe signup/login outcomes, checklist exposure, health permission/connection failures, automatic sync outcomes and challenge-entry stages. Define an activation-success denominator before calculating conversion.</li>
+<li><strong>Choose explicit native analytics coverage.</strong> Do not rely on an optional browser global to represent native-app behavior. Avoid personal details and raw health metrics in analytics events.</li>
+<li><strong>Keep sync guidance accurate.</strong> Ask members to open FayaFlex regularly and check their latest sync. Implement and test native background upload separately before promising syncing while closed.</li>
+<li><strong>Review after verified collection begins.</strong> Use at least one full day for an initial check and a longer window for meaningful conversion comparisons.</li>
+</ol><h3>Questions a measured journey should answer</h3><ul><li>Which activation action do members choose, and how often do they defer?</li><li>What share of health-connection starts result in a successful connection?</li><li>Where do members stop between viewing a challenge and successfully entering it?</li></ul></section>
+<section id="method"><h2>Evidence and method</h2><ul>
+<li>Read-only project analytics query at <code>2026-09-29 20:10:10 UTC</code>: <code>website_event</code>, rolling seven days, <code>event_type=1</code> for pageviews and <code>event_type=2</code> for custom events. No hostname filter or sampling. A second grouped event-name query returned no rows. No personal event records were exported.</li>
+<li>Deployment service reported public, successful Autoscale deployment at <a href="https://ultimatefitnesschallenge.com">ultimatefitnesschallenge.com</a>, with <a href="https://fayaflex.com">fayaflex.com</a> also registered. Deployment metadata does not establish instrumentation parity with current source.</li>
+<li>Source audit: <code>client/src/lib/analytics.ts</code>; activation checklist; health-device and bottom-navigation components; activity logging forms; team creation/join pages; <code>client/src/hooks/use-auth.tsx</code>; social/passkey auth; challenge paths.</li>
+<li>Sync audit: <code>client/src/hooks/use-auto-health-sync.ts</code>, <code>ios/App/App/HealthKitPlugin.swift</code>, <code>ios/App/App/AppDelegate.swift</code>, <code>android/app/src/main/AndroidManifest.xml</code> and native worker search.</li>
+<li>Comparison baseline: the 28 September journey/background-sync report. This refresh does not reuse the earlier browser inspection as a current observation.</li>
+</ul></section><footer>Prepared as a read-only analysis. No application code, analytics settings, device permissions, campaign sending or production data was changed. This self-contained report is a static snapshot and makes no data queries.</footer>
+</main></body></html>

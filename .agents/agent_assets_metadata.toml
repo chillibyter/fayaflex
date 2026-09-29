@@ -286,3 +286,17 @@ mtime_ms = 1790629067818
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/0355e9f6-8988-4387-a230-43785536512c/c0cd7dba-6df0-4734-8e8e-0e7a64cada2d"
 storage_version_token = "1790629093053106"
 content_type = "text/html"
+
+[[outputs]]
+id = "_jAQEbL8yJ-eq-qAJ1EuH"
+uri = "file://exports/fayaflex-user-journey-report-2026-09-29.html"
+type = "html"
+title = "Updated FayaFlex User Journey Report"
+description = "Refreshed 29 September: latest seven-day analytics, journey tracking gaps, background-sync findings and recommended next steps."
+logical_id = "f9a9c434-63b9-4e3f-a18b-7fef179cf577"
+content_hash = "sha256:fbbc22e49f077bf1be45e21fb0bd57562ef21ab6b05013d20901be732d2cfa9e"
+size = 11656
+mtime_ms = 1790712695576
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f9a9c434-63b9-4e3f-a18b-7fef179cf577/c0a607a6-6cb8-4952-bff6-6941d16729c2"
+storage_version_token = "1790712723651991"
+content_type = "text/html"
