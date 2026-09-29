@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   OCTOBER_CAMPAIGN, assertCampaignConfig, campaignEnabled, campaignWindow, escapeHtml,
-  hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail, validUnsubscribeToken,
+  eligibleOctoberRecipient, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, recoveryEligible, renderOctoberEmail, validUnsubscribeToken,
 } from "./octoberCampaignDefinition";
 
 test("production enable gate and verified host prevent dev sending", () => {
@@ -52,4 +52,45 @@ test("normalized email is case-insensitive, trimmed and rejects invalid addresse
   assert.equal(normalizedEmail("member@example.com"), "member@example.com");
   assert.equal(normalizedEmail("no-at-sign"), null);
   assert.equal(normalizedEmail("bad address@example.com"), null);
+});
+
+test("October exclusions apply to whole email, username, relay and reserved domains", () => {
+  for (const [email, username] of [
+    ["person@members.org", "TeStAccount"],
+    ["conTESTant@members.org", "member"],
+    ["person@privaterelay.appleid.com", "member"],
+    ["person@EXAMPLE", "member"],
+    ["person@sub.test", "member"],
+    ["person@sub.invalid", "member"],
+    ["person@sub.localhost", "member"],
+    ["person@example.com", "member"],
+    ["bad..dots@members.org", "member"],
+    ["bad.@members.org", "member"],
+    ["bad@-members.org", "member"],
+    ["bad@members..org", "member"],
+    ["bad address@members.org", "member"],
+    ["person@members.org\nBcc:other@members.org", "member"],
+    [`${"a".repeat(65)}@members.org`, "member"],
+  ]) assert.equal(eligibleOctoberRecipient(email, username), false, `${email} / ${username}`);
+  assert.equal(eligibleOctoberRecipient(`${"a".repeat(64)}@members.org`, "member"), true);
+  assert.equal(eligibleOctoberRecipient(" Member@Members.org ", "real_member"), true);
+  assert.equal(eligibleOctoberRecipient("person@otherprivaterelay.appleid.com", "member"), true);
+});
+
+test("recovery eligibility excludes legacy rows and edits without changing historical outcomes", () => {
+  const row = {
+    retry: { status: "blocked" as const, errorCode: "SMTP_BATCH_STOPPED", smtpResponseCode: null,
+      claimedAt: null, tokenHash: null },
+    delivery: { status: "uncertain" as const, email: "person@members.org", username: "member" },
+    account: { email: "person@members.org", username: "member" },
+    unsubscribe: null,
+  };
+  assert.equal(recoveryEligible(row), true);
+  assert.equal(recoveryEligible({ ...row, delivery: { ...row.delivery, username: "TEST account" } }), false);
+  assert.equal(recoveryEligible({ ...row, account: { ...row.account, username: "test account" } }), false);
+  assert.equal(recoveryEligible({ ...row, delivery: { ...row.delivery, email: "person@privaterelay.appleid.com" },
+    account: { ...row.account, email: "person@privaterelay.appleid.com" } }), false);
+  assert.equal(recoveryEligible({ ...row, retry: { ...row.retry, status: "sent" } }), false);
+  assert.equal(recoveryEligible({ ...row, retry: { ...row.retry, status: "uncertain",
+    errorCode: "SMTP_EMESSAGE", smtpResponseCode: 550 } }), true);
 });

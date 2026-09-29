@@ -37,3 +37,9 @@ The owner also authorized an app push announcement at the same 2026-09-29 10:00 
 **Why:** This is a separate explicitly approved notification channel; email consent alone was not treated as permission to schedule push.
 
 **How to apply:** Target registered native devices, respect notification preferences, and link to the verified published October challenge. Do not interpret download counts as reachable push recipients.
+
+The owner explicitly requested excluding Apple private-relay recipients and accounts containing “test” from campaign emails, including existing retries, on 2026-09-29.
+
+**Why:** This is an owner-selected audience restriction, not evidence that Apple relay addresses are inherently invalid. The owner chose broad substring matching rather than an explicit test-account list.
+
+**How to apply:** Keep this restriction scoped to campaign mail; do not disable login or password-reset mail for those members. Address-format validation does not establish mailbox existence, and audience filtering does not resolve a provider sending restriction or authorize restarting a stopped batch.

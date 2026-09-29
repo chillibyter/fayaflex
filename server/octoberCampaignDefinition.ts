@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
+import { sql, type SQL } from "drizzle-orm";
 
 export const OCTOBER_CAMPAIGN = {
   id: "october-2026-announcement",
@@ -27,6 +28,52 @@ export function assertCampaignConfig(env: NodeJS.ProcessEnv = process.env) {
 export function normalizedEmail(email: string) {
   const normalized = email.trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
+}
+
+// Keep the snapshot SQL and the checks on persisted rows in sync. This
+// intentionally accepts ordinary dot-atom addresses only; unusual or malformed
+// addresses are safer to omit from a bulk announcement.
+const emailPattern = "^[a-z0-9!#$%&'*+/=?^_`{|}~-]+([.][a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$";
+const reservedDomainPattern = "(^|[.])(example|test|invalid|localhost|example[.](com|org|net))$";
+const emailRegex = new RegExp(emailPattern);
+const reservedDomainRegex = new RegExp(reservedDomainPattern);
+
+export function eligibleOctoberRecipient(email: string, username: string) {
+  const address = email.trim().toLowerCase();
+  if (address.length > 254 || address.indexOf("@") > 64 || !emailRegex.test(address) ||
+      address.includes("test") || username.toLowerCase().includes("test")) return false;
+  const domain = address.slice(address.lastIndexOf("@") + 1);
+  return domain !== "privaterelay.appleid.com" && !reservedDomainRegex.test(domain);
+}
+
+export function eligibleOctoberRecipientSql(email: SQL, username: SQL) {
+  const address = sql`lower(btrim(${email}))`;
+  return sql`${address} ~ ${emailPattern} AND length(${address}) <= 254
+    AND length(split_part(${address}, '@', 1)) <= 64
+    AND position('test' in ${address}) = 0 AND position('test' in lower(${username})) = 0
+    AND split_part(${address}, '@', 2) <> 'privaterelay.appleid.com'
+    AND split_part(${address}, '@', 2) !~ ${reservedDomainPattern}`;
+}
+
+// Shared by the owner count and the confirmed recovery operation so the
+// displayed eligible count cannot include recipients the backend would skip.
+export function recoveryEligible(row: {
+  retry: { status: string; errorCode: string | null; smtpResponseCode: number | null;
+    claimedAt: Date | null; tokenHash: string | null };
+  delivery: { status: string; email: string; username: string };
+  account: { email: string; username: string } | null;
+  unsubscribe: { email: string } | null;
+}) {
+  const { retry, delivery, account, unsubscribe } = row;
+  return delivery.status === "uncertain" && !unsubscribe && !!account &&
+    normalizedEmail(account.email) === delivery.email &&
+    eligibleOctoberRecipient(delivery.email, delivery.username) &&
+    eligibleOctoberRecipient(account.email, account.username) && (
+      (retry.status === "blocked" && retry.errorCode === "SMTP_BATCH_STOPPED" &&
+        retry.claimedAt === null && retry.tokenHash === null) ||
+      (retry.status === "uncertain" && ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(retry.errorCode ?? "") &&
+        retry.smtpResponseCode !== null && retry.smtpResponseCode >= 500 && retry.smtpResponseCode <= 599)
+    );
 }
 
 export function escapeHtml(value: string) {

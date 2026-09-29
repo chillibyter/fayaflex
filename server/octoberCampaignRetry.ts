@@ -3,7 +3,7 @@ import { and, desc, eq, isNull, like, lt, or, sql } from "drizzle-orm";
 import { resolve } from "node:path";
 import { db } from "./db";
 import { emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailCampaignRetryRecoveries, emailUnsubscribes, users } from "../shared/schema";
-import { OCTOBER_CAMPAIGN, assertCampaignConfig, campaignEnabled, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail } from "./octoberCampaignDefinition";
+import { OCTOBER_CAMPAIGN, assertCampaignConfig, campaignEnabled, eligibleOctoberRecipient, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, recoveryEligible, renderOctoberEmail } from "./octoberCampaignDefinition";
 
 const transport = nodemailer.createTransport({
   host: process.env.ZOHO_SMTP_HOST || "smtppro.zoho.com", port: 465, secure: true,
@@ -31,8 +31,11 @@ export async function recoverOctoberRetries(actorId: string, store: Store = db, 
     const [originalInFlight] = await tx.select({ id: emailCampaignDeliveries.id }).from(emailCampaignDeliveries)
       .where(and(eq(emailCampaignDeliveries.campaignId, campaign.id), eq(emailCampaignDeliveries.status, "sending"))).limit(1);
     if (originalInFlight) throw new Error("RETRY_IN_FLIGHT");
-    const rows = await tx.select({ retry: emailCampaignRetries, originalStatus: emailCampaignDeliveries.status })
+    const rows = await tx.select({ retry: emailCampaignRetries, delivery: emailCampaignDeliveries,
+      account: { email: users.email, username: users.username }, unsubscribe: { email: emailUnsubscribes.email } })
       .from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .leftJoin(users, eq(users.id, emailCampaignDeliveries.userId))
+      .leftJoin(emailUnsubscribes, eq(emailUnsubscribes.email, emailCampaignDeliveries.email))
       .where(eq(emailCampaignDeliveries.campaignId, campaign.id));
     if (rows.some(({ retry }) => retry.status === "sending"))
       throw new Error("RETRY_IN_FLIGHT");
@@ -41,19 +44,24 @@ export async function recoverOctoberRetries(actorId: string, store: Store = db, 
       ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(retry.errorCode ?? "") &&
       retry.smtpResponseCode !== null && retry.smtpResponseCode >= 500 && retry.smtpResponseCode <= 599
     ))) throw new Error("RETRY_AMBIGUOUS_OUTCOME");
-    const eligible = rows.filter(({ retry, originalStatus }) => originalStatus === "uncertain" && (
-      (retry.status === "blocked" && retry.errorCode === "SMTP_BATCH_STOPPED" &&
-        retry.claimedAt === null && retry.tokenHash === null) ||
-      (retry.status === "uncertain" && ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(retry.errorCode ?? "") &&
-        retry.smtpResponseCode !== null && retry.smtpResponseCode >= 500 && retry.smtpResponseCode <= 599)
-    ));
-    if (!eligible.length) return { queued: 0, status: "nothing_eligible" as const };
-    await tx.insert(emailCampaignRetryRecoveries).values(eligible.map(({ retry }) => ({
+    const eligible = rows.filter(recoveryEligible);
+    // An old blocked row which has never entered SMTP cannot remain a batch
+    // stopper after its recipient is excluded. Audit its prior outcome before
+    // suppressing it. Attempted/ambiguous/accepted rows are never rewritten.
+    const excluded = rows.filter(row => row.retry.status === "blocked" &&
+      row.retry.errorCode === "SMTP_BATCH_STOPPED" && row.retry.claimedAt === null &&
+      row.retry.tokenHash === null && !recoveryEligible(row));
+    const changing = [...eligible, ...excluded];
+    if (!changing.length) return { queued: 0, status: "nothing_eligible" as const };
+    await tx.insert(emailCampaignRetryRecoveries).values(changing.map(({ retry }) => ({
       retryId: retry.id, actorId, recoveredAt: now, priorStatus: retry.status,
       priorErrorCode: retry.errorCode, priorSmtpResponseCode: retry.smtpResponseCode,
       priorRequestedAt: retry.requestedAt, priorClaimedAt: retry.claimedAt, priorFinishedAt: retry.finishedAt,
     })));
-    await tx.update(emailCampaignRetries).set({
+    if (excluded.length) await tx.update(emailCampaignRetries).set({
+      status: "suppressed", finishedAt: now, errorCode: "RECIPIENT_SUPPRESSED",
+    }).where(sql`${emailCampaignRetries.id} in (${sql.join(excluded.map(({ retry }) => sql`${retry.id}`), sql`, `)})`);
+    if (eligible.length) await tx.update(emailCampaignRetries).set({
       status: "pending", requestedAt: now, claimedAt: null, finishedAt: null,
       tokenHash: null, errorCode: null, smtpResponseCode: null,
     }).where(sql`${emailCampaignRetries.id} in (${sql.join(eligible.map(({ retry }) => sql`${retry.id}`), sql`, `)})`);
@@ -73,13 +81,21 @@ export async function queueOctoberRetries(actorId: string, store: Store = db, en
     const [stopped] = await tx.select({ id: emailCampaignRetries.id }).from(emailCampaignRetries)
       .where(batchStopped).limit(1);
     if (stopped) throw new Error("RETRY_BATCH_STOPPED");
-    const sources = await tx.select({ id: emailCampaignDeliveries.id }).from(emailCampaignDeliveries)
+    const sources = await tx.select({ id: emailCampaignDeliveries.id, email: emailCampaignDeliveries.email,
+      username: emailCampaignDeliveries.username, account: { email: users.email, username: users.username },
+      unsubscribe: { email: emailUnsubscribes.email } }).from(emailCampaignDeliveries)
       .leftJoin(emailCampaignRetries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .leftJoin(users, eq(users.id, emailCampaignDeliveries.userId))
+      .leftJoin(emailUnsubscribes, eq(emailUnsubscribes.email, emailCampaignDeliveries.email))
       .where(and(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id),
         eq(emailCampaignDeliveries.status, "uncertain"), isNull(emailCampaignRetries.id)));
-    if (!sources.length) return 0;
+    const eligible = sources.filter(source => source.account && !source.unsubscribe &&
+      normalizedEmail(source.account.email) === source.email &&
+      eligibleOctoberRecipient(source.email, source.username) &&
+      eligibleOctoberRecipient(source.account.email, source.account.username));
+    if (!eligible.length) return 0;
     const inserted = await tx.insert(emailCampaignRetries)
-      .values(sources.map(source => ({ sourceDeliveryId: source.id, actorId })))
+      .values(eligible.map(source => ({ sourceDeliveryId: source.id, actorId })))
       .onConflictDoNothing().returning({ id: emailCampaignRetries.id });
     return inserted.length;
   });
@@ -118,10 +134,12 @@ export async function claimOctoberRetry(now = new Date(), store: Store = db, env
       .where(and(eq(emailCampaignRetries.status, "pending"), eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id),
         eq(emailCampaignDeliveries.status, "uncertain"))).orderBy(emailCampaignRetries.requestedAt, emailCampaignRetries.id).limit(1);
     if (!row) return null;
-    const [account] = await tx.select({ email: users.email }).from(users).where(eq(users.id, row.delivery.userId));
+    const [account] = await tx.select({ email: users.email, username: users.username }).from(users).where(eq(users.id, row.delivery.userId));
     const [unsubscribed] = await tx.select({ email: emailUnsubscribes.email }).from(emailUnsubscribes)
       .where(eq(emailUnsubscribes.email, row.delivery.email));
-    if (!account || normalizedEmail(account.email) !== row.delivery.email || unsubscribed) {
+    if (!account || normalizedEmail(account.email) !== row.delivery.email || unsubscribed ||
+        !eligibleOctoberRecipient(row.delivery.email, row.delivery.username) ||
+        !eligibleOctoberRecipient(account.email, account.username)) {
       await tx.update(emailCampaignRetries).set({ status: "suppressed", finishedAt: now, errorCode: "RECIPIENT_SUPPRESSED" })
         .where(eq(emailCampaignRetries.id, row.retry.id));
       return null;
@@ -154,12 +172,14 @@ export async function sendOctoberRetry(
       .from(emailCampaigns).where(eq(emailCampaigns.id, OCTOBER_CAMPAIGN.id));
     const [original] = await store.select({ status: emailCampaignDeliveries.status }).from(emailCampaignDeliveries).where(eq(emailCampaignDeliveries.id, delivery.id));
     const [current] = await store.select({ status: emailCampaignRetries.status }).from(emailCampaignRetries).where(eq(emailCampaignRetries.id, retry.id));
-    const [account] = await store.select({ email: users.email }).from(users).where(eq(users.id, delivery.userId));
+    const [account] = await store.select({ email: users.email, username: users.username }).from(users).where(eq(users.id, delivery.userId));
     const [unsubscribed] = await store.select({ email: emailUnsubscribes.email }).from(emailUnsubscribes).where(eq(emailUnsubscribes.email, delivery.email));
     return campaign && now() >= campaign.scheduledAt && now() <= campaign.expiresAt &&
       campaign.status !== "cancelled" && campaign.status !== "expired" &&
       original?.status === "uncertain" && current?.status === "sending" &&
-      account && normalizedEmail(account.email) === delivery.email && !unsubscribed && campaignEnabled(env);
+      account && normalizedEmail(account.email) === delivery.email && !unsubscribed && campaignEnabled(env) &&
+      eligibleOctoberRecipient(delivery.email, delivery.username) &&
+      eligibleOctoberRecipient(account.email, account.username);
   };
   if (!await eligible()) {
     await store.update(emailCampaignRetries).set({ status: "suppressed", finishedAt: now(), errorCode: "ELIGIBILITY_CHANGED" })

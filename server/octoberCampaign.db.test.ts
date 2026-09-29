@@ -77,8 +77,8 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     const { initializeOctoberCampaign, snapshotAndClaim, sendClaimed } = await import("./octoberCampaignWorker");
     const { cancelOctoberCampaign, unsubscribeWithToken, octoberCampaignOwner } = await import("./octoberCampaignRoutes");
     const ids = Array.from({ length: 5 }, () => randomUUID());
-    const emails = [" Alpha@Example.invalid ", "alpha@example.invalid", "beta@example.invalid",
-      "suppressed@example.invalid", "gamma@example.invalid"];
+    const emails = [" Alpha@Members.org ", "alpha@members.org", "beta@members.org",
+      "suppressed@members.org", "gamma@members.org"];
     for (let i = 0; i < ids.length; i++) {
       await store.insert(schema.users).values({ id: ids[i], username: `real_username_${i}`, email: emails[i] });
     }
@@ -97,7 +97,15 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     await octoberCampaignOwner({ user: { id: ids[1] } } as any, authResponse as any, next, store);
     assert.deepEqual(authStatuses, [401, 401, 403]);
     assert.equal(authorized, 1);
-    await store.insert(schema.emailUnsubscribes).values({ email: "suppressed@example.invalid" });
+    await store.insert(schema.emailUnsubscribes).values({ email: "suppressed@members.org" });
+    await store.insert(schema.users).values([
+      { id: randomUUID(), username: "QA TeSt account", email: "person@members.org" },
+      { id: randomUUID(), username: "relay_member", email: "relay@PrivateRelay.AppleID.Com" },
+      { id: randomUUID(), username: "reserved_member", email: "person@sub.example" },
+      { id: randomUUID(), username: "malformed_member", email: "bad..dots@members.org" },
+      { id: randomUUID(), username: "email_member", email: "conTESTant@members.org" },
+      { id: randomUUID(), username: "long_local_member", email: `${"a".repeat(65)}@members.org` },
+    ]);
 
     await initializeOctoberCampaign(store, env);
     await initializeOctoberCampaign(store, env);
@@ -111,22 +119,33 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     const snap = await store.select().from(schema.emailCampaignDeliveries);
     assert.equal(snap.length, 3); // alpha deduplicated, suppressed excluded
     assert.deepEqual(new Set(snap.map(row => row.email)),
-      new Set(["alpha@example.invalid", "beta@example.invalid", "gamma@example.invalid"]));
+      new Set(["alpha@members.org", "beta@members.org", "gamma@members.org"]));
     assert.ok(snap.every(row => row.username.startsWith("real_username_")));
+    // Existing snapshots must be blocked as well, even when inserted before
+    // these rules existed or when the account is edited after the snapshot.
+    const excludedUser = { id: randomUUID(), username: "legacy_member", email: "legacy@privaterelay.appleid.com" };
+    await store.insert(schema.users).values(excludedUser);
+    const [excludedDelivery] = await store.insert(schema.emailCampaignDeliveries).values({
+      campaignId: OCTOBER_CAMPAIGN.id, userId: excludedUser.id,
+      email: excludedUser.email, username: excludedUser.username,
+    }).returning();
+    assert.equal(await snapshotAndClaim(due, store, env), null); // other claims are already sending
+    assert.equal((await store.select().from(schema.emailCampaignDeliveries)
+      .where(eq(schema.emailCampaignDeliveries.id, excludedDelivery.id)))[0].status, "suppressed");
     const sent: string[] = [];
     const fakeSender = { sendMail: async (options: { to?: string | { address: string } }) => {
       const recipient = typeof options.to === "string" ? options.to : options.to?.address ?? "";
       sent.push(recipient);
       return { accepted: [recipient] };
     } };
-    const alpha = claims.find(c => c.delivery.email === "alpha@example.invalid")!;
-    const beta = claims.find(c => c.delivery.email === "beta@example.invalid")!;
-    const gamma = claims.find(c => c.delivery.email === "gamma@example.invalid")!;
+    const alpha = claims.find(c => c.delivery.email === "alpha@members.org")!;
+    const beta = claims.find(c => c.delivery.email === "beta@members.org")!;
+    const gamma = claims.find(c => c.delivery.email === "gamma@members.org")!;
     await sendClaimed(alpha, fakeSender, store, env, fixed);
     assert.equal(sent.length, 1);
     await sendClaimed(alpha, fakeSender, store, env, fixed);
     assert.equal(sent.length, 1); // explicitly repeating a sent claim never resends
-    await store.update(schema.users).set({ email: "changed@example.invalid" }).where(eq(schema.users.id, beta.delivery.userId));
+    await store.update(schema.users).set({ email: "changed@members.org" }).where(eq(schema.users.id, beta.delivery.userId));
     await sendClaimed(beta, fakeSender, store, env, fixed);
     assert.equal(sent.length, 1); // changed email cannot receive the old snapshot
     assert.equal(await unsubscribeWithToken(gamma.token.slice(1), store), false);
@@ -135,7 +154,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     await sendClaimed(gamma, fakeSender, store, env, fixed);
     assert.equal(sent.length, 1); // in-flight unsubscribe is checked before SMTP
     assert.equal((await store.select().from(schema.emailUnsubscribes)
-      .where(eq(schema.emailUnsubscribes.email, "gamma@example.invalid"))).length, 1);
+      .where(eq(schema.emailUnsubscribes.email, "gamma@members.org"))).length, 1);
     assert.equal(normalizedEmail(emails[0]), normalizedEmail(emails[1]));
     assert.equal(await snapshotAndClaim(due, store, env), null);
     assert.equal(await snapshotAndClaim(due, store, env), null);
@@ -145,7 +164,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
 
     // A new isolated campaign state exercises crash ambiguity and cancellation.
     await store.insert(schema.users).values({
-      id: randomUUID(), email: "delta@example.invalid", username: "real_username_delta",
+      id: randomUUID(), email: "delta@members.org", username: "real_username_delta",
     });
     await store.delete(schema.emailCampaignDeliveries);
     await store.update(schema.emailCampaigns).set({ status: "scheduled", snapshotAt: null })
@@ -201,7 +220,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     await store.update(schema.emailCampaigns).set({ status: "completed" })
       .where(eq(schema.emailCampaigns.id, OCTOBER_CAMPAIGN.id));
     const retryUsers = Array.from({ length: 5 }, (_, i) => ({
-      id: randomUUID(), username: `retry_${i}`, email: `retry_${i}@example.invalid`,
+      id: randomUUID(), username: `retry_${i}`, email: `retry_${i}@members.org`,
     }));
     await store.insert(schema.users).values(retryUsers);
     const retryOriginals = await store.insert(schema.emailCampaignDeliveries).values(
@@ -210,7 +229,11 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
         status: i === 4 ? "sent" : "uncertain",
       })),
     ).returning();
-    assert.equal(await queueOctoberRetries("owner-id", store, env, due), 5); // includes earlier uncertain original
+    await store.insert(schema.emailUnsubscribes).values({ email: ambiguous.email }).onConflictDoNothing();
+    assert.equal(await queueOctoberRetries("owner-id", store, env, due), 4); // unsubscribed original excluded
+    await store.insert(schema.emailCampaignRetries).values({
+      sourceDeliveryId: ambiguous.id, actorId: "owner-id", requestedAt: new Date("2026-09-28T08:00:00Z"),
+    }); // previously queued, now excluded at claim
     assert.equal(await queueOctoberRetries("owner-id", store, env, due), 0);
     assert.equal((await store.select().from(schema.emailCampaignRetries)).length, 5);
     assert.equal((await store.select().from(schema.emailCampaignRetries)
@@ -238,7 +261,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     const secondTime = new Date(due.getTime() + 60_000);
     const second = await claimOctoberRetry(secondTime, store, env);
     assert.ok(second);
-    await store.update(schema.users).set({ email: "changed_retry@example.invalid" })
+    await store.update(schema.users).set({ email: "changed_retry@members.org" })
       .where(eq(schema.users.id, second.delivery.userId));
     await sendOctoberRetry(second, retrySender, store, env, () => secondTime);
     assert.equal(retrySent.length, 1);
@@ -246,7 +269,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     const third = await claimOctoberRetry(thirdTime, store, env);
     assert.ok(third);
     const failingSender = { sendMail: async (_options: any): Promise<{ accepted: string[] }> => {
-      throw { code: "ECONNECTION", responseCode: 421, response: "private@example.invalid" };
+       throw { code: "ECONNECTION", responseCode: 421, response: "private@example.invalid" };
     } };
     await sendOctoberRetry(third, failingSender, store, env, () => thirdTime);
     assert.equal(await claimOctoberRetry(new Date(thirdTime.getTime() + 60_000), store, env), null);
@@ -264,7 +287,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     await store.delete(schema.emailCampaignRetries);
     await store.delete(schema.emailCampaignDeliveries);
     const fresh = Array.from({ length: 2 }, (_, i) => ({
-      id: randomUUID(), email: `stale_${i}@example.invalid`, username: `stale_${i}`,
+       id: randomUUID(), email: `stale_${i}@members.org`, username: `stale_${i}`,
     }));
     await store.insert(schema.users).values(fresh);
     await store.insert(schema.emailCampaignDeliveries).values(fresh.map(u => ({
@@ -287,7 +310,7 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     await store.delete(schema.emailCampaignRetries);
     await store.delete(schema.emailCampaignDeliveries);
     const batchUsers = Array.from({ length: 48 }, (_, i) => ({
-      id: randomUUID(), email: `recovery_${i}@example.invalid`, username: `recovery_${i}`,
+       id: randomUUID(), email: `recovery_${i}@members.org`, username: `recovery_${i}`,
     }));
     await store.insert(schema.users).values(batchUsers);
     const originals = await store.insert(schema.emailCampaignDeliveries).values(batchUsers.map((u, i) => ({
@@ -356,6 +379,44 @@ test("isolated campaign queue: snapshot, claims, suppressions, cancellation and 
     assert.equal((await store.select().from(schema.emailCampaignRetryRecoveries)).length, 140);
     await store.update(schema.emailCampaigns).set({ status: "cancelled" }).where(eq(schema.emailCampaigns.id, OCTOBER_CAMPAIGN.id));
     await assert.rejects(() => recoverOctoberRetries("owner-recovery", store, env, due), /CAMPAIGN_STOPPED/);
+
+    // Mixed legacy batch: excluded, never-attempted blocked rows must be
+    // audited and suppressed, or their blocked status would stop valid claims.
+    await store.delete(schema.emailCampaignRetryRecoveries);
+    await store.delete(schema.emailCampaignRetries);
+    await store.delete(schema.emailCampaignDeliveries);
+    await store.update(schema.emailCampaigns).set({ status: "completed" })
+      .where(eq(schema.emailCampaigns.id, OCTOBER_CAMPAIGN.id));
+    const mixedUsers = [
+      { id: randomUUID(), username: "allowed_member", email: "allowed@members.org" },
+      { id: randomUUID(), username: "test_member", email: "excluded@members.org" },
+    ];
+    await store.insert(schema.users).values(mixedUsers);
+    const mixedOriginals = await store.insert(schema.emailCampaignDeliveries).values(mixedUsers.map(u => ({
+      campaignId: OCTOBER_CAMPAIGN.id, userId: u.id, email: u.email, username: u.username, status: "uncertain" as const,
+    }))).returning();
+    const mixedRetries = await store.insert(schema.emailCampaignRetries).values(mixedOriginals.map(original => ({
+      sourceDeliveryId: original.id, actorId: "owner-id", status: "blocked" as const,
+      errorCode: "SMTP_BATCH_STOPPED", finishedAt: due,
+    }))).returning();
+    assert.equal(await claimOctoberRetry(due, store, env), null);
+    assert.deepEqual(await recoverOctoberRetries("owner-recovery", store, env, due), { queued: 1, status: "queued" });
+    const [excludedRetry] = await store.select().from(schema.emailCampaignRetries)
+      .where(eq(schema.emailCampaignRetries.id, mixedRetries[1].id));
+    assert.equal(excludedRetry.status, "suppressed");
+    assert.equal(excludedRetry.errorCode, "RECIPIENT_SUPPRESSED");
+    assert.equal((await store.select().from(schema.emailCampaignRetryRecoveries)).length, 2);
+    const allowedClaim = await claimOctoberRetry(due, store, env);
+    assert.equal(allowedClaim?.delivery.email, mixedUsers[0].email);
+    const mixedSent: string[] = [];
+    await sendOctoberRetry(allowedClaim!, { sendMail: async options => {
+      const address = options.to as string;
+      mixedSent.push(address);
+      return { accepted: [address] };
+    } }, store, env, fixed);
+    assert.deepEqual(mixedSent, [mixedUsers[0].email]);
+    assert.equal((await store.select().from(schema.emailCampaignRetries)
+      .where(eq(schema.emailCampaignRetries.id, mixedRetries[0].id)))[0].status, "sent");
   } finally {
     await pool.end();
     if (created) await admin.query(`DROP SCHEMA "${name}" CASCADE`);

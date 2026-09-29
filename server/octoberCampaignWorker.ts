@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { emailCampaigns, emailCampaignDeliveries, emailUnsubscribes, users } from "../shared/schema";
-import { OCTOBER_CAMPAIGN, CampaignConfigurationError, assertCampaignConfig, campaignEnabled, campaignWindow, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail } from "./octoberCampaignDefinition";
+import { OCTOBER_CAMPAIGN, CampaignConfigurationError, assertCampaignConfig, campaignEnabled, campaignWindow, eligibleOctoberRecipient, eligibleOctoberRecipientSql, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail } from "./octoberCampaignDefinition";
 import { resolve } from "node:path";
 import { pollOctoberRetries } from "./octoberCampaignRetry";
 
@@ -52,7 +52,7 @@ export async function snapshotAndClaim(now = new Date(), store: typeof db = db, 
           SELECT DISTINCT ON (lower(btrim(u.email)))
             u.id, lower(btrim(u.email)) AS email, u.username
           FROM users u
-          WHERE lower(btrim(u.email)) ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
+          WHERE ${eligibleOctoberRecipientSql(sql`u.email`, sql`u.username`)}
             AND NOT EXISTS (SELECT 1 FROM email_unsubscribes s WHERE s.email = lower(btrim(u.email)))
           ORDER BY lower(btrim(u.email)), u.created_at NULLS LAST, u.id
         ) picked
@@ -71,9 +71,11 @@ export async function snapshotAndClaim(now = new Date(), store: typeof db = db, 
       return null;
     }
     // Recheck account/email and suppressions immediately before claiming.
-    const [account] = await tx.select({ email: users.email }).from(users).where(eq(users.id, candidate.userId));
+    const [account] = await tx.select({ email: users.email, username: users.username }).from(users).where(eq(users.id, candidate.userId));
     const [suppressed] = await tx.select({ email: emailUnsubscribes.email }).from(emailUnsubscribes).where(eq(emailUnsubscribes.email, candidate.email));
-    if (!account || normalizedEmail(account.email) !== candidate.email || suppressed) {
+    if (!account || normalizedEmail(account.email) !== candidate.email || suppressed ||
+        !eligibleOctoberRecipient(candidate.email, candidate.username) ||
+        !eligibleOctoberRecipient(account.email, account.username)) {
       await tx.update(emailCampaignDeliveries).set({ status: "suppressed", finishedAt: now }).where(eq(emailCampaignDeliveries.id, candidate.id));
       return null;
     }
@@ -107,10 +109,12 @@ export async function sendClaimed(
   // unsubscribe that happened since the claim was committed.
   const [campaign] = await store.select({ status: emailCampaigns.status, expiresAt: emailCampaigns.expiresAt })
     .from(emailCampaigns).where(eq(emailCampaigns.id, delivery.campaignId));
-  const [account] = await store.select({ email: users.email }).from(users).where(eq(users.id, delivery.userId));
+  const [account] = await store.select({ email: users.email, username: users.username }).from(users).where(eq(users.id, delivery.userId));
   const [suppressed] = await store.select({ email: emailUnsubscribes.email }).from(emailUnsubscribes).where(eq(emailUnsubscribes.email, delivery.email));
   if (!campaign || campaign.status === "cancelled" || now() > campaign.expiresAt ||
-      !account || normalizedEmail(account.email) !== delivery.email || suppressed || !campaignEnabled(env)) {
+      !account || normalizedEmail(account.email) !== delivery.email || suppressed || !campaignEnabled(env) ||
+      !eligibleOctoberRecipient(delivery.email, delivery.username) ||
+      !eligibleOctoberRecipient(account.email, account.username)) {
     await store.update(emailCampaignDeliveries).set({ status: "suppressed", finishedAt: now() })
       .where(and(eq(emailCampaignDeliveries.id, delivery.id), eq(emailCampaignDeliveries.status, "sending")));
     return;
@@ -131,14 +135,16 @@ export async function sendClaimed(
   // initiating SMTP, including changes made during rendering.
   const [latestCampaign] = await store.select({ status: emailCampaigns.status, expiresAt: emailCampaigns.expiresAt })
     .from(emailCampaigns).where(eq(emailCampaigns.id, delivery.campaignId));
-  const [latestAccount] = await store.select({ email: users.email }).from(users).where(eq(users.id, delivery.userId));
+  const [latestAccount] = await store.select({ email: users.email, username: users.username }).from(users).where(eq(users.id, delivery.userId));
   const [latestSuppression] = await store.select({ email: emailUnsubscribes.email })
     .from(emailUnsubscribes).where(eq(emailUnsubscribes.email, delivery.email));
   const [latestDelivery] = await store.select({ status: emailCampaignDeliveries.status })
     .from(emailCampaignDeliveries).where(eq(emailCampaignDeliveries.id, delivery.id));
   if (!latestCampaign || latestCampaign.status !== "sending" || now() > latestCampaign.expiresAt ||
       !latestAccount || normalizedEmail(latestAccount.email) !== delivery.email || latestSuppression ||
-      latestDelivery?.status !== "sending" || !campaignEnabled(env)) {
+      latestDelivery?.status !== "sending" || !campaignEnabled(env) ||
+      !eligibleOctoberRecipient(delivery.email, delivery.username) ||
+      !eligibleOctoberRecipient(latestAccount.email, latestAccount.username)) {
     await store.update(emailCampaignDeliveries).set({ status: "suppressed", finishedAt: now() })
       .where(and(eq(emailCampaignDeliveries.id, delivery.id), eq(emailCampaignDeliveries.status, "sending")));
     return;

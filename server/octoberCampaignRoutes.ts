@@ -4,7 +4,7 @@ import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner, requirePlatformOwner } from "./globalChallengeLogic";
 import { challengePushCampaigns, challengePushDeliveries, emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailCampaignRetryRecoveries, emailUnsubscribes, users } from "../shared/schema";
-import { OCTOBER_CAMPAIGN, campaignEnabled, hashUnsubscribeToken, validUnsubscribeToken } from "./octoberCampaignDefinition";
+import { OCTOBER_CAMPAIGN, campaignEnabled, hashUnsubscribeToken, recoveryEligible, validUnsubscribeToken } from "./octoberCampaignDefinition";
 import { OCTOBER_PUSH, cancelOctoberPushCampaign, pushCampaignEnabled } from "./octoberPushCampaign";
 import { queueOctoberRetries, recoverOctoberRetries } from "./octoberCampaignRetry";
 
@@ -109,17 +109,17 @@ export function registerOctoberCampaignRoutes(app: Express) {
       .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id))
       .orderBy(desc(emailCampaignRetries.requestedAt), desc(emailCampaignRetries.id)).limit(1);
     const recoveryRows = await db.select({
-      status: emailCampaignRetries.status, errorCode: emailCampaignRetries.errorCode,
-      smtpResponseCode: emailCampaignRetries.smtpResponseCode, claimedAt: emailCampaignRetries.claimedAt,
-      tokenHash: emailCampaignRetries.tokenHash, originalStatus: emailCampaignDeliveries.status,
+      retry: emailCampaignRetries, delivery: emailCampaignDeliveries,
+      account: { email: users.email, username: users.username },
+      unsubscribe: { email: emailUnsubscribes.email },
     }).from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .leftJoin(users, eq(users.id, emailCampaignDeliveries.userId))
+      .leftJoin(emailUnsubscribes, eq(emailUnsubscribes.email, emailCampaignDeliveries.email))
       .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id));
-    const definitive = (row: typeof recoveryRows[number]) => row.status === "uncertain" &&
-      ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(row.errorCode ?? "") &&
-      row.smtpResponseCode !== null && row.smtpResponseCode >= 500 && row.smtpResponseCode <= 599;
-    const eligibleCount = recoveryRows.filter(row => row.originalStatus === "uncertain" &&
-      (definitive(row) || row.status === "blocked" && row.errorCode === "SMTP_BATCH_STOPPED" &&
-        row.claimedAt === null && row.tokenHash === null)).length;
+    const definitive = (row: typeof recoveryRows[number]) => row.retry.status === "uncertain" &&
+      ["SMTP_EMESSAGE", "SMTP_EENVELOPE"].includes(row.retry.errorCode ?? "") &&
+      row.retry.smtpResponseCode !== null && row.retry.smtpResponseCode >= 500 && row.retry.smtpResponseCode <= 599;
+    const eligibleCount = recoveryRows.filter(recoveryEligible).length;
     const [recoveryCount] = await db.select({ count: sql<number>`count(*)::int` })
       .from(emailCampaignRetryRecoveries).innerJoin(emailCampaignRetries, eq(emailCampaignRetryRecoveries.retryId, emailCampaignRetries.id))
       .innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
@@ -131,8 +131,8 @@ export function registerOctoberCampaignRoutes(app: Express) {
       status: !enabled ? "awaiting_publish" : campaign?.status ?? "unavailable",
       enabled, environment: process.env.NODE_ENV ?? "unknown", counts, retryCounts, latestRetry: latestRetry ?? null,
       recovery: { eligibleCount, historyCount: recoveryCount?.count ?? 0,
-        inFlight: counts.sending > 0 || recoveryRows.some(row => row.status === "sending"),
-        ambiguous: recoveryRows.some(row => row.status === "uncertain" && !definitive(row)) },
+         inFlight: counts.sending > 0 || recoveryRows.some(row => row.retry.status === "sending"),
+         ambiguous: recoveryRows.some(row => row.retry.status === "uncertain" && !definitive(row)) },
       lastError: campaign?.lastError ?? (enabled && !campaign ? "CAMPAIGN_NOT_INITIALIZED" : null),
     });
   }));
