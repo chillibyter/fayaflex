@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Dumbbell, Flame, Footprints, MessageCircle, Trophy, UserPlus, Users, X } from "lucide-react";
+import { ArrowUpRight, Copy, Dumbbell, Flame, Footprints, MessageCircle, Share2, Trophy, UserPlus, Users, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import "./_group.css";
 import "./Performance.css";
@@ -25,7 +25,7 @@ function AthleticTeamCard({ team, onPanel }: { team: TeamCardProps; onPanel: (pa
             </span>
             <ArrowUpRight size={17} aria-hidden="true" />
           </button>
-          <div className="performance-rank" aria-label={`Rank ${team.rank}`}>
+           <div className={`performance-rank performance-rank-${team.rank}`} aria-label={`Rank ${team.rank}`}>
             <span className="performance-rank-label">Rank</span>
             <span className="performance-rank-number"><span>#</span>{team.rank}</span>
           </div>
@@ -79,7 +79,6 @@ function AthleticTeamCard({ team, onPanel }: { team: TeamCardProps; onPanel: (pa
 
 export function Performance() {
   const [panel, setPanel] = useState<Panel>(null);
-  const [email, setEmail] = useState("");
   const [prepared, setPrepared] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -90,7 +89,7 @@ export function Performance() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [panel]);
-  const openPanel = (next: Panel) => { setEmail(""); setPrepared(false); setPanel(next); };
+  const openPanel = (next: Panel) => { setPrepared(false); setPanel(next); };
 
   return (
     <main className="teams-cards-preview performance-page">
@@ -123,14 +122,23 @@ export function Performance() {
           </>}
           {panel.kind === "wall" && <p>Victory Wall opens here in the preview. No wall posts are included in this fictional sample, so there is nothing to display yet.</p>}
           {panel.kind === "invite" && <>
-            <p>Make room for another teammate. {panel.team.memberCount} of {MAX_TEAM_MEMBERS} spots are filled.</p>
-            <form onSubmit={event => { event.preventDefault(); if (email.trim()) setPrepared(true); }}>
-              <label htmlFor="performance-invite-email">Teammate email</label>
-              <input id="performance-invite-email" type="email" required placeholder="teammate@example.com" value={email} onChange={event => { setEmail(event.target.value); setPrepared(false); }} />
-              <button className="performance-dialog-primary" type="submit">Preview invitation</button>
-            </form>
-            {prepared && <p className="performance-dialog-result" role="status">Invitation preview ready for {email}. Nothing has been sent.</p>}
-            <p style={{ fontSize: 11, marginTop: 12 }}>Preview only — this form does not send an invitation.</p>
+            <p>Share a link to bring a teammate in. {panel.team.memberCount} of {MAX_TEAM_MEMBERS} spots are filled.</p>
+            <label htmlFor="performance-invite-link">Invite link · sample only</label>
+            <input id="performance-invite-link" type="text" readOnly value={`https://fayaflex.com/join/${panel.team.teamId}`} onFocus={event => event.currentTarget.select()} />
+            <div className="performance-share-actions">
+              <button className="performance-dialog-primary" type="button" onClick={async () => {
+                try { await navigator.clipboard.writeText(`https://fayaflex.com/join/${panel.team.teamId}`); setPrepared(true); }
+                catch { setPrepared(false); }
+              }}><Copy size={16} /> Copy link</button>
+              <button className="performance-dialog-secondary" type="button" onClick={async () => {
+                if (navigator.share) {
+                  try { await navigator.share({ title: `Join ${panel.team.name}`, text: `Join my fitness team ${panel.team.name} on FayaFlex`, url: `https://fayaflex.com/join/${panel.team.teamId}` }); }
+                  catch { /* share cancelled */ }
+                } else { setPrepared(true); }
+              }}><Share2 size={16} /> Share</button>
+            </div>
+            {prepared && <p className="performance-dialog-result" role="status">{navigator.share ? "Sample invite link copied." : "Copy the sample invite link above to share it."}</p>}
+            <p style={{ fontSize: 11, marginTop: 12 }}>Preview only — this fictional link cannot join a real team.</p>
           </>}
         </div>
       </div>}
