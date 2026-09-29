@@ -20,6 +20,12 @@ Treat uncertain SMTP outcomes as requiring review, not as automatically retryabl
 
 **How to apply:** Preserve delivery state across restarts, avoid resending accepted or uncertain attempts, and report accepted versus delivered accurately.
 
+On 2026-09-29, the owner explicitly authorized one retry of the uncertain October announcement emails after being warned that duplicates are possible. This is an exception for that email batch only, not permission for automatic retries or push retries.
+
+**Why:** The owner chose to accept the duplicate-delivery risk. Missing messages in a sender's Sent folder do not establish that SMTP delivery failed.
+
+**How to apply:** Preserve original outcomes and record the explicitly authorized retry separately. Never extend this approval to subsequent uncertain attempts or other campaigns.
+
 The owner also authorized an app push announcement at the same 2026-09-29 10:00 SAST time, inviting teams and individuals to join the challenge.
 
 **Why:** This is a separate explicitly approved notification channel; email consent alone was not treated as permission to schedule push.

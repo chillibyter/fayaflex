@@ -91,6 +91,23 @@ export const emailCampaignDeliveries = pgTable("email_campaign_deliveries", {
   index("email_campaign_deliveries_queue_idx").on(table.campaignId, table.status),
 ]);
 
+// Manual owner-authorized retry is a separate audit trail; original deliveries never change.
+export const emailCampaignRetries = pgTable("email_campaign_retries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sourceDeliveryId: varchar("source_delivery_id").notNull().references(() => emailCampaignDeliveries.id),
+  actorId: varchar("actor_id").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  tokenHash: varchar("token_hash", { length: 64 }).unique(),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  errorCode: varchar("error_code", { length: 64 }),
+  smtpResponseCode: integer("smtp_response_code"),
+}, table => [
+  uniqueIndex("email_campaign_retries_source_uq").on(table.sourceDeliveryId),
+  index("email_campaign_retries_queue_idx").on(table.status, table.claimedAt),
+]);
+
 export const emailUnsubscribes = pgTable("email_unsubscribes", {
   email: text("email").primaryKey(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

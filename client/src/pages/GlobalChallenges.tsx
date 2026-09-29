@@ -21,11 +21,14 @@ type OctoberCampaign = {
   enabled: boolean;
   environment: string;
   counts: { pending: number; sending: number; sent: number; failed: number; uncertain: number; suppressed: number };
+  retryCounts: { pending: number; sending: number; sent: number; uncertain: number; suppressed: number; failed: number; blocked: number };
+  latestRetry: { status: string; errorCode: string | null; smtpResponseCode: number | null; finishedAt: string | null } | null;
   lastError: string | null;
 };
 
 function OctoberCampaignStatusCard() {
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmRetry, setConfirmRetry] = useState(false);
   const queryClient = useQueryClient();
   const campaign = useQuery<OctoberCampaign>({
     queryKey: ["/api/email-campaigns/october-announcement"],
@@ -39,6 +42,14 @@ function OctoberCampaignStatusCard() {
     mutationFn: () => apiRequest("POST", "/api/email-campaigns/october-announcement/cancel"),
     onSuccess: async () => {
       setConfirmCancel(false);
+      await queryClient.invalidateQueries({ queryKey: ["/api/email-campaigns/october-announcement"] });
+    },
+  });
+  const retry = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/email-campaigns/october-announcement/retry-uncertain",
+      { confirmation: "I ACCEPT THE DUPLICATE EMAIL RISK" }),
+    onSuccess: async () => {
+      setConfirmRetry(false);
       await queryClient.invalidateQueries({ queryKey: ["/api/email-campaigns/october-announcement"] });
     },
   });
@@ -65,6 +76,7 @@ function OctoberCampaignStatusCard() {
           </div>
           {data.status === "awaiting_publish" && <p className="text-sm font-medium text-amber-700 dark:text-amber-400">Awaiting publish — this campaign is not live and will not send.</p>}
           {data.environment === "production" && !data.enabled && <p className="text-sm font-medium text-muted-foreground">Campaign sending is disabled in production.</p>}
+          {new Date() > new Date(data.expiresAt) && <p className="text-sm text-amber-700 dark:text-amber-400">The original campaign window has expired. Retrying is not permitted; queued retries will fail without sending.</p>}
           <p className="text-sm text-muted-foreground">Audience: all registered members, excluding unsubscribes.</p>
           <p className="text-sm"><span className="text-muted-foreground">Scheduled:</span> {scheduled} SAST</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -72,7 +84,17 @@ function OctoberCampaignStatusCard() {
             <span>Accepted by mail server {data.counts.sent}</span><span>Failed {data.counts.failed}</span>
             <span>Needs review {data.counts.uncertain}</span><span>Suppressed {data.counts.suppressed}</span>
           </div>
+          <div className="text-xs text-muted-foreground">
+            Owner-authorized retries (original delivery records remain unchanged):
+            {" "}Queued {data.retryCounts.pending}, sending {data.retryCounts.sending}, accepted {data.retryCounts.sent},
+            uncertain {data.retryCounts.uncertain}, suppressed {data.retryCounts.suppressed},
+            failed {data.retryCounts.failed}, batch stopped {data.retryCounts.blocked}.
+          </div>
+          {data.latestRetry?.errorCode && <p className="text-xs text-destructive">Latest retry: {data.latestRetry.status} ({data.latestRetry.errorCode}{data.latestRetry.smtpResponseCode ? `, SMTP ${data.latestRetry.smtpResponseCode}` : ""}).</p>}
           {data.lastError && <p className="text-sm text-destructive">Latest campaign error: {data.lastError}</p>}
+          {retry.isError && <p role="alert" className="text-sm text-destructive">Retry could not be queued: {(retry.error as Error).message}</p>}
+          <Button variant="outline" size="sm" disabled={!data.enabled || terminal && data.status !== "completed" || new Date() > new Date(data.expiresAt) || !data.counts.uncertain || retry.isPending}
+            onClick={() => setConfirmRetry(true)}>Retry uncertain emails once</Button>
           {cancel.isError && <p role="alert" className="text-sm text-destructive">Campaign could not be cancelled: {(cancel.error as Error).message}</p>}
           <Button variant="outline" size="sm" disabled={cancelDisabled} onClick={() => setConfirmCancel(true)}>Cancel campaign</Button>
         </CardContent>
@@ -81,6 +103,14 @@ function OctoberCampaignStatusCard() {
         <DialogContent>
           <DialogHeader><DialogTitle>Cancel October campaign?</DialogTitle><DialogDescription>This permanently cancels the persisted campaign. It cannot be resumed.</DialogDescription></DialogHeader>
           <div className="flex justify-end gap-2"><Button variant="outline" disabled={cancel.isPending} onClick={() => setConfirmCancel(false)}>Keep campaign</Button><Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Confirm cancellation</Button></div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={confirmRetry} onOpenChange={value => { if (!retry.isPending) setConfirmRetry(value); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Retry uncertain October emails?</DialogTitle>
+            <DialogDescription>These messages may already have arrived even though delivery could not be confirmed. Retrying can send duplicate emails. Only existing uncertain originals are eligible, at most once each. Sending is paced to one per minute and stops if the mail server fails. This cannot be undone.</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2"><Button variant="outline" disabled={retry.isPending} onClick={() => setConfirmRetry(false)}>Do not retry</Button><Button variant="destructive" disabled={retry.isPending} onClick={() => retry.mutate()}>I accept duplicate risk — queue retries</Button></div>
         </DialogContent>
       </Dialog>
     </>

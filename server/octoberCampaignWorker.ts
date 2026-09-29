@@ -4,6 +4,7 @@ import { db } from "./db";
 import { emailCampaigns, emailCampaignDeliveries, emailUnsubscribes, users } from "../shared/schema";
 import { OCTOBER_CAMPAIGN, CampaignConfigurationError, assertCampaignConfig, campaignEnabled, campaignWindow, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail } from "./octoberCampaignDefinition";
 import { resolve } from "node:path";
+import { pollOctoberRetries } from "./octoberCampaignRetry";
 
 type Delivery = typeof emailCampaignDeliveries.$inferSelect;
 
@@ -197,7 +198,12 @@ export async function pollOctoberCampaign() {
 export function startOctoberCampaignScheduler() {
   if (!campaignEnabled()) return;
   // Do not hold up HTTP startup; failures are reported and retried at next poll.
-  void pollOctoberCampaign();
-  const timer = setInterval(() => void pollOctoberCampaign(), 60_000);
+  const tick = async () => {
+    await pollOctoberCampaign();
+    try { await pollOctoberRetries(); }
+    catch { console.error("[October retry] RETRY_POLL_ERROR (no recipients logged)"); }
+  };
+  void tick();
+  const timer = setInterval(() => void tick(), 60_000);
   timer.unref();
 }
