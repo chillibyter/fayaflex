@@ -314,3 +314,17 @@ mtime_ms = 1790854569693
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/3256bbf5-969d-492d-866c-4039af7b4c20/59d3e3cd-7014-4376-aef9-40e5b2ab3a09"
 storage_version_token = "1790854602564088"
 content_type = "text/html"
+
+[[outputs]]
+id = "akDMWvBVTJzl2Hc6DxSwU"
+uri = "file://exports/fayaflex-user-journey-report-2026-10-01.pdf"
+type = "pdf"
+title = "FayaFlex user journey analytics — PDF"
+description = "Five-page report dated 1 October 2026, with embedded charts for offline viewing and printing."
+logical_id = "c9162470-6981-40a9-a624-307dae8248f6"
+content_hash = "sha256:0ad45572f57e24854a79975b884089ab191b970ec9e2f947b6be111da09db507"
+size = 136911
+mtime_ms = 1790855262689
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/c9162470-6981-40a9-a624-307dae8248f6/437942ba-fd1a-43b9-8c8b-8eeb36ea474a"
+storage_version_token = "1790855270660408"
+content_type = "application/pdf"
