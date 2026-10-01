@@ -300,3 +300,17 @@ mtime_ms = 1790712695576
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f9a9c434-63b9-4e3f-a18b-7fef179cf577/c0a607a6-6cb8-4952-bff6-6941d16729c2"
 storage_version_token = "1790712723651991"
 content_type = "text/html"
+
+[[outputs]]
+id = "vbe8tYMw_hfNdxEzzx2i_"
+uri = "file://exports/fayaflex-user-journey-report-2026-10-01.html"
+type = "html"
+title = "FayaFlex user journey analytics — 1 October 2026"
+description = "Refreshed seven-day analytics: browsing, recorded actions, health-connection sequence, measurement gaps and recommendations, with interactive charts."
+logical_id = "3256bbf5-969d-492d-866c-4039af7b4c20"
+content_hash = "sha256:205f5faf2b0f8aabf3c9c3ec5b5f7c95599f8c62c2fae34a815fdb1ba98909b5"
+size = 16658
+mtime_ms = 1790854569693
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/3256bbf5-969d-492d-866c-4039af7b4c20/59d3e3cd-7014-4376-aef9-40e5b2ab3a09"
+storage_version_token = "1790854602564088"
+content_type = "text/html"
