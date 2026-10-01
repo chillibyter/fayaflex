@@ -328,3 +328,31 @@ mtime_ms = 1790855262689
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/c9162470-6981-40a9-a624-307dae8248f6/437942ba-fd1a-43b9-8c8b-8eeb36ea474a"
 storage_version_token = "1790855270660408"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "cyBkDnIb_GFwLzjA0IOtC"
+uri = "file://exports/fayaflex-user-journey-report-2026-10-01-evening.pdf"
+type = "pdf"
+title = "FayaFlex user journey report — refreshed PDF"
+description = "Six-page report with charts, updated through 1 October 2026 at 22:24 SAST."
+logical_id = "b0f32abc-5a4f-482f-95f9-8df7d7b5c5de"
+content_hash = "sha256:7fb2df1dfd291342ca7a40c9b639f25595e93ce11ba9532b3fdd19a5dd8955b6"
+size = 188451
+mtime_ms = 1790886562273
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b0f32abc-5a4f-482f-95f9-8df7d7b5c5de/149199b8-1b64-442a-aa43-cf5b862e8672"
+storage_version_token = "1790886603267761"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "zhjFxLDwE_ezTtrRTRGRQ"
+uri = "file://exports/fayaflex-user-journey-report-2026-10-01-evening.html"
+type = "html"
+title = "FayaFlex user journey report — interactive HTML"
+description = "Updated findings, interactive charts, measurement limits and prioritised recommendations."
+logical_id = "e1a38b46-53d9-49fc-bc29-7736bde51206"
+content_hash = "sha256:607853020705d498adfcca423af7e02c91583b17f7f46f2183c5924c7f74c1fd"
+size = 19910
+mtime_ms = 1790886463556
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/e1a38b46-53d9-49fc-bc29-7736bde51206/f95cf16f-0cb9-4513-a180-0d29daeac44a"
+storage_version_token = "1790886604131731"
+content_type = "text/html"

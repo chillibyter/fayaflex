@@ -1,0 +1,449 @@
+{
+  "bounds": {
+    "end": "2026-10-01 20:24:13",
+    "start": "2026-09-24 20:24:13"
+  },
+  "results": {
+    "months": {
+      "ok": true,
+      "rowCount": 2,
+      "rows": [
+        {
+          "events": 6,
+          "month": "2026-09-01",
+          "pageviews": 292,
+          "visitors": 19
+        },
+        {
+          "events": 164,
+          "month": "2026-10-01",
+          "pageviews": 517,
+          "visitors": 39
+        }
+      ]
+    },
+    "events": {
+      "ok": true,
+      "rowCount": 15,
+      "rows": [
+        {
+          "event_name": "health_sync_no_data",
+          "occurrences": 53
+        },
+        {
+          "event_name": "global_challenge_viewed",
+          "occurrences": 33
+        },
+        {
+          "event_name": "health_sync_started",
+          "occurrences": 32
+        },
+        {
+          "event_name": "health_sync_completed",
+          "occurrences": 24
+        },
+        {
+          "event_name": "activation_action_selected",
+          "occurrences": 5
+        },
+        {
+          "event_name": "activation_deferred",
+          "occurrences": 5
+        },
+        {
+          "event_name": "health_sync_failed",
+          "occurrences": 5
+        },
+        {
+          "event_name": "team_joined",
+          "occurrences": 3
+        },
+        {
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 2
+        },
+        {
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 2
+        },
+        {
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 2
+        },
+        {
+          "event_name": "team_created",
+          "occurrences": 1
+        },
+        {
+          "event_name": "health_connect_started",
+          "occurrences": 1
+        },
+        {
+          "event_name": "health_connected",
+          "occurrences": 1
+        },
+        {
+          "event_name": "activation_completed",
+          "occurrences": 1
+        }
+      ]
+    },
+    "pages": {
+      "ok": true,
+      "rowCount": 13,
+      "rows": [
+        {
+          "page_group": "/",
+          "pageviews": 273
+        },
+        {
+          "page_group": "/leaderboard",
+          "pageviews": 133
+        },
+        {
+          "page_group": "/profile",
+          "pageviews": 87
+        },
+        {
+          "page_group": "/teams",
+          "pageviews": 73
+        },
+        {
+          "page_group": "/global-challenges",
+          "pageviews": 73
+        },
+        {
+          "page_group": "Challenge detail",
+          "pageviews": 64
+        },
+        {
+          "page_group": "Other routes",
+          "pageviews": 27
+        },
+        {
+          "page_group": "Team detail",
+          "pageviews": 23
+        },
+        {
+          "page_group": "/notifications",
+          "pageviews": 18
+        },
+        {
+          "page_group": "/track",
+          "pageviews": 16
+        },
+        {
+          "page_group": "/auth",
+          "pageviews": 11
+        },
+        {
+          "page_group": "/dashboard",
+          "pageviews": 9
+        },
+        {
+          "page_group": "/team-selection",
+          "pageviews": 2
+        }
+      ]
+    },
+    "daily": {
+      "ok": true,
+      "rowCount": 3,
+      "rows": [
+        {
+          "day": "2026-09-29",
+          "events": 3,
+          "pageviews": 73
+        },
+        {
+          "day": "2026-09-30",
+          "events": 3,
+          "pageviews": 219
+        },
+        {
+          "day": "2026-10-01",
+          "events": 164,
+          "pageviews": 517
+        }
+      ]
+    },
+    "props": {
+      "ok": true,
+      "rowCount": 40,
+      "rows": [
+        {
+          "data_key": "action",
+          "event_name": "activation_action_selected",
+          "occurrences": 3,
+          "string_value": "connect_health"
+        },
+        {
+          "data_key": "action",
+          "event_name": "activation_action_selected",
+          "occurrences": 2,
+          "string_value": "join_team"
+        },
+        {
+          "data_key": "presentation",
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 1,
+          "string_value": "compact"
+        },
+        {
+          "data_key": "presentation",
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 1,
+          "string_value": "expanded"
+        },
+        {
+          "data_key": "action",
+          "event_name": "activation_completed",
+          "occurrences": 1,
+          "string_value": "join_team"
+        },
+        {
+          "data_key": "location",
+          "event_name": "activation_deferred",
+          "occurrences": 4,
+          "string_value": "activation_checklist"
+        },
+        {
+          "data_key": "location",
+          "event_name": "activation_deferred",
+          "occurrences": 1,
+          "string_value": "team_selection"
+        },
+        {
+          "data_key": "location",
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 2,
+          "string_value": "challenge_detail"
+        },
+        {
+          "data_key": "location",
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 2,
+          "string_value": "challenge_detail"
+        },
+        {
+          "data_key": "location",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 17,
+          "string_value": "challenge_list"
+        },
+        {
+          "data_key": "location",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 16,
+          "string_value": "challenge_detail"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_connect_started",
+          "occurrences": 1,
+          "string_value": "health_devices"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_connect_started",
+          "occurrences": 1,
+          "string_value": "apple_health"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_connected",
+          "occurrences": 1,
+          "string_value": "health_devices"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_connected",
+          "occurrences": 1,
+          "string_value": "apple_health"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_completed",
+          "occurrences": 15,
+          "string_value": "automatic_sync"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_completed",
+          "occurrences": 9,
+          "string_value": "bottom_navigation"
+        },
+        {
+          "data_key": "outcome",
+          "event_name": "health_sync_completed",
+          "occurrences": 24,
+          "string_value": "data_synced"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_completed",
+          "occurrences": 15,
+          "string_value": "apple_health"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_completed",
+          "occurrences": 9,
+          "string_value": "native_health"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_failed",
+          "occurrences": 4,
+          "string_value": "bottom_navigation"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_failed",
+          "occurrences": 1,
+          "string_value": "automatic_sync"
+        },
+        {
+          "data_key": "outcome",
+          "event_name": "health_sync_failed",
+          "occurrences": 5,
+          "string_value": "failed"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_failed",
+          "occurrences": 4,
+          "string_value": "huawei_health"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_failed",
+          "occurrences": 1,
+          "string_value": "apple_health"
+        },
+        {
+          "data_key": "reason",
+          "event_name": "health_sync_failed",
+          "occurrences": 4,
+          "string_value": "service_unavailable"
+        },
+        {
+          "data_key": "reason",
+          "event_name": "health_sync_failed",
+          "occurrences": 1,
+          "string_value": "upload_failed"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_no_data",
+          "occurrences": 26,
+          "string_value": "automatic_sync"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_no_data",
+          "occurrences": 25,
+          "string_value": "bottom_navigation"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_no_data",
+          "occurrences": 2,
+          "string_value": "health_devices"
+        },
+        {
+          "data_key": "outcome",
+          "event_name": "health_sync_no_data",
+          "occurrences": 53,
+          "string_value": "no_new_data"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_no_data",
+          "occurrences": 28,
+          "string_value": "apple_health"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_no_data",
+          "occurrences": 25,
+          "string_value": "native_health"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_started",
+          "occurrences": 30,
+          "string_value": "bottom_navigation"
+        },
+        {
+          "data_key": "location",
+          "event_name": "health_sync_started",
+          "occurrences": 2,
+          "string_value": "health_devices"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_started",
+          "occurrences": 30,
+          "string_value": "native_health"
+        },
+        {
+          "data_key": "provider",
+          "event_name": "health_sync_started",
+          "occurrences": 2,
+          "string_value": "apple_health"
+        },
+        {
+          "data_key": "location",
+          "event_name": "team_created",
+          "occurrences": 1,
+          "string_value": "create_team"
+        },
+        {
+          "data_key": "location",
+          "event_name": "team_joined",
+          "occurrences": 2,
+          "string_value": "teams"
+        },
+        {
+          "data_key": "location",
+          "event_name": "team_joined",
+          "occurrences": 1,
+          "string_value": "team_selection"
+        }
+      ]
+    }
+  },
+  "more": {
+    "funnels": {
+      "ok": true,
+      "rowCount": 2,
+      "rows": [
+        {
+          "challenge_completed_sequences": 0,
+          "challenge_started_identifiers": 0,
+          "health_connected_sequences": 1,
+          "health_started_identifiers": 1,
+          "month": "2026-09-01"
+        },
+        {
+          "challenge_completed_sequences": 2,
+          "challenge_started_identifiers": 2,
+          "health_connected_sequences": 0,
+          "health_started_identifiers": 0,
+          "month": "2026-10-01"
+        }
+      ]
+    },
+    "oldWindow": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "events": 11,
+          "pageviews": 440
+        }
+      ]
+    }
+  }
+}
