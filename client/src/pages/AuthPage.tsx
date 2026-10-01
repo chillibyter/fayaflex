@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { authenticateWithPasskey } from "@/lib/passkey";
 import RotatingBanner, { defaultBannerMessages } from "@/components/RotatingBanner";
 import SocialAuthButtons from "@/components/SocialAuthButtons";
+import { trackEvent } from "@/lib/analytics";
 
 // ── Password strength ────────────────────────────────────────────────────────
 type StrengthLevel = "weak" | "fair" | "strong" | "very_strong";
@@ -124,6 +125,7 @@ export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const authSubmitting = useRef(false);
 
   useEffect(() => {
     if (user) setLocation("/");
@@ -174,8 +176,10 @@ export default function AuthPage() {
   // ── Handlers ───────────────────────────────────────────────────────────────
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authSubmitting.current) return;
     setLoginError("");
     if (!validateLogin()) return;
+    authSubmitting.current = true;
     try {
       await loginMutation.mutateAsync({ username: loginUsername.trim(), password: loginPassword });
     } catch (error: any) {
@@ -187,13 +191,17 @@ export default function AuthPage() {
       } else {
         setLoginError(message);
       }
+    } finally {
+      authSubmitting.current = false;
     }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authSubmitting.current) return;
     setRegisterErrors({});
     if (!validateRegister()) return;
+    authSubmitting.current = true;
     try {
       const newUser = await registerMutation.mutateAsync({
         username: registerUsername.trim(),
@@ -211,20 +219,36 @@ export default function AuthPage() {
       } else {
         setRegisterErrors({ general: message });
       }
+    } finally {
+      authSubmitting.current = false;
     }
   };
 
   const passkeyLoginMutation = useMutation({
+    onMutate: () => {
+      trackEvent("auth_started", { method: "passkey", intent: "login" });
+    },
     mutationFn: async (username: string) => {
       const result = await authenticateWithPasskey(username);
+      if (typeof result.user?.id !== "string" || !result.user.id) {
+        throw new Error("Passkey sign-in could not be confirmed. Please try password login.");
+      }
       return result.user;
     },
     onSuccess: (user) => {
+      trackEvent("auth_completed", { method: "passkey", intent: "login" });
       queryClient.setQueryData(["/api/auth/user"], user);
       toast({ title: "Login successful!", description: "You've been authenticated with your passkey." });
       setLocation("/");
     },
     onError: (error: any) => {
+      const cancelled = ["NotAllowedError", "AbortError", "ERROR_CEREMONY_ABORTED"].includes(error?.name)
+        || error?.code === "ERROR_CEREMONY_ABORTED";
+      trackEvent(cancelled ? "auth_cancelled" : "auth_failed", { method: "passkey", intent: "login" });
+      if (cancelled) {
+        setLoginError("Passkey sign-in was cancelled. Try again or sign in with your password.");
+        return;
+      }
       setLoginError(error.message || "Could not authenticate with passkey. Please try password login.");
     },
   });
@@ -254,9 +278,17 @@ export default function AuthPage() {
   };
 
   const handlePasskeyLogin = async () => {
+    if (authSubmitting.current) return;
     setLoginError("");
     if (!loginUsername.trim()) { setLoginError("Please enter your username to use passkey login"); return; }
-    await passkeyLoginMutation.mutateAsync(loginUsername.trim());
+    authSubmitting.current = true;
+    try {
+      await passkeyLoginMutation.mutateAsync(loginUsername.trim());
+    } catch {
+      // The mutation reports recovery instructions without an unhandled rejection.
+    } finally {
+      authSubmitting.current = false;
+    }
   };
 
   const clearLoginError = () => setLoginError("");
@@ -418,7 +450,7 @@ export default function AuthPage() {
                     type="submit"
                     data-testid="button-login"
                     className="w-full bg-[#00A63E] hover:bg-[#009035] text-white rounded-[10px]"
-                    disabled={loginMutation.isPending}
+                    disabled={loginMutation.isPending || passkeyLoginMutation.isPending}
                   >
                     {loginMutation.isPending ? "Signing in..." : "Sign In"}
                   </Button>
@@ -430,7 +462,7 @@ export default function AuthPage() {
                   data-testid="button-passkey-login"
                   className="w-full gap-2 rounded-[10px] border-gray-300 dark:border-gray-700"
                   onClick={handlePasskeyLogin}
-                  disabled={passkeyLoginMutation.isPending}
+                  disabled={passkeyLoginMutation.isPending || loginMutation.isPending}
                 >
                   <Fingerprint className="w-4 h-4" />
                   {passkeyLoginMutation.isPending ? "Authenticating..." : "Sign in with Passkey"}

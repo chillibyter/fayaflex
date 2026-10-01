@@ -3,3 +3,4 @@
 - [Activation browser test boundary](activation-browser-testing.md) — stateful API mocks cover UI regressions; block service workers and treat backend contracts separately.
 - [Post-merge timeout overrides](post-merge-timeout.md) — pass an explicit timeout on an immediate retry after changing the saved configuration.
 - [Campaign email decisions](campaign-email-decisions.md) — scoped announcement consent, approved hosting change, and conservative handling of uncertain SMTP sends.
+- [Journey measurement boundaries](journey-measurement.md) — website/native coverage and conservative interpretation of auth and health outcomes.

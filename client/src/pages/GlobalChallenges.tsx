@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { challengeEntryCutoff } from "@shared/globalChallenge";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronRight, Globe2, Plus, Trophy } from "lucide-react";
@@ -11,6 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useGlobalChallenges, useGlobalChallengeAction, type ChallengeInput } from "@/hooks/use-global-challenges";
 import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
+import { trackEvent } from "@/lib/analytics";
 
 type OctoberCampaign = {
   id: string;
@@ -194,10 +196,29 @@ function OctoberPushStatusCard() {
 
 export default function GlobalChallenges() {
   const [open, setOpen] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const viewed = useRef(false);
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const list = useGlobalChallenges();
   const action = useGlobalChallengeAction();
+  useEffect(() => {
+    if (!list.data || list.isError || viewed.current) return;
+    viewed.current = true;
+    trackEvent("global_challenge_viewed", {
+      location: "challenge_list",
+      role: list.data.canManage ? "owner" : "participant",
+      content: list.data.challenges.length ? "available" : "empty",
+    });
+  }, [list.data, list.isError]);
+  useEffect(() => {
+    const futureCutoffs = list.data?.challenges.filter(challenge => challenge.status === "published")
+      .map(challenge => challengeEntryCutoff(challenge).getTime()).filter(cutoff => cutoff > now);
+    if (!futureCutoffs?.length) return;
+    const remaining = Math.min(...futureCutoffs) - Date.now();
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(remaining, 2_147_483_647)));
+    return () => clearTimeout(timer);
+  }, [list.data, now]);
   const create = (data: ChallengeInput) => {
     action.mutate({ method: "POST", path: "", data }, {
       onSuccess: (created) => {
@@ -215,14 +236,15 @@ export default function GlobalChallenges() {
         {list.data?.canManage && <Button onClick={() => setOpen(true)} size="sm" className="shrink-0"><Plus className="mr-1 h-4 w-4" /> Create</Button>}
       </div>
       {list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
-      {list.isLoading ? <div className="space-y-3"><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
-        : list.isError ? <Card><CardContent className="space-y-3 py-8 text-center"><p>Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">{(list.error as Error).message}</p><Button variant="outline" onClick={() => list.refetch()}>Try again</Button></CardContent></Card>
+      {list.isLoading ? <div className="space-y-3" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading global challenges…</p><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
+        : list.isError ? <Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">Retry to see current registration windows and entry details.</p><Button variant="outline" disabled={list.isFetching} onClick={() => list.refetch()}>{list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card>
         : !list.data?.challenges.length ? <Card className="border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Trophy className="h-9 w-9 text-primary" /><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>
         : <div className="space-y-3">{list.data.challenges.map(challenge => (
           <Link key={challenge.id} href={`/global-challenges/${challenge.id}`} className="block">
             <Card className="transition-colors hover:border-primary/50"><CardContent className="p-5">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="mb-2 flex items-center gap-2"><Badge variant="secondary" className="capitalize">{challenge.phase}</Badge><span className="text-xs text-muted-foreground">Africa/Johannesburg</span></div><h2 className="text-lg font-bold">{challenge.title}</h2><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{challenge.description || "Compete together across the challenge window."}</p></div><ChevronRight className="mt-2 h-5 w-5 shrink-0 text-muted-foreground" /></div>
-               <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-sm"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challenge.registrationCutoffDate ?? challenge.startDate)} at 00:00 SAST</span></div>
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-sm"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challenge.registrationCutoffDate ?? challenge.startDate)} at 00:00 SAST</span></div>
+                <p className="mt-3 text-sm font-medium text-primary">{challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime() ? "Registration open · View details and enter" : challenge.status === "draft" ? "Draft · Review before publishing" : challenge.status === "cancelled" ? "Cancelled · View challenge details" : challenge.status === "finalized" ? "Entry closed · View final results" : "Entry closed · View standings and your entry"}</p>
             </CardContent></Card>
           </Link>
         ))}</div>}

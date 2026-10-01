@@ -4,6 +4,8 @@ import { App } from '@capacitor/app';
 import { healthService } from '@/lib/healthService';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/use-auth';
+import { createAutoHealthReporter, healthFailureReason, HealthJourneyError, readHealthSyncOutcome } from '@/lib/health-journey';
+import type { HealthProvider } from '@/lib/health-journey';
 
 const FULL_SYNC_COOLDOWN_MS  = 5 * 60 * 1000; // 5 min between full 7-day syncs
 const TODAY_POLL_INTERVAL_MS = 60 * 1000;      // poll today's data every 60 seconds
@@ -15,6 +17,7 @@ export function useAutoHealthSync() {
   const isTodaySyncingRef = useRef(false);
   const todayIntervalRef  = useRef<ReturnType<typeof setInterval> | null>(null);
   const appActiveRef      = useRef(true);
+  const reportOutcomeRef  = useRef(createAutoHealthReporter());
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -37,42 +40,50 @@ export function useAutoHealthSync() {
 
   const performTodaySync = useCallback(async () => {
     if (!Capacitor.isNativePlatform() || !user || !appActiveRef.current) return;
-    if (isTodaySyncingRef.current) return;
+    if (isTodaySyncingRef.current || isFullSyncingRef.current) return;
 
+    let attemptedProvider: HealthProvider | null = null;
+    let stage: 'read_failed' | 'upload_failed' = 'read_failed';
     try {
       isTodaySyncingRef.current = true;
 
       const provider = await getProvider();
       if (!provider) return;
+      attemptedProvider = provider;
+      if (provider === 'android_health' && !(await healthService.checkPermissions())) {
+        throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed.');
+      }
 
       // Query only today
       const endDate   = new Date();
       const startDate = new Date();
       startDate.setHours(0, 0, 0, 0); // midnight today
 
-      console.log('[TodaySync] Fetching today\'s health data...');
       const [healthData, detailedWorkouts] = await Promise.all([
         healthService.getHealthData(startDate, endDate, (user as any)?.bmr),
         healthService.getDetailedWorkouts(1).catch(() => [] as any[]),
       ]);
 
+      if (!appActiveRef.current) return;
       if (healthData.length === 0 && detailedWorkouts.length === 0) {
-        console.log('[TodaySync] No data for today yet');
+        reportOutcomeRef.current(provider, 'no_new_data');
         return;
       }
 
+      stage = 'upload_failed';
       const syncResponse = await apiRequest('POST', '/api/devices/sync', {
         provider,
         activities: healthData,
         workouts: detailedWorkouts,
       });
 
-      if (syncResponse.ok) {
-        console.log('[TodaySync] Today\'s data updated. days=' + healthData.length + ' workouts=' + detailedWorkouts.length);
-        invalidateTodayQueries();
-      }
+      const outcome = await readHealthSyncOutcome(syncResponse);
+      reportOutcomeRef.current(provider, outcome);
+      invalidateTodayQueries();
     } catch (error) {
-      console.error('[TodaySync] Failed:', error);
+      if (attemptedProvider) {
+        reportOutcomeRef.current(attemptedProvider, 'failed', error instanceof HealthJourneyError ? healthFailureReason(error) : stage);
+      }
     } finally {
       isTodaySyncingRef.current = false;
     }
@@ -81,24 +92,32 @@ export function useAutoHealthSync() {
   // ── Full 7-day sync (runs on load + foreground resume, 5-min cooldown) ─────
 
   const performFullSync = useCallback(async () => {
-    if (!Capacitor.isNativePlatform() || !user) return;
-    if (isFullSyncingRef.current) return;
+    if (!Capacitor.isNativePlatform() || !user || !appActiveRef.current) return;
+    if (isFullSyncingRef.current || isTodaySyncingRef.current) return;
 
-    const lastSyncTime = localStorage.getItem(LAST_FULL_SYNC_KEY);
+    let lastSyncTime: string | null = null;
+    try { lastSyncTime = localStorage.getItem(LAST_FULL_SYNC_KEY); } catch { /* Sync can run without storage. */ }
     if (lastSyncTime) {
       const elapsed = Date.now() - parseInt(lastSyncTime, 10);
       if (elapsed < FULL_SYNC_COOLDOWN_MS) {
-        console.log('[FullSync] Within cooldown, skipping');
         return;
       }
     }
 
+    let attemptedProvider: HealthProvider | null = null;
+    let stage: 'read_failed' | 'upload_failed' = 'read_failed';
+    const rememberFullSync = () => {
+      try { localStorage.setItem(LAST_FULL_SYNC_KEY, Date.now().toString()); } catch { /* Storage is optional. */ }
+    };
     try {
       isFullSyncingRef.current = true;
-      console.log('[FullSync] Starting 7-day health sync...');
 
       const provider = await getProvider();
       if (!provider) return;
+      attemptedProvider = provider;
+      if (provider === 'android_health' && !(await healthService.checkPermissions())) {
+        throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed.');
+      }
 
       const endDate   = new Date();
       const startDate = new Date();
@@ -109,30 +128,29 @@ export function useAutoHealthSync() {
         healthService.getDetailedWorkouts(7).catch(() => [] as any[]),
       ]);
 
+      if (!appActiveRef.current) return;
       if (healthData.length === 0 && detailedWorkouts.length === 0) {
-        console.log('[FullSync] No health data');
-        localStorage.setItem(LAST_FULL_SYNC_KEY, Date.now().toString());
+        reportOutcomeRef.current(provider, 'no_new_data');
+        rememberFullSync();
         return;
       }
 
-      console.log('[FullSync] Syncing', healthData.length, 'days,', detailedWorkouts.length, 'workouts');
+      stage = 'upload_failed';
       const syncResponse = await apiRequest('POST', '/api/devices/sync', {
         provider,
         activities: healthData,
         workouts: detailedWorkouts,
       });
 
-      if (syncResponse.ok) {
-        console.log('[FullSync] Sync complete');
-      } else {
-        console.warn('[FullSync] Sync response not ok:', syncResponse.status);
-      }
-
-      localStorage.setItem(LAST_FULL_SYNC_KEY, Date.now().toString());
+      const outcome = await readHealthSyncOutcome(syncResponse);
+      reportOutcomeRef.current(provider, outcome);
+      rememberFullSync();
       invalidateTodayQueries();
 
     } catch (error) {
-      console.error('[FullSync] Failed:', error);
+      if (attemptedProvider) {
+        reportOutcomeRef.current(attemptedProvider, 'failed', error instanceof HealthJourneyError ? healthFailureReason(error) : stage);
+      }
     } finally {
       isFullSyncingRef.current = false;
     }
@@ -141,28 +159,30 @@ export function useAutoHealthSync() {
   // ── Interval management ────────────────────────────────────────────────────
 
   const startTodayPolling = useCallback(() => {
-    if (todayIntervalRef.current) return; // already running
-    console.log('[TodaySync] Starting real-time polling (every 60 s)');
+    if (todayIntervalRef.current || !appActiveRef.current || !user) return;
     todayIntervalRef.current = setInterval(performTodaySync, TODAY_POLL_INTERVAL_MS);
-  }, [performTodaySync]);
+  }, [performTodaySync, user]);
 
   const stopTodayPolling = useCallback(() => {
     if (todayIntervalRef.current) {
       clearInterval(todayIntervalRef.current);
       todayIntervalRef.current = null;
-      console.log('[TodaySync] Polling paused (app in background)');
     }
   }, []);
 
   // ── Effect: wires everything together ──────────────────────────────────────
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform() || !user) return;
+    let disposed = false;
 
     // Initial load: full sync + first today-sync, then start polling
     const initialTimeout = setTimeout(async () => {
+      if (disposed) return;
       await performFullSync();
+      if (disposed) return;
       await performTodaySync();
+      if (disposed) return;
       startTodayPolling();
     }, 2000);
 
@@ -173,23 +193,23 @@ export function useAutoHealthSync() {
         appStateListener = await App.addListener('appStateChange', (state) => {
           appActiveRef.current = state.isActive;
           if (state.isActive) {
-            console.log('[AutoSync] App foregrounded');
             performFullSync();
             performTodaySync();
             startTodayPolling();
           } else {
-            console.log('[AutoSync] App backgrounded — pausing poll');
             stopTodayPolling();
           }
         });
+        if (disposed) appStateListener.remove();
       } catch (error) {
-        console.error('[AutoSync] Failed to setup app state listener:', error);
+        // No outcome is reported: a lifecycle-listener error is not a sync attempt.
       }
     };
 
     setupListener();
 
     return () => {
+      disposed = true;
       clearTimeout(initialTimeout);
       stopTodayPolling();
       if (appStateListener) appStateListener.remove();

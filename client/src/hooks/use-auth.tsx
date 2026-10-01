@@ -7,6 +7,7 @@ import {
 import { insertUserSchema, type User, type InsertUser } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient, setAuthToken, clearAuthToken } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { trackEvent } from "@/lib/analytics";
 
 type AuthContextType = {
   user: User | null;
@@ -39,15 +40,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const loginMutation = useMutation({
+    onMutate: () => {
+      trackEvent("auth_started", { method: "password", intent: "login" });
+    },
     mutationFn: async (credentials: LoginData) => {
       const res = await apiRequest("POST", "/api/login", credentials);
       const response = await res.json();
+      if (typeof response?.id !== "string" || !response.id) {
+        throw new Error("Sign-in could not be confirmed. Please try again.");
+      }
       if (response.token) {
         await setAuthToken(response.token);
       }
       return response;
     },
     onSuccess: (response: AuthResponse) => {
+      trackEvent("auth_completed", { method: "password", intent: "login" });
       queryClient.setQueryData(["/api/auth/user"], response);
       toast({
         title: "Welcome back!",
@@ -55,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     },
     onError: (error: Error) => {
+      trackEvent("auth_failed", { method: "password", intent: "login" });
       toast({
         title: "Login failed",
         description: error.message,
@@ -64,15 +73,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const registerMutation = useMutation({
+    onMutate: () => {
+      trackEvent("auth_started", { method: "password", intent: "signup" });
+    },
     mutationFn: async (credentials: InsertUser) => {
       const res = await apiRequest("POST", "/api/register", credentials);
       const response = await res.json();
+      if (typeof response?.id !== "string" || !response.id) {
+        throw new Error("Account setup could not be confirmed. Please try again.");
+      }
       if (response.token) {
         await setAuthToken(response.token);
       }
       return response;
     },
     onSuccess: (response: AuthResponse) => {
+      trackEvent("auth_completed", { method: "password", intent: "signup" });
       queryClient.setQueryData(["/api/auth/user"], response);
       toast({
         title: "Account created!",
@@ -80,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     },
     onError: (error: Error) => {
+      trackEvent("auth_failed", { method: "password", intent: "signup" });
       toast({
         title: "Registration failed",
         description: error.message,

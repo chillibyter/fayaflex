@@ -14,27 +14,17 @@ import { trackEvent } from '@/lib/analytics';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Capacitor } from '@capacitor/core';
 import { Link } from 'wouter';
+import LogActivityDialog from '@/components/LogActivityDialog';
+import { formatHealthLastSync, healthFailureReason, HealthJourneyError, readHealthSyncOutcome, trackHealthSyncOutcome } from '@/lib/health-journey';
 
 interface DeviceConnection {
   provider: string;
   isConnected: boolean;
-  lastSyncAt: Date | null;
+  lastSyncAt: Date | string | null;
   accessToken?: string | null;
 }
 
 // ─── Shared helpers ──────────────────────────────────────────────────────────
-
-function formatLastSync(lastSyncAt: Date | null): string {
-  if (!lastSyncAt) return 'Never synced';
-  const date = new Date(lastSyncAt);
-  const diffMs = Date.now() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  return `${Math.floor(diffHours / 24)}d ago`;
-}
 
 // ─── Garmin Connect card ─────────────────────────────────────────────────────
 
@@ -49,7 +39,7 @@ function GarminCard({
 }) {
   const { toast } = useToast();
 
-  const { data: garminStatus } = useQuery<{ enabled: boolean }>({
+  const { data: garminStatus, isPending: statusPending, isError: statusFailed, refetch: retryStatus } = useQuery<{ enabled: boolean }>({
     queryKey: ['/api/garmin/status'],
     staleTime: 60_000,
   });
@@ -60,24 +50,29 @@ function GarminCard({
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', '/api/garmin/sync', { days: 30 });
-      return response.json() as Promise<{ synced: number }>;
+      trackEvent('health_sync_started', { provider: 'garmin_connect', location: 'health_devices' });
+      try {
+        const response = await apiRequest('POST', '/api/garmin/sync', { days: 30 });
+        return await readHealthSyncOutcome(response);
+      } catch (error) {
+        if (error instanceof HealthJourneyError) throw error;
+        throw new HealthJourneyError('upload_failed', 'Garmin could not sync. Check your connection, then retry or reconnect Garmin.');
+      }
     },
-    onSuccess: (result) => {
-      trackEvent('health_sync_completed', {
-        provider: 'garmin_connect',
-        location: 'health_devices',
-        outcome: result.synced > 0 ? 'data_synced' : 'no_new_data',
-      });
-      toast({ title: 'Synced!', description: 'Garmin data updated successfully.' });
+    onSuccess: (outcome) => {
+      trackHealthSyncOutcome('garmin_connect', 'health_devices', outcome);
+      toast(outcome === 'data_synced'
+        ? { title: 'Synced!', description: 'Garmin data updated successfully.' }
+        : { title: 'No new Garmin data', description: 'Data may already be synced. Sync your watch with Garmin Connect, then retry.' });
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
     },
-    onError: (err: any) => {
-      toast({ title: 'Sync failed', description: err.message ?? 'Could not sync Garmin data', variant: 'destructive' });
+    onError: (error) => {
+      trackEvent('health_sync_failed', { provider: 'garmin_connect', location: 'health_devices', reason: healthFailureReason(error), outcome: 'failed' });
+      toast({ title: 'Sync failed', description: 'Could not confirm a Garmin sync. Check your connection and retry, or log activity manually.', variant: 'destructive' });
     },
   });
 
@@ -94,11 +89,16 @@ function GarminCard({
 
   function handleConnect() {
     trackEvent('health_connect_started', { provider: 'garmin_connect', location: 'health_devices' });
-    if (isNative) {
-      // Open the OAuth flow in the system browser; app will auto-refresh on return
-      window.open('https://www.fayaflex.com/api/garmin/connect', '_system');
-    } else {
-      window.location.href = '/api/garmin/connect';
+    try {
+      if (isNative) {
+        // Open the OAuth flow in the system browser; app will auto-refresh on return
+        window.open('https://www.fayaflex.com/api/garmin/connect', '_system');
+      } else {
+        window.location.href = '/api/garmin/connect';
+      }
+    } catch {
+      trackEvent('health_connect_failed', { provider: 'garmin_connect', location: 'health_devices', reason: 'browser_unavailable' });
+      toast({ title: 'Could not open Garmin', description: 'Retry connecting, or log activity manually.', variant: 'destructive' });
     }
   }
 
@@ -133,50 +133,56 @@ function GarminCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {!isEnabled ? (
+        {statusPending ? (
+          <p className="text-sm text-muted-foreground" role="status">Checking Garmin availability…</p>
+        ) : statusFailed ? (
+          <div className="space-y-2" role="alert">
+            <p className="text-sm">Garmin availability could not be checked. Check your internet connection and retry.</p>
+            <Button variant="outline" onClick={() => void retryStatus()} data-testid="button-retry-garmin-status">Retry</Button>
+          </div>
+        ) : !isEnabled ? (
           // Server doesn't have Garmin API keys configured yet
           <div className="rounded-md bg-muted p-4 space-y-3">
             <p className="text-sm font-medium">Garmin direct integration coming soon</p>
             <p className="text-sm text-muted-foreground">
               The Garmin Connect direct sync requires an approved Garmin developer API key.
-              In the meantime, most Garmin users can get their data into FayaFlex right now
-              by enabling the Garmin → {bridgeName} bridge in the Garmin Connect app.
+               In the meantime, check Garmin Connect for a supported sharing integration with
+               Apple Health (iOS) or Health Connect (Android). Availability varies by phone and Garmin app version.
             </p>
             {isNative && (
               <div className="space-y-1">
-                <p className="text-sm font-medium">Enable the bridge in 3 steps:</p>
+                 <p className="text-sm font-medium">Check whether sharing is supported:</p>
                 <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1 ml-1">
                   <li>Open the <strong>Garmin Connect</strong> app on your phone</li>
                   <li>
-                    Go to <strong>Settings → Health Snapshot</strong> (iOS) or{' '}
-                    <strong>More → Connected Apps → {bridgeName}</strong> (Android)
+                    Check the app's <strong>Settings / Connected Apps</strong> for a {bridgeName} sharing option
                   </li>
-                  <li>Turn on <strong>Sync to {bridgeName}</strong> and connect your Garmin account</li>
+                  <li>If supported, enable sharing and allow the data types you want to sync</li>
                 </ol>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Once the bridge is active your Garmin data flows into {bridgeName}, and FayaFlex
-                  reads it automatically each time you tap Sync above.
+                  If your Garmin app supports sharing with {bridgeName}, enable it there first.
+                  Then connect {bridgeName} above and keep FayaFlex open or tap Sync Now.
                 </p>
               </div>
             )}
             {!isNative && (
               <p className="text-xs text-muted-foreground">
-                On iOS, open Garmin Connect → More → Health Snapshot → Connect Apple Health.
-                On Android, open Garmin Connect → More → Connected Apps → Health Connect.
+                 Native health sharing requires the FayaFlex mobile app. If Garmin does not offer
+                 a supported sharing option on your phone, log activity manually until direct sync is available.
               </p>
             )}
           </div>
         ) : isConnected ? (
           // Connected — show sync / disconnect controls
           <>
-            {garminConn?.lastSyncAt && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <RefreshCw className="h-4 w-4" />
                 <span data-testid="text-garmin-last-sync">
-                  Last synced: {formatLastSync(garminConn.lastSyncAt)}
+                  Last recorded sync check: {formatHealthLastSync(garminConn?.lastSyncAt ?? null)}
                 </span>
-              </div>
-            )}
+            </div>
+            {syncMutation.isError && <p className="text-sm text-destructive" role="alert">Garmin sync failed, not an empty-data result. Retry below or log activity manually.</p>}
+            {syncMutation.isSuccess && syncMutation.data === 'no_new_data' && <p className="text-sm text-muted-foreground" role="status">No new data returned. Sync your watch with Garmin Connect first, then retry.</p>}
             <div className="flex gap-2 flex-wrap">
               <Button
                 onClick={() => syncMutation.mutate()}
@@ -188,7 +194,7 @@ function GarminCard({
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" />
                 )}
-                Sync Now
+                {syncMutation.isError || syncMutation.data === 'no_new_data' ? 'Retry Sync' : 'Sync Now'}
               </Button>
               <Button
                 variant="outline"
@@ -207,6 +213,7 @@ function GarminCard({
                 <li>Workout / activity sessions</li>
                 <li>Last 30 days of history</li>
               </ul>
+              <p className="text-xs text-muted-foreground">Use Sync Now to request an update. Open-app automatic sync reads native health sources, not Garmin directly.</p>
             </div>
           </>
         ) : (
@@ -214,8 +221,8 @@ function GarminCard({
           <>
             <div className="rounded-md bg-muted p-4 space-y-2">
               <p className="text-sm text-muted-foreground">
-                Connect your Garmin account to automatically pull daily active calories, steps, and
-                workout data into FayaFlex. You'll be taken to Garmin Connect to authorise access.
+                 Connect your Garmin account to import daily active calories, steps, and
+                 workout data into FayaFlex. You'll be taken to Garmin Connect to authorise access.
               </p>
             </div>
             <Button onClick={handleConnect} data-testid="button-garmin-connect">
@@ -236,10 +243,13 @@ export function HealthDevices() {
   const [nativeAvailable, setNativeAvailable] = useState(false);
   const [isNativePlatform, setIsNativePlatform] = useState(false);
   const [providerName, setProviderName] = useState<'apple_health' | 'android_health' | 'huawei_health'>('android_health');
+  const [logOpen, setLogOpen] = useState(false);
+  const [healthCheckPending, setHealthCheckPending] = useState(true);
+  const [healthCheckFailed, setHealthCheckFailed] = useState(false);
 
   const { data: currentUser } = useQuery<any>({ queryKey: ['/api/auth/user'] });
 
-  const { data: devices, isLoading } = useQuery<DeviceConnection[]>({
+  const { data: devices, isLoading, isError: devicesFailed, refetch: retryDevices } = useQuery<DeviceConnection[]>({
     queryKey: ['/api/devices'],
     // Re-fetch when window/app gains focus (catches Garmin OAuth callback on native)
     refetchOnWindowFocus: true,
@@ -249,11 +259,11 @@ export function HealthDevices() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('garmin_error')) {
-      const msg = decodeURIComponent(params.get('garmin_error') ?? 'Unknown error');
-      toast({ title: 'Garmin Connection Failed', description: msg, variant: 'destructive' });
       const url = new URL(window.location.href);
       url.searchParams.delete('garmin_error');
       window.history.replaceState({}, '', url.toString());
+      trackEvent('health_connect_failed', { provider: 'garmin_connect', location: 'oauth_callback', reason: 'authorization_failed' });
+      toast({ title: 'Garmin Connection Failed', description: 'Retry connecting Garmin, or log activity manually.', variant: 'destructive' });
     }
   }, []);
 
@@ -262,20 +272,26 @@ export function HealthDevices() {
   }, []);
 
   async function checkNativeHealth() {
+    setHealthCheckPending(true);
+    setHealthCheckFailed(false);
     const isNative = Capacitor.isNativePlatform();
     setIsNativePlatform(isNative);
-    if (!isNative) return;
-
-    const provider = await healthService.getProviderName();
-    setProviderName(provider);
-
-    if (provider === 'huawei_health') {
+    try {
+      if (!isNative) return;
+      const provider = await healthService.getProviderName();
+      setProviderName(provider);
+      if (provider === 'huawei_health') {
+        setNativeAvailable(false);
+        return;
+      }
+      const available = await healthService.isAvailable();
+      setNativeAvailable(available);
+    } catch {
       setNativeAvailable(false);
-      return;
+      setHealthCheckFailed(true);
+    } finally {
+      setHealthCheckPending(false);
     }
-
-    const available = await healthService.isAvailable();
-    setNativeAvailable(available);
   }
 
   const getDeviceConnection = () => devices?.find(d => d.provider === providerName);
@@ -283,6 +299,7 @@ export function HealthDevices() {
 
   const connectNativeMutation = useMutation({
     mutationFn: async () => {
+      trackEvent('health_connect_started', { provider: providerName, location: 'health_devices' });
       const provider = await healthService.getProviderName();
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
@@ -291,16 +308,20 @@ export function HealthDevices() {
       if (!isAvailable) {
         await healthService.showPermissionsRationale();
         if (provider === 'android_health') {
-          throw new Error('Health Connect is not installed or not available. Please install Health Connect from the Play Store, then try again.');
+          throw new HealthJourneyError('service_unavailable', 'Health Connect is not installed or not available. Please install Health Connect from the Play Store, then try again.');
         } else if (provider === 'apple_health') {
-          throw new Error('Apple Health is not available on this device. Please ensure HealthKit is enabled in Settings.');
+          throw new HealthJourneyError('service_unavailable', 'Apple Health is not available on this device. Please ensure HealthKit is enabled in Settings.');
         }
-        throw new Error(`${displayName} is not available on this device.`);
+        throw new HealthJourneyError('service_unavailable', `${displayName} is not available on this device.`);
       }
 
-      trackEvent('health_connect_started', { provider, location: 'health_devices' });
       await healthService.checkPermissions();
-      await healthService.requestPermissions();
+      trackEvent('health_permission_requested', { provider, location: 'health_devices' });
+      const permissionResult = await healthService.requestPermissions();
+      if (!permissionResult) {
+        trackEvent('health_permission_attention', { provider, location: 'health_devices', reason: 'request_not_granted' });
+        throw new HealthJourneyError('permission_unavailable', `Access to ${displayName} could not be confirmed. Review permissions in Settings, then retry or log activity manually.`);
+      }
 
       const endDate = new Date();
       const startDate = new Date();
@@ -309,37 +330,27 @@ export function HealthDevices() {
       let healthData;
       try {
         healthData = await healthService.getHealthData(startDate, endDate, currentUser?.bmr);
-      } catch (dataError) {
-        throw new Error(`Could not read health data from ${displayName}. The app may need to collect more data first.`);
+      } catch {
+        throw new HealthJourneyError('read_failed', `Could not read data from ${displayName}. Check permissions and retry, or log activity manually.`);
       }
 
-      const isAndroid = provider === 'android_health';
-      const totalCalories = healthData.reduce((sum: number, day: any) => sum + (day.calories || 0), 0);
-      const hasZeroCalories = isAndroid && totalCalories === 0 && healthData.length > 0;
-
       const detailedWorkouts = await healthService.getDetailedWorkouts(30).catch(() => []);
-      await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
-      return { provider, hasZeroCalories };
+      try {
+        const response = await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
+        return { provider, outcome: await readHealthSyncOutcome(response) };
+      } catch (error) {
+        if (error instanceof HealthJourneyError) throw error;
+        throw new HealthJourneyError('upload_failed', 'Could not finish connecting. Check your internet connection and retry, or log activity manually.');
+      }
     },
     onSuccess: (result) => {
-      const { provider, hasZeroCalories } = result;
+      const { provider, outcome } = result;
       trackEvent('health_connected', { provider, location: 'health_devices' });
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
-      if (hasZeroCalories) {
-        toast({
-          title: 'Connected - Calorie Permission Needed',
-          description: 'Steps synced but calories show 0. Please enable "Active energy burned" in Health Connect permissions.',
-          variant: 'destructive',
-          duration: 10000,
-        });
-        setTimeout(() => {
-          toast({
-            title: 'How to fix:',
-            description: 'Go to Settings → Health Connect → App permissions → FayaFlex → Enable "Active energy burned"',
-            duration: 15000,
-          });
-        }, 1000);
+      if (outcome === 'no_new_data') {
+        trackEvent('health_sync_no_data', { provider, location: 'health_devices', outcome, operation: 'connect' });
+        toast({ title: 'Connected — no new data', description: `No new data was returned from ${displayName}. Check sharing permissions and sync your device with its health app, then retry.` });
       } else {
         toast({ title: 'Connected!', description: `Successfully connected to ${displayName} and synced your fitness data` });
       }
@@ -350,9 +361,10 @@ export function HealthDevices() {
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
     },
     onError: (error) => {
+      trackEvent('health_connect_failed', { provider: providerName, location: 'health_devices', reason: healthFailureReason(error) });
       toast({
         title: 'Connection failed',
-        description: error instanceof Error ? error.message : 'Could not connect to health service',
+        description: error instanceof HealthJourneyError ? error.message : 'Could not connect to health service. Retry or log activity manually.',
         variant: 'destructive',
       });
     },
@@ -360,13 +372,21 @@ export function HealthDevices() {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
+      trackEvent('health_sync_started', { provider: providerName, location: 'health_devices' });
       const provider = await healthService.getProviderName();
+      if (!(await healthService.isAvailable())) {
+        throw new HealthJourneyError('service_unavailable', 'Health service unavailable. Check Settings and retry, or log activity manually.');
+      }
+      if (provider === 'android_health' && !(await healthService.checkPermissions())) {
+        trackEvent('health_permission_attention', { provider, location: 'health_devices', reason: 'check_not_granted' });
+        throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed. Review permissions in Settings and retry.');
+      }
       const deviceConnection = devices?.find(d => d.provider === provider);
       const lastSyncAt = deviceConnection?.lastSyncAt;
 
       const endDate = new Date();
       let startDate: Date;
-      if (lastSyncAt) {
+      if (lastSyncAt && Number.isFinite(new Date(lastSyncAt).getTime()) && new Date(lastSyncAt) <= endDate) {
         startDate = new Date(lastSyncAt);
         startDate.setDate(startDate.getDate() - 1);
       } else {
@@ -374,32 +394,29 @@ export function HealthDevices() {
         startDate.setDate(startDate.getDate() - 30);
       }
 
-      const healthData = await healthService.getHealthData(startDate, endDate, currentUser?.bmr);
-      const isAndroid = provider === 'android_health';
-      const totalCalories = healthData.reduce((sum: number, day: any) => sum + (day.calories || 0), 0);
-      const hasZeroCalories = isAndroid && totalCalories === 0 && healthData.length > 0;
+      let healthData;
+      try {
+        healthData = await healthService.getHealthData(startDate, endDate, currentUser?.bmr);
+      } catch {
+        throw new HealthJourneyError('read_failed', 'Could not read health data. Check permissions in Settings and retry, or log activity manually.');
+      }
 
       const detailedWorkouts = await healthService.getDetailedWorkouts(30).catch(() => []);
-      const response = await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
-      const result = await response.json();
-      return { provider, hasZeroCalories, hasNewData: result.synced > 0 || result.feedPosted > 0 };
+      try {
+        const response = await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
+        return { provider, outcome: await readHealthSyncOutcome(response) };
+      } catch (error) {
+        if (error instanceof HealthJourneyError) throw error;
+        throw new HealthJourneyError('upload_failed', 'Could not upload health data. Check your internet connection and retry, or log activity manually.');
+      }
     },
     onSuccess: (result) => {
-      const { provider, hasZeroCalories, hasNewData } = result;
-      trackEvent('health_sync_completed', {
-        provider,
-        location: 'health_devices',
-        outcome: hasNewData ? 'data_synced' : 'no_new_data',
-      });
+      const { provider, outcome } = result;
+      trackHealthSyncOutcome(provider, 'health_devices', outcome);
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
-      if (hasZeroCalories) {
-        toast({
-          title: 'Synced - Calorie Permission Needed',
-          description: 'Steps synced but calories show 0. Enable "Active energy burned" in Health Connect.',
-          variant: 'destructive',
-          duration: 10000,
-        });
+      if (outcome === 'no_new_data') {
+        toast({ title: 'No new data', description: `Data may already be synced. Check ${displayName} sharing permissions, sync your device with its health app, then retry.` });
       } else {
         toast({ title: 'Synced!', description: `Successfully synced data from ${displayName}` });
       }
@@ -410,7 +427,8 @@ export function HealthDevices() {
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
     },
     onError: (error) => {
-      toast({ title: 'Sync failed', description: error instanceof Error ? error.message : 'Unknown error', variant: 'destructive' });
+      trackEvent('health_sync_failed', { provider: providerName, location: 'health_devices', reason: healthFailureReason(error), outcome: 'failed' });
+      toast({ title: 'Sync failed', description: error instanceof HealthJourneyError ? error.message : 'Could not confirm a sync. Retry or log activity manually.', variant: 'destructive' });
     },
   });
 
@@ -431,6 +449,7 @@ export function HealthDevices() {
   });
 
   const handleOpenSettings = async () => {
+    trackEvent('health_permission_attention', { provider: providerName, location: 'health_devices', reason: 'settings_opened' });
     try {
       await healthService.openHealthSettings();
     } catch {
@@ -450,6 +469,18 @@ export function HealthDevices() {
     );
   }
 
+  if (devicesFailed) {
+    return (
+      <div className="space-y-3" role="alert">
+        <h2 className="text-2xl font-bold">Health Tracking</h2>
+        <p>Your connected sources and sync status could not be loaded. Check your internet connection and retry.</p>
+        <Button onClick={() => void retryDevices()} data-testid="button-retry-devices">Retry</Button>
+        <Button variant="outline" onClick={() => setLogOpen(true)} data-testid="button-health-log-manually">Log manually</Button>
+        <LogActivityDialog open={logOpen} onOpenChange={setLogOpen} />
+      </div>
+    );
+  }
+
   const platform = Capacitor.getPlatform();
   const isIOS = platform === 'ios';
   const isHuawei = providerName === 'huawei_health';
@@ -458,30 +489,42 @@ export function HealthDevices() {
   const description = isIOS
     ? 'Powered by HealthKit - Sync steps, calories, and workouts from Apple Health'
     : isHuawei
-      ? 'Connect to Huawei Health to automatically sync your fitness data'
-      : 'Connect to Health Connect to automatically sync your fitness data';
+      ? 'Huawei Health availability depends on HMS Health Kit support'
+      : 'Connect to Health Connect to sync your fitness data while FayaFlex is open';
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold">Health Tracking</h2>
         <p className="text-muted-foreground">
-          Connect your fitness devices and health apps to automatically sync your data
+          Connect a supported source, sync your activity, or log it manually.
         </p>
+      </div>
+      <div className="rounded-md bg-muted p-4 space-y-2" data-testid="health-sync-guidance">
+        <p className="text-sm text-muted-foreground">
+          On the mobile app, native health data is checked when FayaFlex opens or returns to the foreground,
+          then about every minute while it stays active. Keep FayaFlex open to sync; closed-app background
+          syncing is not supported by this flow. Garmin direct sync is separate — use Sync Now below.
+        </p>
+        <p className="text-xs text-muted-foreground">The recorded sync check time does not mean new activity was found.</p>
+        <Button variant="outline" size="sm" onClick={() => setLogOpen(true)} data-testid="button-health-log-manually">Log activity manually</Button>
       </div>
 
       {/* Native health section (iOS / Android / Huawei) */}
-      {!isNativePlatform ? (
+      {healthCheckPending ? (
+        <p className="text-sm text-muted-foreground" role="status">Checking native health availability…</p>
+      ) : !isNativePlatform ? (
         <Card data-testid="card-native-not-available">
           <CardHeader>
             <CardTitle>Native Health Integration</CardTitle>
             <CardDescription>
-              Health tracking is only available on iOS and Android mobile apps
+              Apple Health and Health Connect require the FayaFlex mobile app
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Download the FayaFlex mobile app to automatically sync your fitness data from Apple Health or Health Connect.
+               Download the FayaFlex mobile app to sync Apple Health or Health Connect while the app is open.
+               Garmin direct sync and manual logging are available on the web.
             </p>
           </CardContent>
         </Card>
@@ -527,11 +570,13 @@ export function HealthDevices() {
             {!nativeAvailable ? (
               <div className="rounded-md bg-muted p-4 space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  {isIOS
+                  {healthCheckFailed
+                    ? 'Health availability could not be checked. Retry or log activity manually.'
+                    : isIOS
                     ? 'Apple Health is not available on this device.'
                     : isHuawei
                       ? 'Huawei Health Kit integration requires HMS Core SDK setup.'
-                      : 'Health Connect is not installed. Please install it from the Play Store.'}
+                      : 'Health Connect is unavailable or may need installation. Check your device health settings; on newer Android versions it may already be built in.'}
                 </p>
                 {isHuawei && (
                   <div className="text-sm space-y-2">
@@ -543,6 +588,7 @@ export function HealthDevices() {
                     </ol>
                   </div>
                 )}
+                {!isHuawei && <Button variant="outline" size="sm" onClick={() => void checkNativeHealth()} data-testid="button-recheck-health">Check again</Button>}
                 {!isIOS && !isHuawei && (
                   <Button
                     variant="outline"
@@ -557,30 +603,36 @@ export function HealthDevices() {
               </div>
             ) : (
               <>
-                {isConnected && getDeviceConnection()?.lastSyncAt && (
+                {isConnected && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <RefreshCw className="h-4 w-4" />
                     <span data-testid="text-native-last-sync">
-                      Last synced: {formatLastSync(getDeviceConnection()?.lastSyncAt ?? null)}
+                      Last recorded sync check: {formatHealthLastSync(getDeviceConnection()?.lastSyncAt ?? null)}
                     </span>
                   </div>
+                )}
+                {((connectNativeMutation.isError && !syncMutation.isSuccess) || syncMutation.isError) && (
+                  <p className="text-sm text-destructive" role="alert">The last attempt failed; this is not a no-data result. Review permissions in Settings, then retry below or log activity manually.</p>
+                )}
+                {(syncMutation.data?.outcome === 'no_new_data' || (!syncMutation.isPending && !syncMutation.isError && !syncMutation.isSuccess && connectNativeMutation.data?.outcome === 'no_new_data')) && (
+                  <p className="text-sm text-muted-foreground" role="status">No new data returned. It may already be synced. Check health-app sharing permissions and sync your device with its health app, then retry.</p>
                 )}
 
                 <div className="flex gap-2 flex-wrap">
                   {!isConnected ? (
                     <Button
                       onClick={() => connectNativeMutation.mutate()}
-                      disabled={connectNativeMutation.isPending}
+                      disabled={connectNativeMutation.isPending || syncMutation.isPending}
                       data-testid="button-connect-native"
                     >
                       {connectNativeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Connect {displayName}
+                      {connectNativeMutation.isError ? 'Retry connection' : `Connect ${displayName}`}
                     </Button>
                   ) : (
                     <>
                       <Button
                         onClick={() => syncMutation.mutate()}
-                        disabled={syncMutation.isPending}
+                        disabled={syncMutation.isPending || connectNativeMutation.isPending}
                         data-testid="button-sync-native"
                       >
                         {syncMutation.isPending ? (
@@ -588,15 +640,7 @@ export function HealthDevices() {
                         ) : (
                           <RefreshCw className="mr-2 h-4 w-4" />
                         )}
-                        Sync Now
-                      </Button>
-                      <Button
-                        onClick={handleOpenSettings}
-                        variant="outline"
-                        data-testid="button-open-settings"
-                      >
-                        <Settings className="mr-2 h-4 w-4" />
-                        Settings
+                        {syncMutation.isError || syncMutation.data?.outcome === 'no_new_data' ? 'Retry Sync' : 'Sync Now'}
                       </Button>
                       <Button
                         onClick={() => disconnectMutation.mutate()}
@@ -608,6 +652,10 @@ export function HealthDevices() {
                       </Button>
                     </>
                   )}
+                  <Button onClick={handleOpenSettings} variant="outline" data-testid="button-open-settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    Permissions / Settings
+                  </Button>
                 </div>
 
                 {isConnected && (
@@ -617,18 +665,17 @@ export function HealthDevices() {
                       {isIOS ? (
                         <>
                           <li>FayaFlex uses Apple HealthKit to read your daily steps and calories</li>
-                          <li>Your HealthKit data stays on your device until you sync</li>
-                          <li>Tap "Sync Now" to upload your HealthKit data to FayaFlex</li>
-                          <li>HealthKit data syncs for the last 30 days</li>
+                          <li>Connected data is uploaded when FayaFlex syncs while open; you can also tap "Sync Now"</li>
+                          <li>Apple Health does not reveal read-permission status; no data does not prove access was denied</li>
                         </>
                       ) : (
                         <>
                           <li>FayaFlex reads your daily steps and calories from {displayName}</li>
-                          <li>Your data stays on your device until you sync</li>
-                          <li>Tap "Sync Now" whenever you want to update your activities</li>
-                          <li>Data syncs for the last 30 days</li>
+                          <li>Connected data is uploaded while FayaFlex is open; tap "Sync Now" to retry an update</li>
                         </>
                       )}
+                      <li>Connecting imports up to 30 days; automatic foreground checks cover 7 days, with today's data checked while active</li>
+                      <li>Later manual syncs read from the last recorded sync check with a one-day overlap</li>
                     </ul>
                   </div>
                 )}
@@ -657,7 +704,7 @@ export function HealthDevices() {
             </div>
             {isIOS && (
               <CardDescription className="mt-1">
-                FayaFlex uses Apple HealthKit APIs to read your fitness data. This data stays on your device until you choose to sync.
+                 FayaFlex uses Apple HealthKit APIs to read your fitness data. Once connected, data is uploaded during sync while the app is open or when you tap Sync Now.
               </CardDescription>
             )}
           </CardHeader>
@@ -698,6 +745,7 @@ export function HealthDevices() {
           </CardContent>
         </Card>
       )}
+      <LogActivityDialog open={logOpen} onOpenChange={setLogOpen} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { setAuthToken } from "@/lib/authStorage";
 import { useLocation } from "wouter";
 import { SiGoogle, SiApple } from "react-icons/si";
 import { Loader2 } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 declare global {
   interface Window {
@@ -81,6 +82,14 @@ type Props = {
   mode?: "login" | "signup";
 };
 
+type SocialMethod = "google" | "apple";
+type SocialAttempt = {
+  method: SocialMethod;
+  intent: "login" | "signup";
+  processing: boolean;
+  settled: boolean;
+};
+
 export default function SocialAuthButtons({ mode = "login" }: Props) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -88,8 +97,27 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [appleBusy, setAppleBusy] = useState(false);
   const initializedRef = useRef(false);
+  const attemptRef = useRef<SocialAttempt | null>(null);
+  const intentRef = useRef(mode);
+  intentRef.current = mode;
+  const [googleUnavailable, setGoogleUnavailable] = useState(false);
 
-  const verb = mode === "signup" ? "Sign up with" : "Continue with";
+  // Providers may return an existing account even from the signup screen.
+  const verb = "Continue with";
+
+  function beginAttempt(method: SocialMethod) {
+    if (attemptRef.current && !attemptRef.current.settled) return false;
+    attemptRef.current = { method, intent: intentRef.current, processing: false, settled: false };
+    trackEvent("auth_started", { method, intent: intentRef.current });
+    return true;
+  }
+
+  function finishAttempt(method: SocialMethod, outcome: "completed" | "failed" | "cancelled") {
+    const attempt = attemptRef.current;
+    if (!attempt || attempt.method !== method || attempt.settled) return;
+    attempt.settled = true;
+    trackEvent(`auth_${outcome}`, { method, intent: attempt.intent });
+  }
 
   // Apple button is only meaningful on iOS native today; on the web it
   // requires an Apple Service ID + redirect-URL setup that's not wired yet.
@@ -120,7 +148,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
         setGoogleReady(true);
       })
       .catch(() => {
-        // Network blocked / GSI unavailable — leave button disabled silently.
+        if (!cancelled) setGoogleUnavailable(true);
       });
     return () => {
       cancelled = true;
@@ -128,12 +156,16 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function postSocialLogin(endpoint: string, body: Record<string, unknown>) {
+  async function postSocialLogin(method: SocialMethod, endpoint: string, body: Record<string, unknown>) {
     const res = await apiRequest("POST", endpoint, body);
     const user = await res.json();
+    if (typeof user?.id !== "string" || !user.id) {
+      throw new Error("Sign-in could not be confirmed. Please try again or use your password.");
+    }
     if (user?.token) {
       await setAuthToken(user.token);
     }
+    finishAttempt(method, "completed");
     queryClient.setQueryData(["/api/auth/user"], user);
     await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
     toast({
@@ -145,18 +177,23 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   }
 
   async function handleGoogleCredential(response: { credential?: string }) {
+    const attempt = attemptRef.current;
+    if (!attempt || attempt.method !== "google" || attempt.settled || attempt.processing) return;
     if (!response?.credential) {
+      finishAttempt("google", "failed");
       setGoogleBusy(false);
       toast({
-        title: "Google sign-in cancelled",
-        description: "No credential received from Google.",
+        title: "Google sign-in could not finish",
+        description: "No credential was received. Try again or sign in with your password.",
         variant: "destructive",
       });
       return;
     }
+    attempt.processing = true;
     try {
-      await postSocialLogin("/api/auth/google", { idToken: response.credential });
+      await postSocialLogin("google", "/api/auth/google", { idToken: response.credential });
     } catch (err: any) {
+      finishAttempt("google", "failed");
       toast({
         title: "Google sign-in failed",
         description: err?.message || "Please try again.",
@@ -168,7 +205,8 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   }
 
   async function startGoogleSignIn() {
-    if (googleBusy) return;
+    if (!beginAttempt("google")) return;
+    const attempt = attemptRef.current;
     setGoogleBusy(true);
 
     // Native path — uses @southdevs/capacitor-google-auth which surfaces
@@ -198,10 +236,14 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
         const idToken: string | undefined =
           result?.authentication?.idToken || result?.idToken;
         if (!idToken) throw new Error("No ID token from Google.");
-        await postSocialLogin("/api/auth/google", { idToken });
+        if (attempt) attempt.processing = true;
+        await postSocialLogin("google", "/api/auth/google", { idToken });
       } catch (err: any) {
         const msg = String(err?.message || err || "");
-        if (!/cancel/i.test(msg)) {
+        const cancelled = !attempt?.processing
+          && (/cancel/i.test(msg) || ["12501", "-5"].includes(String(err?.code)));
+        finishAttempt("google", cancelled ? "cancelled" : "failed");
+        if (!cancelled) {
           toast({
             title: "Google sign-in failed",
             description: msg || "Please try again.",
@@ -216,26 +258,42 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
 
     // Web path — Google Identity Services prompt.
     if (!googleReady || !window.google?.accounts?.id) {
+      finishAttempt("google", "failed");
       setGoogleBusy(false);
+      toast({ title: "Google sign-in unavailable", description: "Please sign in with your password or try again later." });
       return;
     }
     try {
       window.google.accounts.id.prompt((notification: any) => {
+        if (attemptRef.current !== attempt || attempt?.settled) return;
+        // Google can dismiss its prompt when it delivers a credential. That
+        // is not a cancellation; the backend exchange owns the outcome.
+        if (attemptRef.current?.processing
+          || notification?.getDismissedReason?.() === "credential_returned") return;
         if (
           notification?.isNotDisplayed?.() ||
           notification?.isSkippedMoment?.() ||
           notification?.isDismissedMoment?.()
         ) {
+          const reason = notification?.getSkippedReason?.() || notification?.getDismissedReason?.();
+          const cancelled = ["user_cancel", "tap_outside", "cancel_called"].includes(reason);
+          finishAttempt("google", cancelled ? "cancelled" : "failed");
           setGoogleBusy(false);
+          if (!cancelled) {
+            toast({ title: "Google sign-in unavailable", description: "Try again or use your password to continue." });
+          }
         }
       });
     } catch {
+      finishAttempt("google", "failed");
       setGoogleBusy(false);
+      toast({ title: "Google sign-in failed", description: "Try again or sign in with your password.", variant: "destructive" });
     }
   }
 
   async function startAppleSignIn() {
-    if (appleBusy) return;
+    if (!beginAttempt("apple")) return;
+    const attempt = attemptRef.current;
     setAppleBusy(true);
 
     // Native iOS path — uses @capacitor-community/apple-sign-in which
@@ -253,14 +311,18 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
         const r = result?.response ?? result;
         const identityToken: string | undefined = r?.identityToken;
         if (!identityToken) throw new Error("No identity token from Apple.");
-        await postSocialLogin("/api/auth/apple", {
+        if (attempt) attempt.processing = true;
+        await postSocialLogin("apple", "/api/auth/apple", {
           identityToken,
           givenName: r?.givenName ?? null,
           familyName: r?.familyName ?? null,
         });
       } catch (err: any) {
         const msg = String(err?.message || err || "");
-        if (!/cancel|1001/i.test(msg)) {
+        const cancelled = !attempt?.processing
+          && (/cancel|1001/i.test(msg) || String(err?.code) === "1001");
+        finishAttempt("apple", cancelled ? "cancelled" : "failed");
+        if (!cancelled) {
           toast({
             title: "Apple sign-in failed",
             description: msg || "Please try again.",
@@ -290,7 +352,8 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
       // `data.user` is only present on first sign-in (Apple convention).
       const givenName = data?.user?.name?.firstName ?? null;
       const familyName = data?.user?.name?.lastName ?? null;
-      await postSocialLogin("/api/auth/apple", {
+      if (attempt) attempt.processing = true;
+      await postSocialLogin("apple", "/api/auth/apple", {
         identityToken,
         givenName,
         familyName,
@@ -299,7 +362,9 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
       const errCode = err?.error || "";
       const errMsg = String(err?.message || err || "");
       // Apple uses error codes like 'popup_closed_by_user' / 'user_cancelled_authorize'.
-      if (!/cancel|popup_closed/i.test(errCode + " " + errMsg)) {
+      const cancelled = !attempt?.processing && /cancel|popup_closed/i.test(errCode + " " + errMsg);
+      finishAttempt("apple", cancelled ? "cancelled" : "failed");
+      if (!cancelled) {
         toast({
           title: "Apple sign-in failed",
           description: errMsg || "Please try again.",
@@ -323,7 +388,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
         variant="outline"
         className="w-full gap-2 rounded-[10px] border-gray-300 dark:border-gray-700"
         onClick={startGoogleSignIn}
-        disabled={(!googleReady && !isNativePlatform) || googleBusy}
+        disabled={(!googleReady && !isNativePlatform) || googleBusy || appleBusy}
         data-testid="button-google-signin"
       >
         {googleBusy ? (
@@ -340,7 +405,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
           variant="outline"
           className="w-full gap-2 rounded-[10px] border-gray-300 dark:border-gray-700"
           onClick={startAppleSignIn}
-          disabled={appleBusy}
+          disabled={appleBusy || googleBusy}
           data-testid="button-apple-signin"
         >
           {appleBusy ? (
@@ -350,6 +415,17 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
           )}
           {appleBusy ? "Signing in..." : `${verb} Apple`}
         </Button>
+      )}
+
+      {googleUnavailable && (
+        <p className="text-xs text-muted-foreground" role="status">
+          Google sign-in is unavailable right now. You can use your password below.
+        </p>
+      )}
+      {mode === "signup" && (
+        <p className="text-xs text-muted-foreground">
+          Continue with your provider to create an account or sign in to an existing one.
+        </p>
       )}
 
       <div className="relative py-1">

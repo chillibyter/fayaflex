@@ -58,20 +58,24 @@ export default function ProfileCompletionGate({ user, onComplete }: Props) {
         if (location.townId) data.townId = location.townId;
       }
       const res = await apiRequest("PATCH", "/api/auth/user", data);
-      return res.json();
+      const updated = await res.json();
+      if (typeof updated?.firstName !== "string" || !updated.firstName.trim()) {
+        throw new Error("Your first name was not saved. Please try again.");
+      }
+      return updated;
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(["/api/auth/user"], updated);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       localStorage.setItem(`fayaflex_profile_gate_complete_${user.id}`, "true");
-      toast({ title: "Profile complete", description: "Welcome to FayaFlex." });
+      toast({ title: "Profile saved", description: "Next, choose one way to get started." });
       setCompleted(true);
       onComplete?.();
     },
     onError: () => {
       toast({
         title: "Could not save",
-        description: "Please try again.",
+        description: "Your setup is still open. Try saving again; you can leave the city for later.",
         variant: "destructive",
       });
     },
@@ -96,8 +100,8 @@ export default function ProfileCompletionGate({ user, onComplete }: Props) {
           </div>
           <DialogTitle className="text-center">Finish setting up your profile</DialogTitle>
           <DialogDescription className="text-center">
-            We need your first name and city to put you on location-based leaderboards and match
-            you with nearby teams. This only takes a moment.
+            Add your first name to continue. Your city is optional: it helps with local
+            leaderboards and nearby teams, and you can add it later in Profile settings.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 pt-2">
@@ -165,7 +169,7 @@ export default function ProfileCompletionGate({ user, onComplete }: Props) {
               disabled={!canSave || mutation.isPending}
               data-testid="button-save-profile-gate"
             >
-              {mutation.isPending ? "Saving…" : "Continue"}
+              {mutation.isPending ? "Saving…" : wantsCity && !location ? "Continue without city" : "Continue"}
             </Button>
             {wantsCity && (
               <Button
@@ -177,6 +181,11 @@ export default function ProfileCompletionGate({ user, onComplete }: Props) {
               >
                 Skip city for now
               </Button>
+            )}
+            {mutation.isError && (
+              <p className="text-sm text-destructive" role="alert" data-testid="error-profile-gate">
+                We couldn't save your profile. Your details are still here. Try again to continue.
+              </p>
             )}
             <p className="text-[11px] text-muted-foreground text-center pt-1">
               You can edit these later in Profile settings.

@@ -87,14 +87,14 @@ const slides = [
   {
     id: "getstarted",
     title: "Ready to Start?",
-    description: "Log your first activity now and watch your rank appear on the leaderboard!",
+    description: "Next, save your first name (city is optional). Then choose one step: connect health, save an activity, or join a team.",
     icon: Sparkles,
     color: "text-primary",
     bgColor: "bg-primary/10",
     actions: [
-      { icon: Dumbbell, label: "Track a Workout", description: "Log calories from any exercise" },
-      { icon: Footprints, label: "Log Your Steps", description: "Manual entry or sync from device" },
-      { icon: Flame, label: "Add Calories", description: "Record calories burned today" },
+      { icon: Footprints, label: "Connect Health", description: "Choose a provider and complete its permission steps" },
+      { icon: Dumbbell, label: "Log an Activity", description: "Enter a workout or steps and save your entry" },
+      { icon: Users, label: "Join a Team", description: "Join with an invite code or create your own team" },
     ],
   },
 ];
@@ -144,7 +144,7 @@ export default function OnboardingTutorial({ onComplete, onSkip }: OnboardingTut
                   onClick={onSkip}
                   data-testid="button-skip-onboarding"
                 >
-                  Skip Tutorial
+                  Skip tour
                 </Button>
               )}
             </div>
@@ -301,6 +301,11 @@ export default function OnboardingTutorial({ onComplete, onSkip }: OnboardingTut
                 {!isLastSlide && <ChevronRight className="w-4 h-4 ml-1" />}
               </Button>
             </div>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              {isLastSlide
+                ? "You can explore first and resume setup later. Finishing the tour does not log an activity."
+                : "This tour is optional. Skipping it takes you to profile setup, not past it."}
+            </p>
           </div>
         </CardContent>
       </Card>

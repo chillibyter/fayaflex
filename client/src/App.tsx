@@ -245,6 +245,7 @@ function AuthenticatedApp() {
         />
       )}
       <ActivationChecklist
+        key={`activation-${user.id}`}
         userId={user.id}
         blocked={showOnboarding || !profileGateComplete}
       />

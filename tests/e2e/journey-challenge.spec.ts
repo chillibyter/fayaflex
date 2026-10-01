@@ -1,0 +1,351 @@
+import { expect, test, type Page, type Route } from "playwright/test";
+
+const userId = "journey-challenge-member";
+const challengeId = "journey-challenge";
+type Entry = { userId: string; teamId: string | null };
+type Event = { name: string; data: Record<string, string> };
+type State = ReturnType<typeof createState>;
+
+function createState() {
+  return {
+    challenge: {
+      id: challengeId, title: "Journey challenge", description: "A community activity challenge.",
+      startDate: "2099-10-01", endDate: "2099-10-14", registrationCutoffDate: null as string | null,
+      timezone: "Africa/Johannesburg", teamPrizeCents: 10000, individualPrizeCents: 10000,
+      status: "published", phase: "upcoming", createdBy: "journey-owner",
+      createdAt: "2026-01-01T12:00:00.000Z", finalizedAt: null,
+    },
+    owner: false,
+    entry: null as Entry | null,
+    teams: [{ id: "journey-team", name: "Journey team" }],
+    posts: [] as Array<{ teamId: string | null }>,
+    withdrawals: 0,
+    entryFailures: 0,
+    withdrawalFailures: 0,
+    detailFailures: 0,
+    listFailures: 0,
+    teamFailures: 0,
+    entryGate: undefined as Promise<void> | undefined,
+    teamsGate: undefined as Promise<void> | undefined,
+    detailReads: 0,
+  };
+}
+
+function detail(state: State) {
+  return {
+    challenge: state.challenge, entry: state.entry, entriesCount: state.entry ? 1 : 0,
+    individuals: [], teams: [], rules: ["Only activity within the challenge dates counts."],
+  };
+}
+
+async function json(route: Route, body: unknown, status = 200) {
+  await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+}
+
+async function installJourney(page: Page, state: State) {
+  await page.addInitScript((id) => {
+    localStorage.setItem(`fayaflex_onboarding_seen_${id}`, "true");
+    localStorage.setItem(`fayaflex_profile_gate_complete_${id}`, "true");
+    const events: Array<{ name: string; data: Record<string, string> }> = [];
+    Object.assign(window, { journeyEvents: events, umami: { track: (name: string, data: Record<string, string>) => { events.push({ name, data }); } } });
+  }, userId);
+  await page.route("**/api/**", async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/auth/user") return json(route, { id: userId, username: "Journey member", firstName: "Journey", townId: "journey-town" });
+    if (path === "/api/activities") return json(route, [{ id: "existing-activity", date: "2026-01-01", calories: 100 }]);
+    if (path === "/api/global-challenges") {
+      if (state.listFailures-- > 0) return json(route, { message: "Private account error must not reach analytics" }, 503);
+      return json(route, { challenges: [state.challenge], canManage: state.owner, currentUserId: userId });
+    }
+    if (path === `/api/global-challenges/${state.challenge.id}/enter`) {
+      if (request.method() === "DELETE") {
+        state.withdrawals++;
+        if (state.withdrawalFailures-- > 0) return json(route, { message: "Private withdrawal failure" }, 503);
+        state.entry = null;
+      } else {
+        const payload = request.postDataJSON();
+        state.posts.push(payload);
+        await state.entryGate;
+        if (state.entryFailures-- > 0) return json(route, { message: "Private entry failure" }, 503);
+        state.entry = { userId, teamId: payload.teamId };
+      }
+      return json(route, detail(state));
+    }
+    if (path === `/api/global-challenges/${state.challenge.id}`) {
+      state.detailReads++;
+      if (state.detailFailures-- > 0) return json(route, { message: "Private detail failure" }, 503);
+      return json(route, detail(state));
+    }
+    if (path === "/api/teams") {
+      await state.teamsGate;
+      if (state.teamFailures-- > 0) return json(route, { message: "Private team failure" }, 503);
+      return json(route, state.teams);
+    }
+    return json(route, []);
+  });
+}
+
+async function journeyEvents(page: Page): Promise<Event[]> {
+  return page.evaluate(() => (window as unknown as { journeyEvents: Event[] }).journeyEvents.filter(event => event.name.startsWith("global_challenge")));
+}
+
+function assertSafeEvents(events: Event[]) {
+  const allowed: Record<string, string[]> = {
+    location: ["challenge_list", "challenge_detail"], role: ["owner", "participant"],
+    content: ["available", "empty"], entry_status: ["entered", "not_entered"],
+    registration: ["open", "closed"], entry_type: ["team", "individual"],
+    reason: ["eligibility", "authentication", "permission", "unavailable", "registration_closed", "request_failed"],
+  };
+  for (const event of events) {
+    for (const [key, value] of Object.entries(event.data)) {
+      expect(typeof value).toBe("string");
+      expect(allowed[key], `Unexpected analytics dimension ${key}`).toBeDefined();
+      expect(allowed[key]).toContain(value);
+    }
+  }
+  expect(JSON.stringify(events)).not.toContain(userId);
+  expect(JSON.stringify(events)).not.toContain(challengeId);
+  expect(JSON.stringify(events)).not.toContain("Journey team");
+  expect(JSON.stringify(events)).not.toContain("Private");
+}
+
+test("list to individual entry has one measured start/success, no duplicates, and a next action", async ({ page }) => {
+  const state = createState();
+  let releaseEntry!: () => void;
+  state.entryGate = new Promise(resolve => { releaseEntry = resolve; });
+  await installJourney(page, state);
+  await page.goto("/global-challenges");
+  await expect(page.getByText("Registration open · View details and enter")).toBeVisible();
+  await page.getByRole("link").filter({ hasText: "Journey challenge" }).click();
+  const journey = page.getByTestId("challenge-entry-journey");
+  const enter = journey.getByRole("button", { name: "Enter challenge", exact: true });
+  await expect(enter).toBeEnabled();
+  // Two clicks in the same browser turn also exercise the synchronous lock.
+  await enter.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
+  await expect.poll(() => state.posts.length).toBe(1);
+  await expect(journey.getByRole("button", { name: "Entering…" })).toBeDisabled();
+  await expect(journey.getByText("Submitting your entry… Please wait for confirmation.")).toBeVisible();
+  expect((await journeyEvents(page)).filter(event => event.name.endsWith("_succeeded"))).toHaveLength(0);
+  releaseEntry();
+  await expect(journey.getByText("You're entered as an individual.", { exact: false })).toBeVisible();
+  await expect(journey.getByRole("link", { name: "Log an activity" })).toHaveAttribute("href", "/track?tab=manual");
+  await expect(journey.getByRole("link", { name: "Connect a health device" })).toHaveAttribute("href", "/track?tab=devices");
+  await expect(journey.getByRole("button", { name: "Enter challenge", exact: true })).toHaveCount(0);
+  await expect.poll(() => state.detailReads).toBeGreaterThan(1);
+  expect(state.posts).toEqual([{ teamId: null }]);
+  const events = await journeyEvents(page);
+  expect(events.map(event => event.name)).toEqual([
+    "global_challenge_viewed", "global_challenge_viewed",
+    "global_challenge_entry_started", "global_challenge_entry_succeeded",
+  ]);
+  expect(events[0].data.location).toBe("challenge_list");
+  expect(events[1].data.location).toBe("challenge_detail");
+  assertSafeEvents(events);
+});
+
+test("entry failure stays unentered, offers refresh and retry, and succeeds only after a new response", async ({ page }) => {
+  const state = createState();
+  state.entryFailures = 1;
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await journey.getByRole("button", { name: "Enter challenge", exact: true }).click();
+  await expect(journey.getByRole("alert")).toContainText("We couldn't confirm your change.");
+  expect(state.entry).toBeNull();
+  expect((await journeyEvents(page)).map(event => event.name)).toEqual([
+    "global_challenge_viewed", "global_challenge_entry_started", "global_challenge_entry_failed",
+  ]);
+  await journey.getByRole("button", { name: "Refresh entry status" }).click();
+  await expect(journey.getByRole("button", { name: "Try entry again" })).toBeEnabled();
+  await journey.getByRole("button", { name: "Try entry again" }).click();
+  await expect(journey.getByRole("status")).toContainText("You're entered. Next");
+  expect(state.posts).toEqual([{ teamId: null }, { teamId: null }]);
+  const events = await journeyEvents(page);
+  expect(events.map(event => event.name)).toEqual([
+    "global_challenge_viewed", "global_challenge_entry_started", "global_challenge_entry_failed",
+    "global_challenge_entry_started", "global_challenge_entry_succeeded",
+  ]);
+  assertSafeEvents(events);
+});
+
+test("a team entry persists after reload without another entry request or success event", async ({ page }) => {
+  const state = createState();
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await expect(journey.getByRole("combobox", { name: "Entry type or team" })).toBeEnabled();
+  await journey.getByRole("combobox", { name: "Entry type or team" }).click();
+  await page.getByRole("option", { name: "Journey team", exact: true }).click();
+  await journey.getByRole("button", { name: "Enter challenge", exact: true }).click();
+  await expect(journey.getByText("You're entered with Journey team.", { exact: false })).toBeVisible();
+  expect(state.posts).toEqual([{ teamId: "journey-team" }]);
+  const beforeReload = await journeyEvents(page);
+  expect(beforeReload.filter(event => event.name === "global_challenge_entry_succeeded")).toEqual([
+    { name: "global_challenge_entry_succeeded", data: { location: "challenge_detail", entry_type: "team", role: "participant" } },
+  ]);
+  assertSafeEvents(beforeReload);
+  await page.reload();
+  await expect(journey.getByText("You're entered with Journey team.", { exact: false })).toBeVisible();
+  await expect(journey.getByRole("button", { name: "Update team" })).toBeDisabled();
+  expect(state.posts).toHaveLength(1);
+  expect(await journeyEvents(page)).toEqual([
+    { name: "global_challenge_viewed", data: { location: "challenge_detail", role: "participant", entry_status: "entered", registration: "open" } },
+  ]);
+});
+
+test("an existing entry updates team without a new-entry event and withdrawal requires confirmation and supports retry", async ({ page }) => {
+  const state = createState();
+  state.entry = { userId, teamId: null };
+  state.entryFailures = 1;
+  state.withdrawalFailures = 1;
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await expect(journey.getByRole("button", { name: "Update team" })).toBeDisabled();
+  await journey.getByRole("combobox", { name: "Entry type or team" }).click();
+  await page.getByRole("option", { name: "Journey team", exact: true }).click();
+  await journey.getByRole("button", { name: "Update team" }).click();
+  await expect(journey.getByRole("alert")).toBeVisible();
+  expect(state.entry.teamId).toBeNull();
+  await journey.getByRole("button", { name: "Try update again" }).click();
+  await expect(journey.getByText("You're entered with Journey team.", { exact: false })).toBeVisible();
+  expect(state.posts).toEqual([{ teamId: "journey-team" }, { teamId: "journey-team" }]);
+  await expect(journey.getByRole("button", { name: "Update team" })).toBeDisabled();
+
+  await journey.getByRole("button", { name: "Withdraw entry" }).click();
+  const confirmation = page.getByRole("alertdialog");
+  await expect(confirmation.getByText("Withdraw your entry?", { exact: true })).toBeVisible();
+  expect(state.withdrawals).toBe(0);
+  await confirmation.getByRole("button", { name: "Keep as is" }).click();
+  expect(state.withdrawals).toBe(0);
+  await journey.getByRole("button", { name: "Withdraw entry" }).click();
+  await confirmation.getByRole("button", { name: "Withdraw", exact: true }).click();
+  await expect(confirmation.getByRole("alert")).toContainText("We couldn't confirm your change.");
+  expect(state.entry?.teamId).toBe("journey-team");
+  await confirmation.getByRole("button", { name: "Try withdrawal again" }).click();
+  await expect(confirmation).toBeHidden();
+  await expect(journey.getByRole("status")).toContainText("Entry withdrawn.");
+  await expect(journey.getByRole("button", { name: "Enter challenge", exact: true })).toBeEnabled();
+  expect(state.withdrawals).toBe(2);
+  expect(state.entry).toBeNull();
+  const events = await journeyEvents(page);
+  expect(events.map(event => event.name)).toEqual([
+    "global_challenge_viewed",
+    "global_challenge_entry_update_started", "global_challenge_entry_update_failed",
+    "global_challenge_entry_update_started", "global_challenge_entry_update_succeeded",
+    "global_challenge_entry_withdrawal_started", "global_challenge_entry_withdrawal_failed",
+    "global_challenge_entry_withdrawal_started", "global_challenge_entry_withdrawal_succeeded",
+  ]);
+  assertSafeEvents(events);
+});
+
+test("team loading and errors explicitly block entry until a successful team retry", async ({ page }) => {
+  const state = createState();
+  let releaseTeams!: () => void;
+  state.teamsGate = new Promise(resolve => { releaseTeams = resolve; });
+  state.teamFailures = 1;
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await expect(journey.getByText("Loading your eligible teams before you can choose an entry…")).toBeVisible();
+  await expect(journey.getByRole("button", { name: "Enter challenge", exact: true })).toBeDisabled();
+  releaseTeams();
+  await expect(journey.getByRole("alert")).toContainText("Could not load your teams.");
+  await expect(journey.getByRole("button", { name: "Enter challenge", exact: true })).toBeDisabled();
+  await journey.getByRole("button", { name: "Retry loading teams" }).click();
+  await expect(journey.getByRole("button", { name: "Enter challenge", exact: true })).toBeEnabled();
+  expect(state.posts).toHaveLength(0);
+  expect((await journeyEvents(page)).map(event => event.name)).toEqual(["global_challenge_viewed"]);
+});
+
+for (const failedQuery of ["detailFailures", "listFailures"] as const) {
+  test(`${failedQuery} blocks actions, then retry loads the challenge with one view event`, async ({ page }) => {
+    const state = createState();
+    state[failedQuery] = 1;
+    await installJourney(page, state);
+    await page.goto(`/global-challenges/${challengeId}`);
+    await expect(page.getByRole("alert")).toContainText("Could not load this challenge or confirm your entry status.");
+    await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toHaveCount(0);
+    expect(await journeyEvents(page)).toHaveLength(0);
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toBeEnabled();
+    expect((await journeyEvents(page)).map(event => event.name)).toEqual(["global_challenge_viewed"]);
+  });
+}
+
+for (const status of ["draft", "cancelled", "finalized", "closed"] as const) {
+  test(`${status} explains blocked entry and preserves owner-only controls`, async ({ page }) => {
+    const state = createState();
+    state.owner = status === "draft";
+    state.challenge.status = status === "closed" ? "published" : status;
+    state.challenge.phase = status === "closed" ? "active" : status;
+    if (status === "closed") {
+      state.challenge.startDate = "2020-10-01";
+      state.challenge.endDate = "2020-10-14";
+      state.entry = { userId, teamId: null };
+    }
+    await installJourney(page, state);
+    await page.goto(`/global-challenges/${challengeId}`);
+    const journey = page.getByTestId("challenge-entry-journey");
+    await expect(journey.getByRole("status")).toContainText(status === "draft" ? "draft" : status === "cancelled" ? "cancelled" : status === "finalized" ? "finalized" : "Registration is closed");
+    await expect(journey.getByRole("button", { name: /Enter challenge|Update team|Withdraw entry/ })).toHaveCount(0);
+    if (state.owner) await expect(page.getByText("Owner controls", { exact: true })).toBeVisible();
+    else await expect(page.getByText("Owner controls", { exact: true })).toBeHidden();
+    if (state.entry) await expect(journey.getByText("Your registered choice is locked.", { exact: false })).toBeVisible();
+    expect(state.posts).toHaveLength(0);
+    assertSafeEvents(await journeyEvents(page));
+  });
+}
+
+test("the SAST start-date cutoff closes entry and an already-open withdrawal confirmation", async ({ page }) => {
+  const state = createState();
+  state.challenge.startDate = "2099-10-02";
+  state.entry = { userId, teamId: null };
+  await page.clock.install({ time: new Date("2099-10-01T21:59:00.000Z") });
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await journey.getByRole("button", { name: "Withdraw entry" }).click();
+  await page.clock.fastForward(60_100);
+  const confirmation = page.getByRole("alertdialog");
+  await expect(confirmation.getByRole("alert")).toContainText("Registration is closed");
+  await expect(confirmation.getByRole("button", { name: "Withdraw", exact: true })).toBeDisabled();
+  await confirmation.getByRole("button", { name: "Keep as is" }).click();
+  await expect(journey.getByText("Your registered choice is locked.", { exact: false })).toBeVisible();
+  expect(state.withdrawals).toBe(0);
+});
+
+test("only the verified October challenge allows late entry; identical dates do not", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-06T12:00:00.000Z"));
+  const state = createState();
+  state.challenge.id = "146c2824-b499-4d5c-bcb0-dde9a6d785db";
+  state.challenge.startDate = "2026-10-01";
+  state.challenge.endDate = "2026-10-14";
+  state.challenge.registrationCutoffDate = "2026-10-07";
+  state.challenge.phase = "active";
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${state.challenge.id}`);
+  await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toBeEnabled();
+  state.challenge.id = challengeId;
+  state.challenge.registrationCutoffDate = null;
+  await page.goto(`/global-challenges/${challengeId}`);
+  await expect(page.getByTestId("challenge-entry-journey").getByRole("status")).toContainText("Registration is closed.");
+  await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toHaveCount(0);
+  expect(state.posts).toHaveLength(0);
+});
+
+test("an ended challenge points entrants to result review rather than activity that cannot count", async ({ page }) => {
+  const state = createState();
+  state.challenge.startDate = "2020-10-01";
+  state.challenge.endDate = "2020-10-14";
+  state.challenge.phase = "ended";
+  state.entry = { userId, teamId: null };
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await expect(journey.getByText("Next: review the standings below", { exact: false })).toBeVisible();
+  await expect(journey.getByRole("link", { name: "Log an activity" })).toHaveCount(0);
+  await expect(journey.getByRole("link", { name: "Connect a health device" })).toHaveCount(0);
+  expect(state.posts).toHaveLength(0);
+});
