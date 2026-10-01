@@ -31,7 +31,7 @@ function fields(row: Row) {
   return { title: row.title, description: row.description, startDate: row.startDate, endDate: row.endDate,
     teamPrizeCents: row.teamPrizeCents, individualPrizeCents: row.individualPrizeCents };
 }
-async function standings(tx: Tx, row: Row) {
+export async function standings(tx: Tx, row: Row, now = new Date()) {
   const entries = await tx.select().from(globalChallengeEntries).where(eq(globalChallengeEntries.challengeId, row.id));
   // A single statement gives current rows + revisions one MVCC snapshot while
   // sync transactions atomically archive old values and update current rows.
@@ -56,10 +56,10 @@ async function standings(tx: Tx, row: Row) {
     ? await tx.select().from(globalChallengeActivityReviews).where(eq(globalChallengeActivityReviews.challengeId, row.id))
     : [];
   const approved = new Set(approvals.filter(a => a.approved).map(a => `${a.activityId}|${a.effectiveAt.toISOString()}`));
-  const scores = scoreChallenge(entries, history, row.startDate, row.endDate);
+  const scores = scoreChallenge(entries, history, row.startDate, row.endDate, now);
   if (!registrationCutoffDate(row)) return { scores, manualReviews: [] as ManualActivityReview[] };
   const names = new Map(entries.map(e => [e.userId, e.userName]));
-  const manualReviews: ManualActivityReview[] = eligibleVersions(history, row.startDate, row.endDate)
+  const manualReviews: ManualActivityReview[] = eligibleVersions(history, row.startDate, row.endDate, now)
     .filter(v => names.has(v.userId) && v.calories > 0 && needsActivityReview(v.source))
     .map(v => ({
       activityId: v.activityId, effectiveAt: v.effectiveAt.toISOString(), userId: v.userId,
@@ -68,7 +68,7 @@ async function standings(tx: Tx, row: Row) {
       approved: approved.has(`${v.activityId}|${v.effectiveAt.toISOString()}`),
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.userName.localeCompare(b.userName) || a.activityId.localeCompare(b.activityId));
-  return { scores, prizeEligibility: prizeEligibility(entries, history, approved, row.startDate, row.endDate), manualReviews };
+  return { scores, prizeEligibility: prizeEligibility(entries, history, approved, row.startDate, row.endDate, now), manualReviews };
 }
 async function details(tx: Tx, row: Row, userId: string, owner = false): Promise<GlobalChallengeDetails> {
   const [entry] = await tx.select().from(globalChallengeEntries).where(and(

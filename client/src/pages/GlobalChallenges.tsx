@@ -12,6 +12,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useGlobalChallenges, useGlobalChallengeAction, type ChallengeInput } from "@/hooks/use-global-challenges";
 import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
+import PrizePushReminderCard from "@/components/PrizePushReminderCard";
+import { useAuth } from "@/hooks/use-auth";
 import { trackEvent } from "@/lib/analytics";
 
 type OctoberCampaign = {
@@ -195,6 +197,7 @@ function OctoberPushStatusCard() {
 }
 
 export default function GlobalChallenges() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const viewed = useRef(false);
@@ -236,6 +239,7 @@ export default function GlobalChallenges() {
         {list.data?.canManage && <Button onClick={() => setOpen(true)} size="sm" className="shrink-0"><Plus className="mr-1 h-4 w-4" /> Create</Button>}
       </div>
       {list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
+      {user?.isPlatformOwner === true && <PrizePushReminderCard key={user.id} ownerId={user.id} />}
       {list.isLoading ? <div className="space-y-3" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading global challenges…</p><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
         : list.isError ? <Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">Retry to see current registration windows and entry details.</p><Button variant="outline" disabled={list.isFetching} onClick={() => list.refetch()}>{list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card>
         : !list.data?.challenges.length ? <Card className="border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Trophy className="h-9 w-9 text-primary" /><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>

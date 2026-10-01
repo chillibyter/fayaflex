@@ -3,12 +3,16 @@ import admin from "firebase-admin";
 import apn from "@parse/node-apn";
 import { storage } from "./storage";
 import { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from "@shared/schema";
+import { submitFcmCampaignOnce, submitNativeCampaign, type NativeCampaignToken, type NativePushOutcome } from "./campaignPushSender";
 
 type NotificationType = keyof NotificationPrefs;
 
 let webPushReady = false;
 let firebaseReady = false;
+let firebaseCampaignCredential: admin.credential.Credential | null = null;
+let firebaseCampaignProjectId: string | null = null;
 let apnsProviderProd: apn.Provider | null = null;
+let apnsCampaignProvider: apn.Provider | null = null;
 let apnsProviderSandbox: apn.Provider | null = null;
 let apnsBundleId: string | null = null;
 let vapidPublicKey: string | null = null;
@@ -54,12 +58,17 @@ function initFirebase() {
   }
   try {
     const serviceAccount = JSON.parse(raw);
+    const credential = admin.credential.cert(serviceAccount);
     if (!admin.apps.length) {
       admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
+        credential,
       });
     }
     firebaseReady = true;
+    if (typeof serviceAccount.project_id === "string" && serviceAccount.project_id) {
+      firebaseCampaignCredential = credential;
+      firebaseCampaignProjectId = serviceAccount.project_id;
+    }
     console.log("[Push] Firebase Admin (FCM) initialized");
   } catch (e: any) {
     console.error("[Push] Failed to initialize Firebase Admin:", e.message);
@@ -128,6 +137,12 @@ function initApns() {
     apnsProviderProd = new apn.Provider({
       token: { key, keyId: prodKeyId, teamId },
       production: true,
+    });
+    // The SDK defaults to three reconnect/retry attempts. Owner-approved
+    // campaigns require a separate, no-retry transport; keep legacy sends as-is.
+    apnsCampaignProvider = new apn.Provider({
+      token: { key, keyId: prodKeyId, teamId }, production: true,
+      connectionRetryLimit: 0, requestTimeout: 25_000,
     });
     console.log(`[Push] APNs prod initialized (keyId=${prodKeyId})`);
   } catch (e: any) {
@@ -218,6 +233,45 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload): 
 export async function sendCampaignNativePush(tokens: Array<{ id: string; token: string; platform: string; webSubscription: any }>, payload: PushPayload) {
   await Promise.all(tokens.filter(t => t.platform === "ios" || t.platform === "android")
     .map(t => sendToToken(t, payload, true)));
+}
+
+export function campaignNativePushReady(token: NativeCampaignToken): boolean {
+  if (token.platform !== "ios" && token.platform !== "android") return false;
+  return token.platform === "ios" && APNS_TOKEN_REGEX.test(token.token)
+    ? Boolean(apnsCampaignProvider && apnsBundleId)
+    : Boolean(firebaseReady && firebaseCampaignCredential && firebaseCampaignProjectId);
+}
+
+// Detailed, single-attempt sender for owner-approved one-offs. "accepted" means
+// submitted to APNs/FCM, never proof of device delivery. Unlike legacy helpers,
+// it does not swallow errors, prune tokens, or send to both APNs environments.
+export async function sendCampaignNativePushDetailed(tokens: NativeCampaignToken[], payload: PushPayload) {
+  return submitNativeCampaign(tokens, payload, {
+    ready: campaignNativePushReady,
+    async submit(token): Promise<NativePushOutcome> {
+      if (token.platform === "ios" && APNS_TOKEN_REGEX.test(token.token)) {
+        const note = new apn.Notification();
+        note.topic = apnsBundleId!;
+        note.pushType = "alert";
+        note.priority = 10;
+        note.expiry = Math.floor(Date.now() / 1000) + 3600;
+        note.collapseId = `${payload.data?.campaignId ?? payload.type}-${token.id}`.slice(0, 64);
+        note.alert = { title: payload.title, body: payload.body };
+        note.sound = "default";
+        note.payload = { url: payload.url || "/", type: payload.type, ...(payload.data || {}) };
+        const result = await apnsCampaignProvider!.send(note, token.token);
+        if (result.sent.length > 0 && result.failed.length === 0) return "accepted";
+        if (result.sent.length === 0 && result.failed.length > 0 &&
+            result.failed.every(failure => Boolean(failure.response?.reason) && !failure.error)) return "rejected";
+        return "uncertain";
+      }
+      // Firebase Admin's messaging.send retries ECONNRESET/timeouts/503 up to
+      // four times internally. Use the supported FCM HTTP v1 API for this
+      // at-most-once campaign, with an Admin credential only for OAuth. Token
+      // acquisition may retry safely; notification POSTs never do.
+      return submitFcmCampaignOnce(firebaseCampaignProjectId!, token, payload, firebaseCampaignCredential!);
+    },
+  });
 }
 
 async function sendToToken(t: { id: string; token: string; platform: string; webSubscription: any }, payload: PushPayload, strict = false) {
