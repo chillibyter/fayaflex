@@ -1,0 +1,91 @@
+{
+  "sourceHashChecks": {
+    "runtimeShaMatched": true,
+    "sources": [
+      {
+        "builder": true,
+        "data": true,
+        "id": "daily"
+      },
+      {
+        "builder": true,
+        "data": true,
+        "id": "events"
+      },
+      {
+        "builder": true,
+        "data": true,
+        "id": "pages"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "daily",
+      "headline": "1 October records 521 pageviews; 2 October adds 426",
+      "previewHeightPx": 544,
+      "previewWidthPx": 544,
+      "runtime": {
+        "global": "AttaChartPreview",
+        "integrity": "sha256-1bQrE3qBO7WrAKTFz11d6f6bOK+Ex2MVNClEqtvcN7A=",
+        "sha256": "d5b42b137a813bb5ab00a4c5cf5d5de9fe9b38af84c76315342944aadbdc37b0",
+        "url": "https://replit-cdn.com/atta-chart-preview/atta-chart-preview.d5b42b137a81.js"
+      },
+      "sourceHashes": {
+        "builderSha256": "7e8ff1677552e39c77d89d22967402e27dc03332f24b58a61ba3c30935d01ba8",
+        "dataSha256": "1d54d1c94ea3c2b1f56ee3bb14314146c381a49b9f93c944d713e830d7fbced9"
+      },
+      "vizType": "singleColumn"
+    },
+    {
+      "id": "events",
+      "headline": "No-data sync signals lead the 508 recorded events",
+      "previewHeightPx": 544,
+      "previewWidthPx": 544,
+      "runtime": {
+        "global": "AttaChartPreview",
+        "integrity": "sha256-1bQrE3qBO7WrAKTFz11d6f6bOK+Ex2MVNClEqtvcN7A=",
+        "sha256": "d5b42b137a813bb5ab00a4c5cf5d5de9fe9b38af84c76315342944aadbdc37b0",
+        "url": "https://replit-cdn.com/atta-chart-preview/atta-chart-preview.d5b42b137a81.js"
+      },
+      "sourceHashes": {
+        "builderSha256": "43e7733fa916140a3c129c82ca5d462fc86f97f122ff633597cf2bf080bee240",
+        "dataSha256": "b86f3abc12193c4caffd0da9f00532d07495a3864cfaf7c9a8198bf1d8de8c54"
+      },
+      "vizType": "singleBar"
+    },
+    {
+      "id": "pages",
+      "headline": "Home and leaderboard account for 679 pageviews",
+      "previewHeightPx": 544,
+      "previewWidthPx": 544,
+      "runtime": {
+        "global": "AttaChartPreview",
+        "integrity": "sha256-1bQrE3qBO7WrAKTFz11d6f6bOK+Ex2MVNClEqtvcN7A=",
+        "sha256": "d5b42b137a813bb5ab00a4c5cf5d5de9fe9b38af84c76315342944aadbdc37b0",
+        "url": "https://replit-cdn.com/atta-chart-preview/atta-chart-preview.d5b42b137a81.js"
+      },
+      "sourceHashes": {
+        "builderSha256": "cc25d4f80cef83a1a912f70f22771f15b979d5e0ac63c3b37b7ff48e8ef04d84",
+        "dataSha256": "8312048176b6258ad6496a697f9981eb4fbbee5b54fcffdd52364432536446dd"
+      },
+      "vizType": "singleBar"
+    }
+  ],
+  "htmlBytes": 24464,
+  "finalPdf": {
+    "pages": 7,
+    "format": "A4",
+    "bytes": 188009,
+    "encrypted": false,
+    "allPagesVisuallyInspected": true,
+    "orphanFooterCorrected": true
+  },
+  "reportBrowserChecks": {
+    "desktopWidth": 1060,
+    "mobileWidth": 402,
+    "horizontalOverflow": false,
+    "pageErrors": 0,
+    "chartErrors": 0
+  }
+}

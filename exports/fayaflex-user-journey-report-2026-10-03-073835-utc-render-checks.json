@@ -1,0 +1,14 @@
+{
+  "errors": [],
+  "chartErrors": [],
+  "desktop": {
+    "width": 1060,
+    "scrollWidth": 1060
+  },
+  "mobile": {
+    "width": 402,
+    "scrollWidth": 402,
+    "chartErrors": []
+  },
+  "pdfChartSubstitution": "temporary browser DOM only; delivered HTML remains interactive"
+}
