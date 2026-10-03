@@ -4,6 +4,7 @@ import { Link, PreviewControls, PreviewProvider, useGlobalChallenge, useGlobalCh
 import { formatChallengeDate, formatRand } from "./_GlobalChallengeForm";
 import { IntuitiveForm } from "./_IntuitiveForm";
 import "./_intuitive.css";
+import "./Intuitive.css";
 
 type ConfirmAction = "publish" | "cancel" | "delete" | "finalize" | "withdraw";
 const confirmContent: Record<ConfirmAction, { title: string; description: string; warning?: string; button: string }> = {
@@ -97,7 +98,7 @@ function ChallengeDetail() {
   return <main className="faya-intuitive">
     <details className="fi-preview-toggle"><summary>Design preview settings <ChevronDown size={14} /></summary><PreviewControls /></details>
     <div className="fi-container">
-      <header className="fi-topbar"><Link href="/global-challenges" className="fi-brand" aria-label="FayaFlex challenges"><span className="fi-brand-mark"><Footprints size={19} strokeWidth={2.6} /></span>fayaflex<span style={{ color: "#75a661" }}>.</span></Link><span className="fi-top-right">Community challenge</span></header>
+      <header className="fi-topbar"><Link href="/global-challenges" className="fi-brand" aria-label="FayaFlex challenges"><img className="fi-live-logo" src="/__mockup/images/challenge-intuitive-fayaflex-logo.webp" alt="" />FayaFlex</Link><span className="fi-top-right">Community challenge</span></header>
       <Link href="/global-challenges" className="fi-back"><ArrowLeft size={15} /> All challenges</Link>
       <section className="fi-hero" aria-labelledby="challenge-title">
         <div className="fi-hero-content">
