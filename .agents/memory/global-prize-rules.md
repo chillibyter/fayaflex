@@ -31,3 +31,9 @@ Resolve privileged accounts independently in development and production.
 **Why:** The same confirmed owner login has different account IDs in the two databases. A development role grant does not provision production access.
 
 **How to apply:** Verify the target account in the intended environment and use environment-specific server configuration or an explicit role grant. Never copy an account ID from development into production authorization without checking it.
+
+The approved simpler challenge experience must retain the current live FayaFlex logo and reuse the running-team photograph from the existing social banners, rather than a newly generated image or mockup logo.
+
+**Why:** The owner explicitly requested continuity with the live brand and existing campaign artwork when approving the challenge design.
+
+**How to apply:** Preserve those assets during subsequent challenge design work. Treat mockup text as illustrative, not authoritative: production registration exceptions, prize eligibility and owner audit requirements remain in force.

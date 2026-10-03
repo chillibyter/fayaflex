@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { challengeEntryCutoff } from "@shared/globalChallenge";
 import { Link, useParams, useLocation } from "wouter";
-import { ArrowLeft, CalendarDays, Crown, Flame, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Flag, Footprints, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useGlobalChallenges, useGlobalChallenge, useGlobalChallengeAction, useMyTeams, type ChallengeInput, type ChallengeDetails } from "@/hooks/use-global-challenges";
 import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
 import ChallengePrizeEligibility from "@/components/ChallengePrizeEligibility";
+import ChallengeExperience from "@/components/ChallengeExperience";
 import { trackEvent } from "@/lib/analytics";
 
 type ConfirmAction = "publish" | "cancel" | "delete" | "finalize" | "withdraw";
@@ -174,7 +174,7 @@ export default function GlobalChallengeDetail() {
   if (detail.isLoading || list.isLoading) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-6" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading challenge and entry status…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-52 w-full" /><Skeleton className="h-64 w-full" /></div>;
   if (detail.isError || list.isError || !detail.data) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-8"><Link href="/global-challenges" className="text-sm text-primary">Back to global challenges</Link><Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Could not load this challenge or confirm your entry status.</p><p className="text-sm text-muted-foreground">Entry actions are unavailable until the challenge loads. Your existing entry has not been changed.</p><Button variant="outline" disabled={detail.isFetching || list.isFetching} onClick={() => { detail.refetch(); list.refetch(); }}>{detail.isFetching || list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card></div>;
   if (!challenge) return null;
-  const { entry, entriesCount, rules } = detail.data;
+  const { entry, entriesCount } = detail.data;
   const registrationText = challenge.registrationCutoffDate
     ? `through 6 October 2026 (closes 00:00 on ${formatChallengeDate(challenge.registrationCutoffDate)} SAST)`
     : `before ${formatChallengeDate(challenge.startDate)} SAST`;
@@ -193,20 +193,19 @@ export default function GlobalChallengeDetail() {
     return `${names.join(", ")} · ${formatRand(split.shareCents)} each${split.remainderCents ? ` · ${formatRand(split.remainderCents)} rounding remainder` : ""}`;
   };
   return (
-    <div className="mx-auto max-w-screen-lg space-y-5 px-4 py-6 pb-24">
-      <Link href="/global-challenges" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All global challenges</Link>
-      <div className="space-y-2"><div className="flex flex-wrap items-center gap-2"><Badge variant="secondary" className="capitalize">{challenge.phase}</Badge><span className="text-xs text-muted-foreground">Africa/Johannesburg (SAST)</span></div><h1 className="text-3xl font-bold tracking-tight">{challenge.title}</h1><p className="text-muted-foreground">{challenge.description || "A shared activity challenge for the FayaFlex community."}</p></div>
-       <Card><CardContent className="grid gap-4 p-5 sm:grid-cols-3"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Challenge window</p><p className="mt-1 flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-primary" /> {formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</p><p className="mt-1 text-xs text-muted-foreground">End date included, SAST</p><p className="mt-1 text-xs text-muted-foreground">Entry and team choice {registrationText}.</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Team prize</p><p className="mt-1 text-xl font-bold">{formatRand(challenge.teamPrizeCents)}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Individual prize</p><p className="mt-1 text-xl font-bold">{formatRand(challenge.individualPrizeCents)}</p></div></CardContent></Card>
-      <ChallengePrizeEligibility detail={detail.data} canManage={canManage} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />
-      {canManage && <Card><CardHeader><CardTitle className="text-base">Owner controls</CardTitle></CardHeader><CardContent className="flex flex-wrap gap-2 pt-0">
+    <>
+    <ChallengeExperience detail={detail.data}
+      eligibility={<ChallengePrizeEligibility detail={detail.data} canManage={canManage} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />}
+      allocation={finished && challenge.results && <Card><CardHeader><CardTitle className="text-lg">Prize allocation</CardTitle></CardHeader><CardContent className="space-y-4 pt-0 text-sm"><div><p className="font-semibold">Team prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("teamPrize")}</p></div><div><p className="font-semibold">Individual prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("individualPrize")}</p></div><p className="text-xs text-muted-foreground">Ties split the prize equally. Cash payout is arranged manually after owner review.</p></CardContent></Card>}
+      owner={canManage && <Card><CardHeader><span className="fi-kicker">Only you can see this</span><CardTitle className="text-base">Owner controls</CardTitle></CardHeader><CardContent className="flex flex-wrap gap-2 pt-0">
         {canEdit && <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>Edit</Button>}
         {challenge.status === "draft" && <><Button disabled={busy || challenge.teamPrizeCents <= 0 || challenge.individualPrizeCents <= 0} onClick={() => setConfirm("publish")}>Publish</Button><Button variant="destructive" disabled={busy} onClick={() => setConfirm("delete")}>Delete draft</Button></>}
         {challenge.status === "published" && challenge.phase !== "ended" && <Button variant="destructive" disabled={busy} onClick={() => setConfirm("cancel")}>Cancel challenge</Button>}
         {challenge.status === "published" && challenge.phase === "ended" && <><Button disabled={busy || detail.data.prizeEligibility?.eligible === false} onClick={() => setConfirm("finalize")}>Finalize results</Button><Button variant="destructive" disabled={busy} onClick={() => setConfirm("cancel")}>Cancel challenge</Button></>}
         {challenge.status === "draft" && (challenge.teamPrizeCents <= 0 || challenge.individualPrizeCents <= 0) && <p className="w-full text-xs text-muted-foreground">Set positive team and individual prizes to publish.</p>}
         {challenge.status === "published" && challenge.phase === "upcoming" && entriesCount > 0 && <p className="w-full text-xs text-muted-foreground">Editing is locked because participants have entered.</p>}
-      </CardContent></Card>}
-      <Card data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><CardTitle className="text-base">{entry ? "Your entry" : canEnter ? "Enter the challenge" : "Entry unavailable"}</CardTitle></CardHeader><CardContent className="space-y-3 pt-0">
+      </CardContent></Card>}>
+      <Card className="fi-card fi-action fi-entry-card" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
         {entry && <p className="text-sm">You're entered{entry.teamId ? ` with ${teams.data?.find(t => t.id === entry.teamId)?.name ?? "your team"}` : " as an individual"}. {canEnter ? `You can change your team or withdraw ${registrationText}.` : "Your registered choice is locked."}</p>}
         {entryFeedback && <p role={entryFeedback.kind === "error" ? "alert" : "status"} className={`text-sm ${entryFeedback.kind === "error" ? "text-destructive" : "font-medium"}`}>{entryFeedback.message}</p>}
         {pendingEntry && <p role="status" className="text-sm text-muted-foreground">{pendingEntry === "enter" ? "Submitting your entry…" : pendingEntry === "update" ? "Saving your team choice…" : "Withdrawing your entry…"} Please wait for confirmation.</p>}
@@ -216,14 +215,18 @@ export default function GlobalChallengeDetail() {
             {teams.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading your eligible teams before you can choose an entry…</p>}
             {teams.isError && <div role="alert" className="space-y-2 text-sm text-destructive"><p>Could not load your teams. Entry and team changes are unavailable until your teams load.</p><Button variant="outline" size="sm" disabled={teams.isFetching} onClick={() => teams.refetch()}>{teams.isFetching ? "Retrying teams…" : "Retry loading teams"}</Button></div>}
             {!teams.isLoading && !teams.isError && !teams.data?.length && <p className="text-sm text-muted-foreground">You don't belong to an eligible team yet. You can enter individually now, or <Link href="/teams" className="text-primary underline">join a team</Link> before choosing it here.</p>}
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="fi-options" role="group" aria-label="Choose how to enter">
+              <button type="button" className="fi-option" aria-pressed={teamId === "individual"} disabled={teams.isLoading || teams.isError || busy} onClick={() => { setTeamId("individual"); setEntryFeedback(null); }}><span className="fi-option-icon"><Footprints size={20} /></span><span><strong>Just me</strong><small>Compete in individual standings.</small></span></button>
+              <button type="button" className="fi-option" aria-pressed={teamId !== "individual"} disabled={teams.isLoading || teams.isError || busy || !teams.data?.length} onClick={() => { if (teamId === "individual" && teams.data?.[0]) setTeamId(teams.data[0].id); setEntryFeedback(null); }}><span className="fi-option-icon"><Users size={20} /></span><span><strong>With my team</strong><small>Count for your team and yourself.</small></span></button>
+            </div>
+            <div className="flex flex-col gap-2">
               <Select value={teamId} onValueChange={value => { setTeamId(value); setEntryFeedback(null); }} disabled={teams.isLoading || teams.isError || busy}>
-                <SelectTrigger aria-label="Entry type or team" className="w-full sm:w-64"><SelectValue placeholder="Choose entry" /></SelectTrigger>
+                <SelectTrigger aria-label="Entry type or team" className="fi-select"><SelectValue placeholder="Choose entry" /></SelectTrigger>
                 <SelectContent><SelectItem value="individual">Individual only</SelectItem>{teams.data?.map(team => <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>)}</SelectContent>
               </Select>
               {entry
                 ? <><Button variant="outline" disabled={busy || teams.isLoading || teams.isError || (entry.teamId ?? "individual") === teamId} onClick={() => void changeEntry("update")}>{pendingEntry === "update" ? "Updating…" : entryFeedback?.kind === "error" && entryFeedback.operation === "update" ? "Try update again" : "Update team"}</Button><Button variant="outline" disabled={busy} onClick={() => { setEntryFeedback(null); setConfirm("withdraw"); }}>Withdraw entry</Button></>
-                : <Button disabled={busy || teams.isLoading || teams.isError} onClick={() => void changeEntry("enter")}>{pendingEntry === "enter" ? "Entering…" : entryFeedback?.kind === "error" && entryFeedback.operation === "enter" ? "Try entry again" : "Enter challenge"}</Button>}
+                : <Button className="fi-button full" disabled={busy || teams.isLoading || teams.isError} onClick={() => void changeEntry("enter")}>{pendingEntry === "enter" ? "Entering…" : entryFeedback?.kind === "error" && entryFeedback.operation === "enter" ? "Try entry again" : "Enter challenge"}</Button>}
             </div>
           </>}
         {entryFeedback?.kind === "error" && <Button variant="outline" size="sm" disabled={busy || detail.isFetching} onClick={() => { detail.refetch(); teams.refetch(); }}>{detail.isFetching ? "Refreshing entry…" : "Refresh entry status"}</Button>}
@@ -232,17 +235,12 @@ export default function GlobalChallengeDetail() {
           : <><p className="text-sm font-medium">Next: build your score during the challenge window.</p><div className="flex flex-wrap gap-3 text-sm"><Link href="/track?tab=manual" className="text-primary underline">Log an activity</Link><Link href="/track?tab=devices" className="text-primary underline">Connect a health device</Link></div><p className="text-xs text-muted-foreground">Only eligible activity within the challenge dates counts. Review the rules below.</p></>}</div>}
       </CardContent></Card>
        {challenge.status === "published" && <p className="text-sm text-muted-foreground">{entriesCount} {entriesCount === 1 ? "person has" : "people have"} entered. {canEnter ? `Entry, withdrawal and team choice remain open ${registrationText}.` : "Entry, withdrawal and team choice are closed; the registered team denominator is frozen."}</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Users className="h-5 w-5 text-primary" /> Team {finished ? "results" : "standings"}</CardTitle></CardHeader><CardContent className="space-y-2 pt-0">{standings.length ? standings.map(row => <div key={row.teamId} className="flex items-center gap-3 border-b py-3 last:border-0"><span className="w-7 text-sm font-bold text-primary">#{row.rank}</span><div className="min-w-0 flex-1"><p className="truncate font-semibold">{row.name}</p><p className="text-xs text-muted-foreground">{row.memberCount} registered {row.memberCount === 1 ? "member" : "members"} · {row.calories.toLocaleString()} total cal</p></div><span className="text-right font-semibold">{row.averageCalories.toLocaleString()}<span className="block text-xs font-normal text-muted-foreground">avg cal</span></span></div>) : <p className="py-5 text-sm text-muted-foreground">No team scores yet.</p>}</CardContent></Card>
-        <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Flame className="h-5 w-5 text-primary" /> Individual {finished ? "results" : "standings"}</CardTitle></CardHeader><CardContent className="space-y-2 pt-0">{individuals.length ? individuals.map(row => <div key={row.userId} className="flex items-center gap-3 border-b py-3 last:border-0"><span className="w-7 text-sm font-bold text-primary">#{row.rank}</span><p className="min-w-0 flex-1 truncate font-semibold">{row.name}</p><span className="font-semibold">{row.calories.toLocaleString()} <span className="text-xs font-normal text-muted-foreground">cal</span></span></div>) : <p className="py-5 text-sm text-muted-foreground">No individual scores yet.</p>}</CardContent></Card>
-      </div>
-      {finished && challenge.results && <Card><CardHeader><CardTitle className="text-lg">Prize allocation</CardTitle></CardHeader><CardContent className="grid gap-4 pt-0 text-sm sm:grid-cols-2"><div><p className="font-semibold">Team prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("teamPrize")}</p></div><div><p className="font-semibold">Individual prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("individualPrize")}</p></div><p className="sm:col-span-2 text-xs text-muted-foreground">Ties split the prize equally. Cash payout is arranged manually after owner review.</p></CardContent></Card>}
-      <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Crown className="h-5 w-5 text-primary" /> How it works</CardTitle></CardHeader><CardContent className="space-y-3 pt-0 text-sm text-muted-foreground"><ul className="list-disc space-y-2 pl-5">{rules.map((rule, index) => <li key={index}>{rule}</li>)}</ul><p>Team rank is based on average calories per registered member, including members with zero calories. Individual rank uses total calories. Daily calories are capped to avoid duplicate activity counting.</p><p>Only positive scores can win. Tied winners split the relevant prize equally. Results are subject to owner review; cash payouts are handled manually.</p>{challenge.phase === "ended" && <p className="font-medium text-foreground">Challenge ended. Standings are awaiting owner review and finalization.</p>}{finished && <p className="font-medium text-foreground">Results finalized{challenge.finalizedAt ? ` on ${formatChallengeDate(challenge.finalizedAt)}` : ""}. Payouts are manual.</p>}</CardContent></Card>
+    </ChallengeExperience>
       <Dialog open={editing} onOpenChange={value => { if (!action.isPending) setEditing(value); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Edit challenge</DialogTitle><DialogDescription>Changes save without publishing.</DialogDescription></DialogHeader><GlobalChallengeForm key={challenge.id} initial={challenge} pending={action.isPending} onSubmit={save} onCancel={() => setEditing(false)} /></DialogContent></Dialog>
       <AlertDialog open={!!confirm} onOpenChange={value => { if (!value && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirm && confirmations[confirm].title}</AlertDialogTitle><AlertDialogDescription>{confirm && confirmations[confirm].description}</AlertDialogDescription></AlertDialogHeader>
         {confirm === "withdraw" && !canEnter && <p role="alert" className="text-sm text-destructive">{blockedText}</p>}
         {confirm === "withdraw" && entryFeedback?.kind === "error" && entryFeedback.operation === "withdraw" && <p role="alert" className="text-sm text-destructive">{entryFeedback.message}</p>}
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep as is</AlertDialogCancel><AlertDialogAction disabled={busy || (confirm === "withdraw" && !canEnter)} onClick={event => { event.preventDefault(); onConfirm(); }}>{busy ? "Working…" : confirm === "withdraw" && entryFeedback?.kind === "error" && entryFeedback.operation === "withdraw" ? "Try withdrawal again" : confirm && confirmations[confirm].button}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-    </div>
+    </>
   );
 }
