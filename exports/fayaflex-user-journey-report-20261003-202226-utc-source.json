@@ -1,0 +1,735 @@
+{
+  "bounds": {
+    "start": "2026-09-26 20:22:26",
+    "end": "2026-10-03 20:22:26"
+  },
+  "queries": {
+    "monthly": "SELECT toStartOfMonth(created_at) AS month, countIf(event_type = 1) AS pageviews, uniqIf(session_id,event_type = 1) AS approximate_visitors, countIf(event_type = 2) AS custom_events FROM website_event WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') GROUP BY month ORDER BY month LIMIT 3",
+    "daily": "SELECT toDate(created_at) AS day, countIf(event_type = 1) AS pageviews, countIf(event_type = 2) AS custom_events FROM website_event WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') GROUP BY day ORDER BY day LIMIT 8",
+    "events": "SELECT event_name,count() AS occurrences FROM website_event WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') AND event_type = 2 GROUP BY event_name ORDER BY occurrences DESC,event_name LIMIT 80",
+    "pages": "SELECT multiIf(url_path IN ('/','/auth','/dashboard','/leaderboard','/profile','/teams','/global-challenges','/notifications','/track','/team-selection','/health-devices'),url_path,startsWith(url_path,'/global-challenges/'),'Challenge detail',startsWith(url_path,'/teams/'),'Team detail',startsWith(url_path,'/invite'),'Invite routes',startsWith(url_path,'/profile/'),'Profile detail','Other routes') AS page_group,count() AS pageviews FROM website_event WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') AND event_type = 1 GROUP BY page_group ORDER BY pageviews DESC LIMIT 30",
+    "properties": "SELECT event_name,data_key,string_value AS category,count() AS occurrences FROM event_data WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') AND data_type IN (1,3) AND ((data_key='provider' AND string_value IN ('apple_health','android_health','huawei_health','garmin_connect','native_health','multiple')) OR (data_key='location' AND string_value IN ('health_devices','bottom_navigation','automatic_sync','oauth_callback','activation_checklist','list','detail')) OR (data_key='reason' AND string_value IN ('service_unavailable','permission_unavailable','read_failed','upload_failed','invalid_response','unknown','check_not_granted','request_not_granted','settings_opened','authorization_failed')) OR (data_key='outcome' AND string_value IN ('data_synced','no_new_data','failed')) OR (data_key='action' AND string_value IN ('connect_health','log_activity','join_team')) OR (data_key='presentation' AND string_value IN ('compact','expanded')) OR (data_key='method' AND string_value IN ('password','google','apple','passkey')) OR (data_key='intent' AND string_value IN ('login','signup')) OR (data_key='operation' AND string_value IN ('connect','sync'))) GROUP BY event_name,data_key,category ORDER BY event_name,data_key,occurrences DESC LIMIT 180",
+    "sequences": "SELECT month,countIf(challenge_step>=1) AS challenge_started_sessions,countIf(challenge_step>=2) AS challenge_ordered_success_sessions,countIf(health_step>=1) AS health_started_sessions,countIf(health_step>=2) AS health_ordered_connected_sessions FROM (SELECT toStartOfMonth(created_at) AS month,session_id,windowFunnel(1800,'strict_increase')(created_at,event_type=2 AND event_name='global_challenge_entry_started',event_type=2 AND event_name='global_challenge_entry_succeeded') AS challenge_step,windowFunnel(1800,'strict_increase')(created_at,event_type=2 AND event_name='health_connect_started',event_type=2 AND event_name='health_connected') AS health_step FROM website_event WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') GROUP BY month,session_id) GROUP BY month ORDER BY month LIMIT 3",
+    "challengeProperties": "SELECT event_name,data_key,string_value AS category,count() AS occurrences FROM event_data WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') AND data_type=1 AND ((data_key='location' AND string_value IN ('challenge_list','challenge_detail')) OR (data_key='entry_type' AND string_value IN ('team','individual')) OR (data_key='role' AND string_value IN ('owner','participant')) OR (data_key='entry_status' AND string_value IN ('entered','not_entered'))) AND startsWith(event_name,'global_challenge') GROUP BY event_name,data_key,category ORDER BY event_name,data_key,category LIMIT 30",
+    "failurePairs": "SELECT provider,location,reason,count() AS occurrences FROM (SELECT event_id,maxIf(string_value,data_key='provider') AS provider,maxIf(string_value,data_key='location') AS location,maxIf(string_value,data_key='reason') AS reason FROM event_data WHERE created_at >= toDateTime('2026-09-26 20:22:26','UTC') AND created_at < toDateTime('2026-10-03 20:22:26','UTC') AND event_name='health_sync_failed' AND data_key IN ('provider','location','reason') AND string_value IN ('apple_health','android_health','huawei_health','garmin_connect','native_health','multiple','health_devices','bottom_navigation','automatic_sync','service_unavailable','permission_unavailable','read_failed','upload_failed','invalid_response','unknown') GROUP BY event_id) GROUP BY provider,location,reason ORDER BY occurrences DESC LIMIT 15"
+  },
+  "results": {
+    "monthly": {
+      "ok": true,
+      "rowCount": 2,
+      "rows": [
+        {
+          "approximate_visitors": 19,
+          "custom_events": 6,
+          "month": "2026-09-01",
+          "pageviews": 292
+        },
+        {
+          "approximate_visitors": 84,
+          "custom_events": 744,
+          "month": "2026-10-01",
+          "pageviews": 1284
+        }
+      ]
+    },
+    "daily": {
+      "ok": true,
+      "rowCount": 5,
+      "rows": [
+        {
+          "custom_events": 3,
+          "day": "2026-09-29",
+          "pageviews": 73
+        },
+        {
+          "custom_events": 3,
+          "day": "2026-09-30",
+          "pageviews": 219
+        },
+        {
+          "custom_events": 166,
+          "day": "2026-10-01",
+          "pageviews": 521
+        },
+        {
+          "custom_events": 293,
+          "day": "2026-10-02",
+          "pageviews": 426
+        },
+        {
+          "custom_events": 285,
+          "day": "2026-10-03",
+          "pageviews": 337
+        }
+      ]
+    },
+    "events": {
+      "ok": true,
+      "rowCount": 23,
+      "rows": [
+        {
+          "event_name": "health_sync_no_data",
+          "occurrences": 224
+        },
+        {
+          "event_name": "global_challenge_viewed",
+          "occurrences": 181
+        },
+        {
+          "event_name": "health_sync_completed",
+          "occurrences": 126
+        },
+        {
+          "event_name": "health_sync_started",
+          "occurrences": 103
+        },
+        {
+          "event_name": "activity_logged",
+          "occurrences": 16
+        },
+        {
+          "event_name": "health_sync_failed",
+          "occurrences": 13
+        },
+        {
+          "event_name": "auth_started",
+          "occurrences": 12
+        },
+        {
+          "event_name": "auth_completed",
+          "occurrences": 9
+        },
+        {
+          "event_name": "activation_action_selected",
+          "occurrences": 8
+        },
+        {
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 8
+        },
+        {
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 6
+        },
+        {
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 6
+        },
+        {
+          "event_name": "health_connect_started",
+          "occurrences": 6
+        },
+        {
+          "event_name": "health_connected",
+          "occurrences": 6
+        },
+        {
+          "event_name": "activation_deferred",
+          "occurrences": 5
+        },
+        {
+          "event_name": "health_permission_requested",
+          "occurrences": 5
+        },
+        {
+          "event_name": "activation_completed",
+          "occurrences": 4
+        },
+        {
+          "event_name": "team_joined",
+          "occurrences": 4
+        },
+        {
+          "event_name": "auth_failed",
+          "occurrences": 2
+        },
+        {
+          "event_name": "global_challenge_entry_update_started",
+          "occurrences": 2
+        },
+        {
+          "event_name": "global_challenge_entry_update_succeeded",
+          "occurrences": 2
+        },
+        {
+          "event_name": "health_permission_attention",
+          "occurrences": 1
+        },
+        {
+          "event_name": "team_created",
+          "occurrences": 1
+        }
+      ]
+    },
+    "pages": {
+      "ok": true,
+      "rowCount": 13,
+      "rows": [
+        {
+          "page_group": "/",
+          "pageviews": 550
+        },
+        {
+          "page_group": "/leaderboard",
+          "pageviews": 276
+        },
+        {
+          "page_group": "/profile",
+          "pageviews": 158
+        },
+        {
+          "page_group": "/global-challenges",
+          "pageviews": 155
+        },
+        {
+          "page_group": "Challenge detail",
+          "pageviews": 128
+        },
+        {
+          "page_group": "/teams",
+          "pageviews": 124
+        },
+        {
+          "page_group": "Team detail",
+          "pageviews": 50
+        },
+        {
+          "page_group": "Other routes",
+          "pageviews": 42
+        },
+        {
+          "page_group": "/track",
+          "pageviews": 31
+        },
+        {
+          "page_group": "/auth",
+          "pageviews": 23
+        },
+        {
+          "page_group": "/notifications",
+          "pageviews": 22
+        },
+        {
+          "page_group": "/dashboard",
+          "pageviews": 14
+        },
+        {
+          "page_group": "/team-selection",
+          "pageviews": 3
+        }
+      ]
+    },
+    "properties": {
+      "ok": true,
+      "rowCount": 58,
+      "rows": [
+        {
+          "category": "connect_health",
+          "data_key": "action",
+          "event_name": "activation_action_selected",
+          "occurrences": 5
+        },
+        {
+          "category": "join_team",
+          "data_key": "action",
+          "event_name": "activation_action_selected",
+          "occurrences": 3
+        },
+        {
+          "category": "compact",
+          "data_key": "presentation",
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 4
+        },
+        {
+          "category": "expanded",
+          "data_key": "presentation",
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 4
+        },
+        {
+          "category": "join_team",
+          "data_key": "action",
+          "event_name": "activation_completed",
+          "occurrences": 2
+        },
+        {
+          "category": "connect_health",
+          "data_key": "action",
+          "event_name": "activation_completed",
+          "occurrences": 2
+        },
+        {
+          "category": "activation_checklist",
+          "data_key": "location",
+          "event_name": "activation_deferred",
+          "occurrences": 4
+        },
+        {
+          "category": "login",
+          "data_key": "intent",
+          "event_name": "auth_completed",
+          "occurrences": 7
+        },
+        {
+          "category": "signup",
+          "data_key": "intent",
+          "event_name": "auth_completed",
+          "occurrences": 2
+        },
+        {
+          "category": "password",
+          "data_key": "method",
+          "event_name": "auth_completed",
+          "occurrences": 4
+        },
+        {
+          "category": "apple",
+          "data_key": "method",
+          "event_name": "auth_completed",
+          "occurrences": 3
+        },
+        {
+          "category": "google",
+          "data_key": "method",
+          "event_name": "auth_completed",
+          "occurrences": 2
+        },
+        {
+          "category": "login",
+          "data_key": "intent",
+          "event_name": "auth_failed",
+          "occurrences": 2
+        },
+        {
+          "category": "password",
+          "data_key": "method",
+          "event_name": "auth_failed",
+          "occurrences": 2
+        },
+        {
+          "category": "login",
+          "data_key": "intent",
+          "event_name": "auth_started",
+          "occurrences": 10
+        },
+        {
+          "category": "signup",
+          "data_key": "intent",
+          "event_name": "auth_started",
+          "occurrences": 2
+        },
+        {
+          "category": "password",
+          "data_key": "method",
+          "event_name": "auth_started",
+          "occurrences": 6
+        },
+        {
+          "category": "apple",
+          "data_key": "method",
+          "event_name": "auth_started",
+          "occurrences": 3
+        },
+        {
+          "category": "google",
+          "data_key": "method",
+          "event_name": "auth_started",
+          "occurrences": 3
+        },
+        {
+          "category": "health_devices",
+          "data_key": "location",
+          "event_name": "health_connect_started",
+          "occurrences": 6
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_connect_started",
+          "occurrences": 5
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_connect_started",
+          "occurrences": 1
+        },
+        {
+          "category": "health_devices",
+          "data_key": "location",
+          "event_name": "health_connected",
+          "occurrences": 6
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_connected",
+          "occurrences": 5
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_connected",
+          "occurrences": 1
+        },
+        {
+          "category": "automatic_sync",
+          "data_key": "location",
+          "event_name": "health_permission_attention",
+          "occurrences": 1
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_permission_attention",
+          "occurrences": 1
+        },
+        {
+          "category": "check_not_granted",
+          "data_key": "reason",
+          "event_name": "health_permission_attention",
+          "occurrences": 1
+        },
+        {
+          "category": "health_devices",
+          "data_key": "location",
+          "event_name": "health_permission_requested",
+          "occurrences": 5
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_permission_requested",
+          "occurrences": 4
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_permission_requested",
+          "occurrences": 1
+        },
+        {
+          "category": "automatic_sync",
+          "data_key": "location",
+          "event_name": "health_sync_completed",
+          "occurrences": 109
+        },
+        {
+          "category": "bottom_navigation",
+          "data_key": "location",
+          "event_name": "health_sync_completed",
+          "occurrences": 17
+        },
+        {
+          "category": "data_synced",
+          "data_key": "outcome",
+          "event_name": "health_sync_completed",
+          "occurrences": 126
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_sync_completed",
+          "occurrences": 105
+        },
+        {
+          "category": "native_health",
+          "data_key": "provider",
+          "event_name": "health_sync_completed",
+          "occurrences": 17
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_sync_completed",
+          "occurrences": 4
+        },
+        {
+          "category": "bottom_navigation",
+          "data_key": "location",
+          "event_name": "health_sync_failed",
+          "occurrences": 9
+        },
+        {
+          "category": "automatic_sync",
+          "data_key": "location",
+          "event_name": "health_sync_failed",
+          "occurrences": 4
+        },
+        {
+          "category": "failed",
+          "data_key": "outcome",
+          "event_name": "health_sync_failed",
+          "occurrences": 13
+        },
+        {
+          "category": "huawei_health",
+          "data_key": "provider",
+          "event_name": "health_sync_failed",
+          "occurrences": 9
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_sync_failed",
+          "occurrences": 3
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_sync_failed",
+          "occurrences": 1
+        },
+        {
+          "category": "service_unavailable",
+          "data_key": "reason",
+          "event_name": "health_sync_failed",
+          "occurrences": 9
+        },
+        {
+          "category": "upload_failed",
+          "data_key": "reason",
+          "event_name": "health_sync_failed",
+          "occurrences": 3
+        },
+        {
+          "category": "permission_unavailable",
+          "data_key": "reason",
+          "event_name": "health_sync_failed",
+          "occurrences": 1
+        },
+        {
+          "category": "automatic_sync",
+          "data_key": "location",
+          "event_name": "health_sync_no_data",
+          "occurrences": 138
+        },
+        {
+          "category": "bottom_navigation",
+          "data_key": "location",
+          "event_name": "health_sync_no_data",
+          "occurrences": 81
+        },
+        {
+          "category": "health_devices",
+          "data_key": "location",
+          "event_name": "health_sync_no_data",
+          "occurrences": 5
+        },
+        {
+          "category": "no_new_data",
+          "data_key": "outcome",
+          "event_name": "health_sync_no_data",
+          "occurrences": 224
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_sync_no_data",
+          "occurrences": 139
+        },
+        {
+          "category": "native_health",
+          "data_key": "provider",
+          "event_name": "health_sync_no_data",
+          "occurrences": 81
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_sync_no_data",
+          "occurrences": 4
+        },
+        {
+          "category": "bottom_navigation",
+          "data_key": "location",
+          "event_name": "health_sync_started",
+          "occurrences": 99
+        },
+        {
+          "category": "health_devices",
+          "data_key": "location",
+          "event_name": "health_sync_started",
+          "occurrences": 4
+        },
+        {
+          "category": "native_health",
+          "data_key": "provider",
+          "event_name": "health_sync_started",
+          "occurrences": 99
+        },
+        {
+          "category": "apple_health",
+          "data_key": "provider",
+          "event_name": "health_sync_started",
+          "occurrences": 3
+        },
+        {
+          "category": "android_health",
+          "data_key": "provider",
+          "event_name": "health_sync_started",
+          "occurrences": 1
+        }
+      ]
+    },
+    "sequences": {
+      "ok": true,
+      "rowCount": 2,
+      "rows": [
+        {
+          "challenge_ordered_success_sessions": 0,
+          "challenge_started_sessions": 0,
+          "health_ordered_connected_sessions": 1,
+          "health_started_sessions": 1,
+          "month": "2026-09-01"
+        },
+        {
+          "challenge_ordered_success_sessions": 6,
+          "challenge_started_sessions": 6,
+          "health_ordered_connected_sessions": 5,
+          "health_started_sessions": 5,
+          "month": "2026-10-01"
+        }
+      ]
+    },
+    "challengeProperties": {
+      "ok": true,
+      "rowCount": 18,
+      "rows": [
+        {
+          "category": "individual",
+          "data_key": "entry_type",
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 6
+        },
+        {
+          "category": "challenge_detail",
+          "data_key": "location",
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 6
+        },
+        {
+          "category": "participant",
+          "data_key": "role",
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 6
+        },
+        {
+          "category": "individual",
+          "data_key": "entry_type",
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 6
+        },
+        {
+          "category": "challenge_detail",
+          "data_key": "location",
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 6
+        },
+        {
+          "category": "participant",
+          "data_key": "role",
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 6
+        },
+        {
+          "category": "team",
+          "data_key": "entry_type",
+          "event_name": "global_challenge_entry_update_started",
+          "occurrences": 2
+        },
+        {
+          "category": "challenge_detail",
+          "data_key": "location",
+          "event_name": "global_challenge_entry_update_started",
+          "occurrences": 2
+        },
+        {
+          "category": "participant",
+          "data_key": "role",
+          "event_name": "global_challenge_entry_update_started",
+          "occurrences": 2
+        },
+        {
+          "category": "team",
+          "data_key": "entry_type",
+          "event_name": "global_challenge_entry_update_succeeded",
+          "occurrences": 2
+        },
+        {
+          "category": "challenge_detail",
+          "data_key": "location",
+          "event_name": "global_challenge_entry_update_succeeded",
+          "occurrences": 2
+        },
+        {
+          "category": "participant",
+          "data_key": "role",
+          "event_name": "global_challenge_entry_update_succeeded",
+          "occurrences": 2
+        },
+        {
+          "category": "entered",
+          "data_key": "entry_status",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 74
+        },
+        {
+          "category": "not_entered",
+          "data_key": "entry_status",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 7
+        },
+        {
+          "category": "challenge_detail",
+          "data_key": "location",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 81
+        },
+        {
+          "category": "challenge_list",
+          "data_key": "location",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 100
+        },
+        {
+          "category": "owner",
+          "data_key": "role",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 89
+        },
+        {
+          "category": "participant",
+          "data_key": "role",
+          "event_name": "global_challenge_viewed",
+          "occurrences": 92
+        }
+      ]
+    },
+    "failurePairs": {
+      "ok": true,
+      "rowCount": 3,
+      "rows": [
+        {
+          "location": "bottom_navigation",
+          "occurrences": 9,
+          "provider": "huawei_health",
+          "reason": "service_unavailable"
+        },
+        {
+          "location": "automatic_sync",
+          "occurrences": 3,
+          "provider": "apple_health",
+          "reason": "upload_failed"
+        },
+        {
+          "location": "automatic_sync",
+          "occurrences": 1,
+          "provider": "android_health",
+          "reason": "permission_unavailable"
+        }
+      ]
+    }
+  }
+}
