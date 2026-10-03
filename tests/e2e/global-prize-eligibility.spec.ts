@@ -44,9 +44,16 @@ for (const owner of [true, false]) {
     await expect(page.getByText("19 / 20 qualifying active members")).toBeVisible();
     if (!owner) {
       await expect(page.getByText("Owner controls")).toBeHidden();
+      await expect(page.getByRole("button", { name: "Normal view", exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Approve after audit" })).toBeHidden();
       return;
     }
+    await page.getByRole("button", { name: "Normal view", exact: true }).click();
+    await expect(page.getByText("19 / 20 qualifying active members")).toBeVisible();
+    await expect(page.getByText("Owner controls")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Approve after audit" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Owner view", exact: true }).click();
     await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Approve after audit" }).click();
     await expect(page.getByText("20 / 20 qualifying active members")).toBeVisible();

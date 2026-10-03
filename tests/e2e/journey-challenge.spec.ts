@@ -16,6 +16,8 @@ function createState() {
       createdAt: "2026-01-01T12:00:00.000Z", finalizedAt: null,
     },
     owner: false,
+    includeDraft: false,
+    ownerReads: 0,
     entry: null as Entry | null,
     teams: [{ id: "journey-team", name: "Journey team" }],
     posts: [] as Array<{ teamId: string | null }>,
@@ -56,7 +58,7 @@ async function installJourney(page: Page, state: State) {
     if (path === "/api/activities") return json(route, [{ id: "existing-activity", date: "2026-01-01", calories: 100 }]);
     if (path === "/api/global-challenges") {
       if (state.listFailures-- > 0) return json(route, { message: "Private account error must not reach analytics" }, 503);
-      return json(route, { challenges: [state.challenge], canManage: state.owner, currentUserId: userId });
+      return json(route, { challenges: [state.challenge, ...(state.includeDraft ? [{ ...state.challenge, id: "private-draft", title: "Private owner draft", status: "draft", phase: "draft" }] : [])], canManage: state.owner, currentUserId: userId });
     }
     if (path === `/api/global-challenges/${state.challenge.id}/enter`) {
       if (request.method() === "DELETE") {
@@ -81,6 +83,10 @@ async function installJourney(page: Page, state: State) {
       await state.teamsGate;
       if (state.teamFailures-- > 0) return json(route, { message: "Private team failure" }, 503);
       return json(route, state.teams);
+    }
+    if (path.startsWith("/api/email-campaigns/") || path.startsWith("/api/push-campaigns/")) {
+      state.ownerReads++;
+      return json(route, { message: "Campaign status unavailable in this test" }, 503);
     }
     return json(route, []);
   });
@@ -372,11 +378,12 @@ test("simpler experience uses approved assets, entry tiles, accessible standings
   await journey.getByRole("button", { name: "Enter challenge", exact: true }).click();
   await expect(journey.getByText("You're entered with Journey team.", { exact: false })).toBeVisible();
   expect(state.posts).toEqual([{ teamId: "journey-team" }]);
-  await expect(page.getByText("No team scores yet.")).toBeVisible();
-  await page.getByRole("tab", { name: "Teams", exact: true }).focus();
-  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Individuals", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("No individual scores yet.")).toBeVisible();
+  await page.getByRole("tab", { name: "Individuals", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Teams", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("No team scores yet.")).toBeVisible();
   const rule = page.getByText("Only activity within the challenge dates counts.", { exact: true });
   await expect(rule).toBeHidden();
   await page.getByText("Read the full rules", { exact: true }).click();
@@ -386,4 +393,64 @@ test("simpler experience uses approved assets, entry tiles, accessible standings
   await page.setViewportSize({ width: 1440, height: 1000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/challenge-desktop.png", fullPage: true });
+});
+
+test("owner can switch to normal view across list, detail and reload without changing permissions or entries", async ({ page }) => {
+  const state = createState();
+  state.owner = true;
+  state.includeDraft = true;
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  await expect(page.getByText("Owner controls", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Normal view", exact: true }).click();
+  await expect(page.getByText("Owner controls", { exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toBeEnabled();
+  await page.getByRole("link", { name: "All global challenges", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Normal view", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Create", exact: true })).toBeHidden();
+  await expect(page.getByText("Private owner draft")).toBeHidden();
+  await expect(page.getByRole("link").filter({ hasText: "Journey challenge" })).toBeVisible();
+  expect(state.ownerReads).toBe(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Normal view", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Owner view", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Create", exact: true })).toBeVisible();
+  await expect(page.getByText("Private owner draft")).toBeVisible();
+  await expect.poll(() => state.ownerReads).toBeGreaterThan(0);
+  await page.getByRole("link").filter({ hasText: "Journey challenge" }).click();
+  await expect(page.getByText("Owner controls", { exact: true })).toBeVisible();
+  expect(state.posts).toHaveLength(0);
+  expect(state.withdrawals).toBe(0);
+});
+
+test("ordinary participants get matching global-list design without the owner switch", async ({ page }) => {
+  const state = createState();
+  await installJourney(page, state);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/global-challenges");
+  await expect(page.getByRole("heading", { name: /Global challenges/i, level: 1 })).toBeVisible();
+  await expect(page.locator(".fi-live-logo")).toHaveAttribute("src", "/fayaflex-logo.webp");
+  await expect(page.locator(".fi-hero")).toHaveCSS("background-image", /challenge-running-team\.png/);
+  await expect(page.getByRole("button", { name: "Owner view", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Normal view", exact: true })).toHaveCount(0);
+  expect(state.ownerReads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: "test-results/global-list-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: "test-results/global-list-desktop.png", fullPage: true });
+});
+
+test("draft details are unavailable in normal view and restored in owner view", async ({ page }) => {
+  const state = createState();
+  state.owner = true;
+  state.challenge.status = "draft";
+  state.challenge.phase = "draft";
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}`);
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Normal view", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "This draft is not visible in normal view" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Owner view", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
 });

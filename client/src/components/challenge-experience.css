@@ -156,6 +156,12 @@
 .fi-form-grid input { min-width:0; }
 .fi-error { color:#a53b2d !important; font-weight:700; }
 .fi-top-gap { margin-top:14px; }
+.fi-view-switch { margin:0 0 18px; }
+.fi-view-switch > div { display:inline-flex; flex-wrap:wrap; gap:4px; border:1px solid var(--fi-line); background:#e7eddf; border-radius:12px; padding:4px; }
+.fi-view-switch button { display:flex; align-items:center; gap:7px; min-height:44px; padding:9px 14px; border-radius:8px; font-size:13px; font-weight:700; color:var(--fi-deep); transition:background .15s ease; }
+.fi-view-switch button[aria-pressed="true"] { background:var(--fi-green); color:#fffef8; }
+.fi-view-switch button:disabled { cursor:not-allowed; opacity:.55; }
+.fi-view-switch p { color:#526b5a; font-size:12px; margin-top:7px; }
 .faya-intuitive :focus-visible { outline:3px solid #d19148; outline-offset:3px; }
 @media(max-width:790px) { .fi-main { grid-template-columns:1fr; } .fi-side-col { grid-row:auto; } }
 @media(max-width:900px) {

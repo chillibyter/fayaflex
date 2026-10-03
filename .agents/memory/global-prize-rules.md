@@ -37,3 +37,9 @@ The approved simpler challenge experience must retain the current live FayaFlex 
 **Why:** The owner explicitly requested continuity with the live brand and existing campaign artwork when approving the challenge design.
 
 **How to apply:** Preserve those assets during subsequent challenge design work. Treat mockup text as illustrative, not authoritative: production registration exceptions, prize eligibility and owner audit requirements remain in force.
+
+The owner's “normal view” is a participant-facing presentation of their own account, not impersonation or a permission downgrade.
+
+**Why:** The owner asked to switch between owner and normal views to use the same challenge experience as members, without requesting changes to account access or entries.
+
+**How to apply:** Hide drafts and management/audit/campaign controls in normal view, while retaining the owner's own entry and participant actions. Keep server authorization independent of the view choice.

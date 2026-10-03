@@ -7,14 +7,15 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import "./challenge-experience.css";
 import "./challenge-experience-hero.css";
 
-export default function ChallengeExperience({ detail, children, owner, eligibility, allocation }: {
+export default function ChallengeExperience({ detail, children, owner, eligibility, allocation, viewToggle }: {
   detail: ChallengeDetails;
   children: ReactNode;
   owner: ReactNode;
   eligibility: ReactNode;
   allocation: ReactNode;
+  viewToggle?: ReactNode;
 }) {
-  const [tab, setTab] = useState("teams");
+  const [tab, setTab] = useState("individuals");
   const { challenge, rules, prizeEligibility } = detail;
   const finished = challenge.phase === "finalized";
   const standings = finished && challenge.results ? challenge.results.teams : detail.teams;
@@ -27,6 +28,7 @@ export default function ChallengeExperience({ detail, children, owner, eligibili
         <Link href="/global-challenges" className="fi-brand" aria-label="FayaFlex challenges"><img className="fi-live-logo" src="/fayaflex-logo.webp" alt="" />FayaFlex</Link>
         <span className="fi-top-right">Community challenge</span>
       </header>
+      {viewToggle}
       <Link href="/global-challenges" className="fi-back"><ArrowLeft size={15} /> All global challenges</Link>
       <section className="fi-hero" aria-labelledby="challenge-title">
         <div className="fi-hero-content">

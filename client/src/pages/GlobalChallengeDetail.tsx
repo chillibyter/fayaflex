@@ -14,6 +14,8 @@ import { useGlobalChallenges, useGlobalChallenge, useGlobalChallengeAction, useM
 import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
 import ChallengePrizeEligibility from "@/components/ChallengePrizeEligibility";
 import ChallengeExperience from "@/components/ChallengeExperience";
+import ChallengeViewToggle from "@/components/ChallengeViewToggle";
+import { useChallengeView } from "@/hooks/use-challenge-view";
 import { trackEvent } from "@/lib/analytics";
 
 type ConfirmAction = "publish" | "cancel" | "delete" | "finalize" | "withdraw";
@@ -80,6 +82,7 @@ export default function GlobalChallengeDetail() {
     return () => clearTimeout(timer);
   }, [id, challenge?.startDate, challenge?.endDate, challenge?.registrationCutoffDate, challenge?.status, now]);
   const canManage = !!list.data?.canManage;
+  const { ownerView, setOwnerView } = useChallengeView(canManage, list.data?.currentUserId);
   const canEdit = canManage && !!challenge && (challenge.status === "draft" || (challenge.phase === "upcoming" && challenge.status === "published" && detail.data?.entriesCount === 0));
   const canEnter = !!challenge && challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime();
   const teams = useMyTeams(!!canEnter);
@@ -174,6 +177,10 @@ export default function GlobalChallengeDetail() {
   if (detail.isLoading || list.isLoading) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-6" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading challenge and entry status…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-52 w-full" /><Skeleton className="h-64 w-full" /></div>;
   if (detail.isError || list.isError || !detail.data) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-8"><Link href="/global-challenges" className="text-sm text-primary">Back to global challenges</Link><Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Could not load this challenge or confirm your entry status.</p><p className="text-sm text-muted-foreground">Entry actions are unavailable until the challenge loads. Your existing entry has not been changed.</p><Button variant="outline" disabled={detail.isFetching || list.isFetching} onClick={() => { detail.refetch(); list.refetch(); }}>{detail.isFetching || list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card></div>;
   if (!challenge) return null;
+  if (canManage && !ownerView && challenge.status === "draft") return <div className="faya-intuitive"><div className="fi-container py-6">
+    <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} />
+    <section className="fi-card"><h1 className="text-2xl font-bold">This draft is not visible in normal view</h1><p className="fi-body">Switch to owner view to manage it, or return to published challenges.</p><Link href="/global-challenges" className="fi-back">All global challenges</Link></section>
+  </div></div>;
   const { entry, entriesCount } = detail.data;
   const registrationText = challenge.registrationCutoffDate
     ? `through 6 October 2026 (closes 00:00 on ${formatChallengeDate(challenge.registrationCutoffDate)} SAST)`
@@ -195,9 +202,10 @@ export default function GlobalChallengeDetail() {
   return (
     <>
     <ChallengeExperience detail={detail.data}
-      eligibility={<ChallengePrizeEligibility detail={detail.data} canManage={canManage} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />}
+      viewToggle={canManage && <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} disabled={busy || editing || !!confirm} />}
+      eligibility={<ChallengePrizeEligibility detail={detail.data} canManage={ownerView} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />}
       allocation={finished && challenge.results && <Card><CardHeader><CardTitle className="text-lg">Prize allocation</CardTitle></CardHeader><CardContent className="space-y-4 pt-0 text-sm"><div><p className="font-semibold">Team prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("teamPrize")}</p></div><div><p className="font-semibold">Individual prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("individualPrize")}</p></div><p className="text-xs text-muted-foreground">Ties split the prize equally. Cash payout is arranged manually after owner review.</p></CardContent></Card>}
-      owner={canManage && <Card><CardHeader><span className="fi-kicker">Only you can see this</span><CardTitle className="text-base">Owner controls</CardTitle></CardHeader><CardContent className="flex flex-wrap gap-2 pt-0">
+      owner={ownerView && <Card><CardHeader><span className="fi-kicker">Only you can see this</span><CardTitle className="text-base">Owner controls</CardTitle></CardHeader><CardContent className="flex flex-wrap gap-2 pt-0">
         {canEdit && <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>Edit</Button>}
         {challenge.status === "draft" && <><Button disabled={busy || challenge.teamPrizeCents <= 0 || challenge.individualPrizeCents <= 0} onClick={() => setConfirm("publish")}>Publish</Button><Button variant="destructive" disabled={busy} onClick={() => setConfirm("delete")}>Delete draft</Button></>}
         {challenge.status === "published" && challenge.phase !== "ended" && <Button variant="destructive" disabled={busy} onClick={() => setConfirm("cancel")}>Cancel challenge</Button>}

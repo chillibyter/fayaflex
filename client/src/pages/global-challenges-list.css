@@ -1,0 +1,77 @@
+.faya-challenge-list,
+.gc-list-dialog {
+  color-scheme: light;
+  --background: 60 33% 98%;
+  --foreground: 154 40% 15%;
+  --card: 51 100% 99%;
+  --card-foreground: 154 40% 15%;
+  --muted: 95 30% 92%;
+  --muted-foreground: 135 12% 36%;
+  --primary: 149 66% 29%;
+  --primary-foreground: 60 33% 98%;
+  --secondary: 95 40% 92%;
+  --secondary-foreground: 154 40% 15%;
+  --accent: 95 40% 92%;
+  --accent-foreground: 154 40% 15%;
+  --border: 100 23% 87%;
+  --input: 100 23% 80%;
+  --ring: 149 66% 29%;
+  font-family: "DM Sans", sans-serif;
+  color: #173629;
+}
+.faya-challenge-list .gc-list-container { padding-bottom: 96px; }
+.faya-challenge-list .gc-list-hero { margin-bottom: 24px; }
+.faya-challenge-list .gc-list-hero h1 { max-width: 590px; }
+.faya-challenge-list .gc-list-hero .fi-hero-sub { max-width: 400px; }
+.faya-challenge-list .gc-list-create { min-height: 44px; border-radius: 11px; gap: 6px; font-weight: 700; }
+.faya-challenge-list .gc-list-body { display: grid; gap: 20px; }
+.faya-challenge-list .gc-list-body > .rounded-lg {
+  border-radius: 20px;
+  background: #fffef8;
+  box-shadow: 0 3px 16px #124b3208;
+}
+.faya-challenge-list .gc-list-body button { min-height: 40px; border-radius: 10px; }
+.faya-challenge-list .gc-list-cards { display: grid; gap: 16px; }
+.faya-challenge-list .gc-list-link { display: block; border-radius: 20px; text-decoration: none; }
+.faya-challenge-list .gc-list-card {
+  border-radius: 20px;
+  border-color: #dce6d7;
+  background: #fffef8;
+  box-shadow: 0 3px 16px #124b3208;
+  transition: transform .18s ease;
+}
+.faya-challenge-list .gc-list-link:hover .gc-list-card { transform: translateY(-2px); }
+.faya-challenge-list .gc-list-link:hover .gc-list-arrow { transform: translateX(3px); }
+.faya-challenge-list .gc-list-arrow { color: #197a48; transition: transform .18s ease; }
+.faya-challenge-list .gc-list-card-content { padding: 26px; }
+.faya-challenge-list .gc-list-card h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.faya-challenge-list .gc-list-card p { line-height: 1.6; }
+.faya-challenge-list .gc-list-phase { border: 0; border-radius: 99px; background: #ecf5e6; color: #436f4c; padding: 5px 10px; }
+.faya-challenge-list .gc-list-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; border-top: 1px solid #dce6d7; padding-top: 17px; font-size: 13px; }
+.faya-challenge-list .gc-list-entry { color: #197a48; margin-top: 14px; font-size: 13px; font-weight: 700; }
+.faya-challenge-list .gc-list-state { border-radius: 20px; background: #fffef8; }
+.faya-challenge-list .gc-list-state-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: #e8f2de; margin-bottom: 6px; }
+.faya-challenge-list .gc-list-loading > .animate-pulse { background: #e4ebdb; border-radius: 20px; }
+.faya-challenge-list .gc-list-account { padding-top: 30px; overflow-wrap: anywhere; }
+.gc-list-dialog { border-color: #dce6d7; border-radius: 22px; background: #fffef8; max-width: min(512px, calc(100vw - 28px)); }
+.gc-list-dialog h2 { font-family: "Outfit", sans-serif; font-size: 25px; letter-spacing: -.035em; }
+.gc-list-dialog p { line-height: 1.6; }
+.gc-list-dialog button { border-radius: 10px; white-space: normal; height: auto; min-height: 40px; }
+.gc-list-dialog input, .gc-list-dialog textarea, .gc-list-dialog select { background: #fffefb; border-radius: 10px; }
+.gc-list-dialog :focus-visible { outline: 3px solid #d19148; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .faya-challenge-list .gc-list-topbar { flex-wrap: wrap; gap: 8px; padding-block: 12px; }
+  .faya-challenge-list .gc-list-topbar .fi-top-right { font-size: 10px; }
+  .faya-challenge-list .gc-list-hero { margin-bottom: 16px; }
+  .faya-challenge-list .gc-list-hero h1 { font-size: clamp(39px, 11vw, 55px); }
+  .faya-challenge-list .gc-list-body { gap: 16px; }
+  .faya-challenge-list .gc-list-card-content { padding: 20px; }
+  .faya-challenge-list .gc-list-card h2 { font-size: 23px; }
+  .faya-challenge-list .gc-list-meta { flex-direction: column; gap: 9px; font-size: 12px; }
+  .gc-list-dialog .flex.justify-end { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faya-challenge-list *, .gc-list-dialog * { transition: none !important; animation: none !important; }
+  .faya-challenge-list .gc-list-link:hover .gc-list-card,
+  .faya-challenge-list .gc-list-link:hover .gc-list-arrow { transform: none; }
+}

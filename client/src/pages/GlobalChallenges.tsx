@@ -15,6 +15,11 @@ import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/componen
 import PrizePushReminderCard from "@/components/PrizePushReminderCard";
 import { useAuth } from "@/hooks/use-auth";
 import { trackEvent } from "@/lib/analytics";
+import ChallengeViewToggle from "@/components/ChallengeViewToggle";
+import { useChallengeView } from "@/hooks/use-challenge-view";
+import "@/components/challenge-experience.css";
+import "@/components/challenge-experience-hero.css";
+import "./global-challenges-list.css";
 
 type OctoberCampaign = {
   id: string;
@@ -128,13 +133,13 @@ function OctoberCampaignStatusCard() {
         </CardContent>
       </Card>
       <Dialog open={confirmCancel} onOpenChange={value => { if (!cancel.isPending) setConfirmCancel(value); }}>
-        <DialogContent>
+        <DialogContent className="gc-list-dialog">
           <DialogHeader><DialogTitle>Cancel October campaign?</DialogTitle><DialogDescription>This permanently cancels the persisted campaign. It cannot be resumed.</DialogDescription></DialogHeader>
           <div className="flex justify-end gap-2"><Button variant="outline" disabled={cancel.isPending} onClick={() => setConfirmCancel(false)}>Keep campaign</Button><Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Confirm cancellation</Button></div>
         </DialogContent>
       </Dialog>
       <Dialog open={confirmRetry} onOpenChange={value => { if (!retry.isPending) setConfirmRetry(value); }}>
-        <DialogContent>
+        <DialogContent className="gc-list-dialog">
           <DialogHeader><DialogTitle>Retry uncertain October emails?</DialogTitle>
             <DialogDescription>These messages may already have arrived even though delivery could not be confirmed. Retrying can send duplicate emails. Only existing uncertain originals are eligible, at most once each. Sending is paced to one per minute and stops if the mail server fails. This cannot be undone.</DialogDescription>
           </DialogHeader>
@@ -142,7 +147,7 @@ function OctoberCampaignStatusCard() {
         </DialogContent>
       </Dialog>
       <Dialog open={confirmRecovery} onOpenChange={value => { if (!recovery.isPending) setConfirmRecovery(value); }}>
-        <DialogContent>
+        <DialogContent className="gc-list-dialog">
           <DialogHeader><DialogTitle>Restart blocked October email retries?</DialogTitle>
             <DialogDescription>Requeue up to {data.recovery.eligibleCount} retries: never-attempted blocked rows and definitive 5xx message rejections only. Accepted, stale and ambiguous attempts will not be resent. Previous outcomes are preserved in an audit history. The worker sends at most one per minute and stops on another SMTP problem.</DialogDescription>
           </DialogHeader>
@@ -192,7 +197,7 @@ function OctoberPushStatusCard() {
       {cancel.isError && <p role="alert" className="text-sm text-destructive">Campaign could not be cancelled: {(cancel.error as Error).message}</p>}
       <Button variant="outline" size="sm" disabled={cancelDisabled} onClick={() => setConfirmCancel(true)}>Cancel push campaign</Button>
     </CardContent></Card>
-    <Dialog open={confirmCancel} onOpenChange={value => { if (!cancel.isPending) setConfirmCancel(value); }}><DialogContent><DialogHeader><DialogTitle>Cancel October push campaign?</DialogTitle><DialogDescription>This permanently cancels pending deliveries. In-flight provider attempts cannot be recalled.</DialogDescription></DialogHeader><div className="flex justify-end gap-2"><Button variant="outline" disabled={cancel.isPending} onClick={() => setConfirmCancel(false)}>Keep campaign</Button><Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Confirm cancellation</Button></div></DialogContent></Dialog>
+    <Dialog open={confirmCancel} onOpenChange={value => { if (!cancel.isPending) setConfirmCancel(value); }}><DialogContent className="gc-list-dialog"><DialogHeader><DialogTitle>Cancel October push campaign?</DialogTitle><DialogDescription>This permanently cancels pending deliveries. In-flight provider attempts cannot be recalled.</DialogDescription></DialogHeader><div className="flex justify-end gap-2"><Button variant="outline" disabled={cancel.isPending} onClick={() => setConfirmCancel(false)}>Keep campaign</Button><Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Confirm cancellation</Button></div></DialogContent></Dialog>
   </>;
 }
 
@@ -205,6 +210,9 @@ export default function GlobalChallenges() {
   const { toast } = useToast();
   const list = useGlobalChallenges();
   const action = useGlobalChallengeAction();
+  const canUseOwnerView = !!list.data?.canManage || user?.isPlatformOwner === true;
+  const { ownerView, setOwnerView } = useChallengeView(canUseOwnerView, list.data?.currentUserId ?? user?.id);
+  const visibleChallenges = list.data?.challenges.filter(challenge => ownerView || challenge.status !== "draft") ?? [];
   useEffect(() => {
     if (!list.data || list.isError || viewed.current) return;
     viewed.current = true;
@@ -233,29 +241,42 @@ export default function GlobalChallenges() {
     });
   };
   return (
-    <div className="mx-auto max-w-screen-lg space-y-6 px-4 py-6 pb-24">
-      <div className="flex items-start justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-widest text-primary">FayaFlex together</p><h1 className="mt-1 flex items-center gap-2 text-3xl font-bold tracking-tight"><Globe2 className="h-7 w-7 text-primary" /> Global challenges</h1><p className="mt-2 text-sm text-muted-foreground">Small teams. Daily activity. One shared leaderboard.</p></div>
-        {list.data?.canManage && <Button onClick={() => setOpen(true)} size="sm" className="shrink-0"><Plus className="mr-1 h-4 w-4" /> Create</Button>}
-      </div>
-      {list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
-      {user?.isPlatformOwner === true && <PrizePushReminderCard key={user.id} ownerId={user.id} />}
-      {list.isLoading ? <div className="space-y-3" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading global challenges…</p><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
-        : list.isError ? <Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">Retry to see current registration windows and entry details.</p><Button variant="outline" disabled={list.isFetching} onClick={() => list.refetch()}>{list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card>
-        : !list.data?.challenges.length ? <Card className="border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Trophy className="h-9 w-9 text-primary" /><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>
-        : <div className="space-y-3">{list.data.challenges.map(challenge => (
-          <Link key={challenge.id} href={`/global-challenges/${challenge.id}`} className="block">
-            <Card className="transition-colors hover:border-primary/50"><CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="mb-2 flex items-center gap-2"><Badge variant="secondary" className="capitalize">{challenge.phase}</Badge><span className="text-xs text-muted-foreground">Africa/Johannesburg</span></div><h2 className="text-lg font-bold">{challenge.title}</h2><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{challenge.description || "Compete together across the challenge window."}</p></div><ChevronRight className="mt-2 h-5 w-5 shrink-0 text-muted-foreground" /></div>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-sm"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challenge.registrationCutoffDate ?? challenge.startDate)} at 00:00 SAST</span></div>
-                <p className="mt-3 text-sm font-medium text-primary">{challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime() ? "Registration open · View details and enter" : challenge.status === "draft" ? "Draft · Review before publishing" : challenge.status === "cancelled" ? "Cancelled · View challenge details" : challenge.status === "finalized" ? "Entry closed · View final results" : "Entry closed · View standings and your entry"}</p>
+    <div className="faya-intuitive faya-challenge-list">
+      <div className="fi-container gc-list-container">
+      <header className="fi-topbar gc-list-topbar">
+        <Link href="/global-challenges" className="fi-brand" aria-label="FayaFlex challenges"><img className="fi-live-logo" src="/fayaflex-logo.webp" alt="" />FayaFlex</Link>
+        <span className="fi-top-right">Community challenges</span>
+      </header>
+      {canUseOwnerView && <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} disabled={action.isPending || open} />}
+      <section className="fi-hero gc-list-hero" aria-labelledby="global-challenges-title">
+        <div className="fi-hero-content">
+          <p className="fi-eyebrow fi-status"><Globe2 size={14} aria-hidden="true" /> FayaFlex together</p>
+          <h1 id="global-challenges-title">Global <em>challenges</em></h1>
+          <p className="fi-hero-sub">Small teams. Daily activity. One shared leaderboard.</p>
+        </div>
+      </section>
+      <div className="gc-list-body">
+      {ownerView && list.data?.canManage && <div className="flex justify-end"><Button onClick={() => setOpen(true)} size="sm" className="gc-list-create"><Plus className="h-4 w-4" /> Create</Button></div>}
+      {ownerView && list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
+      {ownerView && user?.isPlatformOwner === true && <PrizePushReminderCard key={user.id} ownerId={user.id} />}
+      {list.isLoading ? <div className="gc-list-loading space-y-3" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading global challenges…</p><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
+        : list.isError ? <Card className="gc-list-state"><CardContent className="space-y-3 py-8 text-center"><p role="alert">Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">Retry to see current registration windows and entry details.</p><Button variant="outline" disabled={list.isFetching} onClick={() => list.refetch()}>{list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card>
+        : !visibleChallenges.length ? <Card className="gc-list-state border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><span className="gc-list-state-icon"><Trophy className="h-9 w-9 text-primary" /></span><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{ownerView && list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>
+        : <div className="gc-list-cards">{visibleChallenges.map(challenge => (
+          <Link key={challenge.id} href={`/global-challenges/${challenge.id}`} className="gc-list-link">
+            <Card className="gc-list-card"><CardContent className="gc-list-card-content">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="mb-3 flex flex-wrap items-center gap-2"><Badge variant="secondary" className="gc-list-phase capitalize">{challenge.phase}</Badge><span className="text-xs text-muted-foreground">Africa/Johannesburg</span></div><h2 className="font-bold">{challenge.title}</h2><p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{challenge.description || "Compete together across the challenge window."}</p></div><ChevronRight className="gc-list-arrow mt-2 h-5 w-5 shrink-0" /></div>
+                <div className="gc-list-meta"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challenge.registrationCutoffDate ?? challenge.startDate)} at 00:00 SAST</span></div>
+                <p className="gc-list-entry">{challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime() ? "Registration open · View details and enter" : challenge.status === "draft" ? "Draft · Review before publishing" : challenge.status === "cancelled" ? "Cancelled · View challenge details" : challenge.status === "finalized" ? "Entry closed · View final results" : "Entry closed · View standings and your entry"}</p>
             </CardContent></Card>
           </Link>
         ))}</div>}
-      {list.data?.currentUserId && <footer className="pt-6 text-center text-xs text-muted-foreground">Account ID: <span className="select-all font-mono">{list.data.currentUserId}</span></footer>}
+      </div>
+      {list.data?.currentUserId && <footer className="gc-list-account text-center text-xs text-muted-foreground">Account ID: <span className="select-all font-mono">{list.data.currentUserId}</span></footer>}
       <Dialog open={open} onOpenChange={value => { if (!action.isPending) setOpen(value); }}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Create global challenge</DialogTitle><DialogDescription>Set the dates and owner-funded prizes. You can review the draft before publishing.</DialogDescription></DialogHeader><GlobalChallengeForm pending={action.isPending} onSubmit={create} onCancel={() => setOpen(false)} /></DialogContent>
+        <DialogContent className="gc-list-dialog max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Create global challenge</DialogTitle><DialogDescription>Set the dates and owner-funded prizes. You can review the draft before publishing.</DialogDescription></DialogHeader><GlobalChallengeForm pending={action.isPending} onSubmit={create} onCancel={() => setOpen(false)} /></DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
