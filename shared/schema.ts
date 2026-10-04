@@ -269,6 +269,24 @@ export const globalChallengeActivityReviews = pgTable("global_challenge_activity
 }, table => [
   uniqueIndex("global_challenge_activity_review_version_unique").on(table.challengeId, table.activityId, table.effectiveAt),
 ]);
+// A durable exclusion, independent of the removed feed post. Source totals
+// retain this deduction on re-sync; the record also suppresses auto-reposting.
+export const healthCalorieCorrections = pgTable("health_calorie_corrections", {
+  postId: varchar("post_id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  source: varchar("source", { length: 50 }).notNull(),
+  externalId: varchar("external_id", { length: 255 }).notNull(),
+  date: date("date").notNull(),
+  calories: integer("calories").notNull(),
+  beforeCalories: integer("before_calories").notNull(),
+  afterCalories: integer("after_calories").notNull(),
+  actorId: varchar("actor_id").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, table => [
+  uniqueIndex("health_correction_workout_unique").on(table.userId, table.source, table.externalId),
+  index("health_correction_day_idx").on(table.userId, table.source, table.date),
+]);
+
 export const syncedWorkouts = pgTable("synced_workouts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id")

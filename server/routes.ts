@@ -5,6 +5,7 @@ import { setupAuth, isAuthenticated } from "./auth";
 import { registerGlobalChallengeRoutes } from "./globalChallengeRoutes";
 import { registerOctoberCampaignRoutes } from "./octoberCampaignRoutes";
 import { registerTimelineAnnouncementRoutes } from "./timelineAnnouncementRoutes";
+import { registerBoxingCorrectionRoutes } from "./boxingCorrectionRoutes";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
 import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
@@ -241,6 +242,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerGlobalChallengeRoutes(app);
   registerOctoberCampaignRoutes(app);
   registerTimelineAnnouncementRoutes(app);
+  registerBoxingCorrectionRoutes(app);
   startOctoberCampaignScheduler();
   startOctoberPushCampaignScheduler();
 

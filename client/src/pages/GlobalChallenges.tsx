@@ -14,6 +14,7 @@ import { useGlobalChallenges, useGlobalChallengeAction, type ChallengeInput } fr
 import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
 import PrizePushReminderCard from "@/components/PrizePushReminderCard";
 import TimelineAnnouncementCard from "@/components/TimelineAnnouncementCard";
+import BoxingCorrectionCard from "@/components/BoxingCorrectionCard";
 import { useAuth } from "@/hooks/use-auth";
 import { trackEvent } from "@/lib/analytics";
 import ChallengeViewToggle from "@/components/ChallengeViewToggle";
@@ -261,6 +262,7 @@ export default function GlobalChallenges() {
       {ownerView && list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
       {ownerView && user?.isPlatformOwner === true && <PrizePushReminderCard key={user.id} ownerId={user.id} />}
       {ownerView && user?.isPlatformOwner === true && <TimelineAnnouncementCard key={`timeline-${user.id}`} ownerId={user.id} />}
+       {ownerView && user?.isPlatformOwner === true && <BoxingCorrectionCard key={`boxing-${user.id}`} ownerId={user.id} />}
       {list.isLoading ? <div className="gc-list-loading space-y-3" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading global challenges…</p><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div>
         : list.isError ? <Card className="gc-list-state"><CardContent className="space-y-3 py-8 text-center"><p role="alert">Challenges could not be loaded.</p><p className="text-sm text-muted-foreground">Retry to see current registration windows and entry details.</p><Button variant="outline" disabled={list.isFetching} onClick={() => list.refetch()}>{list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card>
         : !visibleChallenges.length ? <Card className="gc-list-state border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><span className="gc-list-state-icon"><Trophy className="h-9 w-9 text-primary" /></span><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{ownerView && list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>

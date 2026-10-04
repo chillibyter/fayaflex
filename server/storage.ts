@@ -4,6 +4,7 @@ import {
   teamMembers,
   activities,
   activityScoreRevisions,
+  healthCalorieCorrections,
   deviceConnections,
   notifications,
   passkeys,
@@ -75,6 +76,7 @@ import { db } from "./db";
 import { eq, and, sql, desc, inArray, gte, lte } from "drizzle-orm";
 import { visibleFeedPosts } from "./feedVisibility";
 import { feedAttribution } from "./feedAttribution";
+import { lockHealthDay, correctedIncomingCalories } from "./boxingCorrection";
 import { randomBytes } from "crypto";
 
 export interface FeedPostUser extends Pick<User, "id" | "username" | "firstName" | "lastName" | "profileImageUrl" | "avatarId"> {
@@ -881,6 +883,9 @@ export class DatabaseStorage implements IStorage {
     externalId: string,
     feedPostId: string | null,
   ): Promise<{ alreadyExisted: boolean }> {
+    const [excluded] = await db.select({ id: healthCalorieCorrections.postId }).from(healthCalorieCorrections)
+      .where(and(eq(healthCalorieCorrections.userId, userId), eq(healthCalorieCorrections.source, source), eq(healthCalorieCorrections.externalId, externalId)));
+    if (excluded) return { alreadyExisted: true };
     const inserted = await db
       .insert(syncedWorkouts)
       .values({ userId, source, externalId, feedPostId })
@@ -935,6 +940,13 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Calories must be a non-negative integer");
       }
       await db.transaction(async (tx) => {
+        await lockHealthDay(tx, userId, provider, incoming.date);
+        const [deductions] = await tx.select({ amount: sql<number>`coalesce(sum(${healthCalorieCorrections.calories}), 0)::integer` })
+          .from(healthCalorieCorrections).where(and(
+            eq(healthCalorieCorrections.userId, userId), eq(healthCalorieCorrections.source, provider),
+            eq(healthCalorieCorrections.date, incoming.date),
+          ));
+        const incomingCalories = correctedIncomingCalories(incoming.calories, deductions?.amount ?? 0);
         // Lock the source row so concurrent syncs archive successive versions.
         const [existing] = await tx
           .select()
@@ -952,7 +964,7 @@ export class DatabaseStorage implements IStorage {
           // HealthKit / Garmin sometimes report a lower cumulative value
           // mid-day (recalculation, workout edit, source switch). Take the
           // max so users don't see their calories/steps drop after a sync.
-          const nextCalories = Math.max(existing.calories ?? 0, incoming.calories ?? 0);
+          const nextCalories = Math.max(existing.calories ?? 0, incomingCalories);
           const nextSteps = Math.max(existing.steps ?? 0, incoming.steps ?? 0);
           const nextWorkoutType = incoming.workoutType || existing.workoutType || null;
 
@@ -985,7 +997,7 @@ export class DatabaseStorage implements IStorage {
           await tx.insert(activities).values({
             userId,
             date: incoming.date,
-            calories: incoming.calories,
+            calories: incomingCalories,
             steps: incoming.steps,
             workoutType: incoming.workoutType || null,
             source: provider,

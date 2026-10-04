@@ -5,3 +5,4 @@
 - [Campaign email decisions](campaign-email-decisions.md) — scoped announcement consent, approved hosting change, and conservative handling of uncertain SMTP sends.
 - [Journey measurement boundaries](journey-measurement.md) — website/native coverage and conservative interpretation of auth and health outcomes.
 - [Phone broadcast safety](phone-broadcast-safety.md) — explicit website confirmation, provider retry ambiguity and pending-only recovery.
+- [Health calorie corrections](health-correction-decisions.md) — source/day deductions are FayaFlex-only exclusions and must survive high-water-mark sync without reposting.
