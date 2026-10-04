@@ -19,6 +19,10 @@ async function setup(page: Page) {
     if (path === "/api/activities") body = [{ id: "existing", date: "2026-10-04", calories: 100 }];
     if (path === "/api/feed/top-burner-today") body = { userId: null, calories: 0 };
     if (path === "/api/feed") body = state.rows;
+    if (path.startsWith("/api/feed/posts/") && route.request().method() === "DELETE") {
+      state.rows = state.rows.filter(post => post.id !== path.split("/").pop());
+      return route.fulfill({ json: { success: true } });
+    }
     if (path === "/api/upload/feed-image") {
       state.uploads++;
       if (state.holdUpload) await uploadGate;
@@ -47,6 +51,27 @@ test("empty and overlong captions explain what to fix without sending", async ({
   await page.getByTestId("button-post").click();
   await expect(page.getByRole("alert")).toContainText("2,000 characters");
   expect(state.posts).toBe(0);
+});
+
+test("official posts use the brand identity and remain deletable by their approver", async ({ page }) => {
+  const { state } = await setup(page);
+  state.rows = [{
+    id: "faya-october-2026-prize-reminder", userId: "fayaflex-official",
+    isOfficial: true, canDelete: true, content: "Keep your watch charged. Keep moving!",
+    user: { id: "fayaflex-official", username: "FayaFlex", firstName: "FayaFlex", lastName: null, profileImageUrl: "/fayaflex-logo.png", team: null },
+    createdAt: new Date().toISOString(), likeCount: 0, commentCount: 0, likedByMe: false,
+  }];
+  await page.reload();
+  const card = page.getByTestId("feed-card-faya-october-2026-prize-reminder");
+  await expect(card.getByTestId("text-author-faya-october-2026-prize-reminder")).toHaveText("FayaFlex");
+  await expect(card.getByText("Official", { exact: true })).toBeVisible();
+  await expect(card.getByRole("img", { name: "FayaFlex", exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/official-announcement.png" });
+  await card.getByTestId("button-delete-post-faya-october-2026-prize-reminder").click();
+  await expect(card).toHaveCount(0);
+  expect(state.rows).toHaveLength(0);
 });
 test("pending state locks draft and repeated clicks; success is explicit and appears in feed", async ({ page }) => {
   const { state, release } = await setup(page);

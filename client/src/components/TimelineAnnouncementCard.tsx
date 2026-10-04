@@ -45,7 +45,7 @@ export default function TimelineAnnouncementCard({ ownerId }: { ownerId: string 
   const canPost = !!data && !data.posted && !preview.isError && !preview.isFetching && !post.isPending;
   return <Card data-testid="timeline-announcement"><CardContent className="space-y-3 p-5">
     <h2 className="font-semibold">Post the Instagram banner to everyone's timeline</h2>
-    <p className="text-sm text-muted-foreground">One shared post from your account, visible to all members—even those outside your teams. No push notification will be sent.</p>
+    <p className="text-sm text-muted-foreground">One official post from FayaFlex, using the FayaFlex name and logo—not your personal profile. Visible to all members, even those outside your teams. No push notification will be sent.</p>
     {preview.isLoading && <p role="status">Loading announcement…</p>}
     {preview.isError && <p role="alert">Could not confirm announcement status. {postFailureMessage(preview.error, "announcement")}</p>}
     {data && <>
@@ -59,7 +59,7 @@ export default function TimelineAnnouncementCard({ ownerId }: { ownerId: string 
     <Button variant="outline" disabled={post.isPending || preview.isFetching} onClick={() => { post.reset(); void preview.refetch(); }}>{preview.isFetching ? "Refreshing…" : "Refresh announcement status"}</Button>
     <Dialog open={confirm} onOpenChange={value => { if (!post.isPending) setConfirm(value); }}>
       <DialogContent className="gc-list-dialog max-h-[85dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Post to every member's timeline?</DialogTitle><DialogDescription>This will publish the Instagram banner and the exact prize-reminder caption shown below as one post from your account. It will appear in the regular timeline order. No push will be sent.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Post to every member's timeline?</DialogTitle><DialogDescription>This will publish the Instagram banner and the exact prize-reminder caption shown below as an official FayaFlex post, with the FayaFlex name and logo instead of your personal profile. It will appear in the regular timeline order. No push will be sent.</DialogDescription></DialogHeader>
         {data && <><img src={data.imageUrl} alt="Instagram banner to post" className="mx-auto w-full max-w-[220px] rounded-lg" /><p className="whitespace-pre-wrap text-sm">{data.caption}</p></>}
         {post.isPending && <p role="status">Posting the announcement… Please keep this screen open.</p>}
         {post.isError && <p role="alert">{postFailureMessage(post.error, "announcement")} Close this dialog and refresh announcement status.</p>}

@@ -49,3 +49,9 @@ The October Instagram banner announcement is an explicitly requested exception t
 **Why:** The owner chose that message and requested this banner on every user's timeline. That does not authorize exposing all owner posts or sending another push notification.
 
 **How to apply:** Keep this announcement shared across all members, including members without teams, while preserving privacy for other posts. Publishing app code alone must not create the post; the owner confirms the announcement separately.
+
+Official campaign announcements must be publicly attributed to FayaFlex, with the brand logo, not the owner's personal profile or team.
+
+**Why:** On 2026-10-04, the owner explicitly rejected personal attribution and requested removal of the personally attributed announcement.
+
+**How to apply:** Treat the owner as the internal approver, not the public author. Preserve authorization and deletion rights without exposing the approver's profile as the announcement publisher. Do not turn ordinary owner posts into official announcements.

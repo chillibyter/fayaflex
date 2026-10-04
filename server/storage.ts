@@ -74,9 +74,10 @@ import {
 import { db } from "./db";
 import { eq, and, sql, desc, inArray, gte, lte } from "drizzle-orm";
 import { visibleFeedPosts } from "./feedVisibility";
+import { feedAttribution } from "./feedAttribution";
 import { randomBytes } from "crypto";
 
-export interface FeedPostUser extends User {
+export interface FeedPostUser extends Pick<User, "id" | "username" | "firstName" | "lastName" | "profileImageUrl" | "avatarId"> {
   /** Single team chip displayed next to the user's name in the feed.
    *  When the user belongs to multiple teams we surface their most-recent one. */
   team?: { id: string; name: string } | null;
@@ -2423,7 +2424,7 @@ export class DatabaseStorage implements IStorage {
 
     return posts.map(({ post, user }) => ({
       ...post,
-      user: { ...user, team: teamMap.get(user.id) ?? null } as FeedPostUser,
+      ...feedAttribution(post, { ...user, team: teamMap.get(user.id) ?? null }, userId),
       likeCount: likeCountMap.get(post.id) ?? 0,
       commentCount: commentCountMap.get(post.id) ?? 0,
       likedByMe: likedSet.has(post.id),

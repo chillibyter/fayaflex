@@ -46,6 +46,8 @@ interface FeedUser {
 
 interface FeedPost {
   id: string;
+  isOfficial?: boolean;
+  canDelete?: boolean;
   userId: string;
   content: string;
   imageUrl?: string | null;
@@ -419,6 +421,7 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
                 {post.user.team && (
                   <TeamBadge id={post.user.team.id} name={post.user.team.name} />
                 )}
+                {post.isOfficial && <span className="text-xs font-medium text-primary">Official</span>}
               </div>
               <p className="text-xs text-muted-foreground">
                 @{post.user.username} &middot;{" "}
@@ -426,7 +429,7 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
               </p>
             </div>
           </div>
-          {post.userId === currentUserId && (
+          {(post.canDelete ?? post.userId === currentUserId) && (
             <div data-share-hide="true">
               <Button
                 size="icon"

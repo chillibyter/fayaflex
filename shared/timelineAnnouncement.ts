@@ -3,5 +3,5 @@
 export const TIMELINE_ANNOUNCEMENT = {
   postId: "faya-october-2026-prize-reminder",
   imagePath: "/october-instagram-announcement.png",
-  confirmation: "POST_PRIZE_REMINDER_TO_ALL_TIMELINES",
+  confirmation: "POST_OFFICIAL_FAYAFLEX_PRIZE_REMINDER_TO_ALL_TIMELINES",
 } as const;
