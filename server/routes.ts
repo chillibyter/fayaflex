@@ -4947,7 +4947,10 @@ IMPORTANT RULES:
       res.status(201).json(post);
     } catch (err: any) {
       console.error("[Feed] POST /api/feed/posts error:", err);
-      res.status(400).json({ message: err.message || "Failed to create post" });
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: "Use a caption of up to 2,000 characters and a valid photo." });
+      }
+      res.status(500).json({ message: "The post could not be confirmed. Refresh your timeline before retrying." });
     }
   });
 

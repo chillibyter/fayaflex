@@ -1,4 +1,5 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { postFailureMessage } from "@/lib/post-feedback";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getAuthHeaders, getApiUrl } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -659,39 +660,78 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const [checkingTimeline, setCheckingTimeline] = useState(false);
+  const postLock = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const composeRef = useRef<HTMLTextAreaElement>(null);
 
   const createMutation = useMutation({
-    mutationFn: async ({ content, imageUrl }: { content: string; imageUrl?: string | null }) =>
-      apiRequest("POST", "/api/feed/posts", { content, imageUrl }).then((r) => r.json()),
+    mutationFn: async ({ content, imageUrl }: { content: string; imageUrl?: string | null }) => {
+      const result = await (await apiRequest("POST", "/api/feed/posts", { content, imageUrl })).json();
+      if (typeof result?.id !== "string" || !result.id) throw new Error("Post confirmation unavailable");
+      return result;
+    },
+    retry: false,
     onSuccess: () => {
       setContent("");
       setImageFile(null);
       setImagePreview(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setFeedback({ kind: "success", message: "Posted successfully. Your update is visible to you and your teammates." });
+      toast({ title: "Posted successfully" });
       // Dismiss the keyboard on mobile so the viewport restores correctly
       composeRef.current?.blur();
       qc.invalidateQueries({ queryKey: ["/api/feed"] });
     },
-    onError: () => toast({ title: "Could not create post", variant: "destructive" }),
+    onError: error => {
+      const message = postFailureMessage(error, "post");
+      setFeedback({ kind: "error", message });
+      toast({ title: "Post not confirmed", description: message, variant: "destructive" });
+    },
+    onSettled: () => { postLock.current = false; },
   });
 
+  useEffect(() => () => { if (imagePreview) URL.revokeObjectURL(imagePreview); }, [imagePreview]);
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (postLock.current) return;
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 20 * 1024 * 1024) {
+      setFeedback({ kind: "error", message: !file.type.startsWith("image/") ? "Choose an image file, such as JPG, PNG, or WebP." : "This photo is too large. Choose an image smaller than 20 MB." });
+      e.target.value = "";
+      return;
+    }
+    setFeedback(null);
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
   };
 
   const removeImage = () => {
+    if (postLock.current) return;
     setImageFile(null);
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handlePost = async () => {
+    if (postLock.current) return;
     const trimmed = content.trim();
-    if (!trimmed && !imageFile) return;
+    if (!trimmed && !imageFile) {
+      setFeedback({ kind: "error", message: "Write a caption or attach a photo before posting." });
+      composeRef.current?.focus();
+      return;
+    }
+    if (trimmed.length > 2000) {
+      setFeedback({ kind: "error", message: "Your caption is too long. Shorten it to 2,000 characters before posting." });
+      return;
+    }
+    if (!navigator.onLine) {
+      setFeedback({ kind: "error", message: "You're offline. Reconnect before posting. Your draft has been kept." });
+      return;
+    }
+    postLock.current = true;
+    setFeedback(null);
 
     let imageUrl: string | null = null;
 
@@ -711,13 +751,17 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err.message || `Upload failed: ${res.status}`);
+          throw new Error(`${res.status}: ${err.message || "Upload failed"}`);
         }
         const data = await res.json();
-        imageUrl = data.url ?? null;
+        if (typeof data.url !== "string" || !data.url) throw new Error("Upload confirmation unavailable");
+        imageUrl = data.url;
       } catch (err: any) {
-        toast({ title: "Image upload failed", description: err.message, variant: "destructive" });
+        const message = postFailureMessage(err, "upload");
+        setFeedback({ kind: "error", message });
+        toast({ title: "Image upload failed", description: message, variant: "destructive" });
         setUploading(false);
+        postLock.current = false;
         return;
       }
       setUploading(false);
@@ -729,7 +773,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
   const isBusy = uploading || createMutation.isPending;
 
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="p-4 space-y-3" aria-busy={isBusy} data-testid="compose-box">
       <div className="flex items-start gap-3">
         <UserAvatar user={currentUser} className="h-10 w-10" />
         <div className="flex-1 min-w-0">
@@ -737,13 +781,30 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
             ref={composeRef}
             placeholder="Share an achievement, workout, or update…"
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            onChange={(e) => { setContent(e.target.value); setFeedback(null); }}
+            disabled={isBusy}
+            aria-label="Post caption"
+            aria-describedby="compose-help compose-feedback"
             rows={3}
             className="resize-none text-sm"
             data-testid="input-compose"
           />
         </div>
       </div>
+      <p id="compose-help" className="text-xs text-muted-foreground">{content.trim().length.toLocaleString()} / 2,000 characters · Posts are visible to you and your teammates.</p>
+      <div id="compose-feedback">
+        {isBusy && <p role="status" className="text-sm font-medium">{uploading ? "Uploading your photo… Please keep this screen open." : "Publishing your post… Waiting for confirmation."}</p>}
+        {!isBusy && feedback && <p role={feedback.kind === "error" ? "alert" : "status"} className={`text-sm ${feedback.kind === "error" ? "text-destructive" : "font-medium text-primary"}`}>{feedback.message}</p>}
+      </div>
+      {!isBusy && feedback?.kind === "error" && <Button variant="outline" size="sm" disabled={checkingTimeline} onClick={async () => {
+        setCheckingTimeline(true);
+        try {
+          await qc.refetchQueries({ queryKey: ["/api/feed"], exact: true }, { throwOnError: true });
+          setFeedback({ kind: "error", message: "Timeline refreshed. Check below for your post before trying again. Your draft is still here." });
+        } catch {
+          setFeedback({ kind: "error", message: "The timeline could not be refreshed. Check your connection or sign in again. Your draft is still here." });
+        } finally { setCheckingTimeline(false); }
+      }}>{checkingTimeline ? "Refreshing timeline…" : "Refresh timeline without losing draft"}</Button>}
 
       {imagePreview && (
         <div className="relative flex h-60 w-full items-center justify-center overflow-hidden rounded-md bg-muted/30">
@@ -753,6 +814,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
             variant="secondary"
             className="absolute top-2 right-2 h-7 w-7"
             onClick={removeImage}
+            disabled={isBusy}
             data-testid="button-remove-image"
           >
             <X className="h-4 w-4" />
@@ -778,15 +840,16 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
           accept="image/*"
           className="hidden"
           onChange={handleImageSelect}
+          disabled={isBusy}
           data-testid="input-file-feed"
         />
         <Button
           onClick={handlePost}
-          disabled={(!content.trim() && !imageFile) || isBusy}
+          disabled={isBusy}
           data-testid="button-post"
           size="sm"
         >
-          {isBusy ? "Posting…" : "Post"}
+          {uploading ? "Uploading…" : createMutation.isPending ? "Posting…" : "Post"}
         </Button>
       </div>
     </Card>
@@ -851,7 +914,7 @@ function LikersPopover({ postId, count }: { postId: string; count: number }) {
 export default function ForYou() {
   const { user } = useAuth();
 
-  const { data: posts = [], isLoading } = useQuery<FeedPost[]>({
+  const { data: posts = [], isLoading, isError: feedError, refetch: refreshFeed, isFetching: refreshingFeed } = useQuery<FeedPost[]>({
     queryKey: ["/api/feed"],
     queryFn: () => apiRequest("GET", "/api/feed").then((r) => r.json()),
     refetchInterval: 30_000,
@@ -914,6 +977,11 @@ export default function ForYou() {
               </Card>
             ))}
           </div>
+        ) : feedError ? (
+          <Card className="p-6 space-y-3">
+            <p role="alert">Your timeline could not be loaded. A post you submitted may still have been saved.</p>
+            <Button variant="outline" disabled={refreshingFeed} onClick={() => void refreshFeed()}>{refreshingFeed ? "Refreshing…" : "Retry loading timeline"}</Button>
+          </Card>
         ) : posts.length === 0 ? (
           <Card className="p-8 text-center">
             <p className="font-medium">Nothing here yet</p>
