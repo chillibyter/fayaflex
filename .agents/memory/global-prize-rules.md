@@ -43,3 +43,9 @@ The owner's “normal view” is a participant-facing presentation of their own 
 **Why:** The owner asked to switch between owner and normal views to use the same challenge experience as members, without requesting changes to account access or entries.
 
 **How to apply:** Hide drafts and management/audit/campaign controls in normal view, while retaining the owner's own entry and participant actions. Keep server authorization independent of the view choice.
+
+The October Instagram banner announcement is an explicitly requested exception to team-scoped timeline visibility. Its caption is the “Keep your watch charged. Keep moving!” prize reminder, not the earlier challenge-invitation push.
+
+**Why:** The owner chose that message and requested this banner on every user's timeline. That does not authorize exposing all owner posts or sending another push notification.
+
+**How to apply:** Keep this announcement shared across all members, including members without teams, while preserving privacy for other posts. Publishing app code alone must not create the post; the owner confirms the announcement separately.

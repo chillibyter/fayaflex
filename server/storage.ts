@@ -73,6 +73,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, desc, inArray, gte, lte } from "drizzle-orm";
+import { visibleFeedPosts } from "./feedVisibility";
 import { randomBytes } from "crypto";
 
 export interface FeedPostUser extends User {
@@ -2270,12 +2271,13 @@ export class DatabaseStorage implements IStorage {
       visibleUserIds = [...new Set([...visibleUserIds, ...ids])];
     }
 
-    // Fetch posts from visible users
+    // Only this explicitly confirmed campaign post is global. All other
+    // posts, including the owner's personal posts, stay team-scoped.
     const posts = await db
       .select({ post: feedPosts, user: users })
       .from(feedPosts)
       .innerJoin(users, eq(feedPosts.userId, users.id))
-      .where(inArray(feedPosts.userId, visibleUserIds))
+      .where(visibleFeedPosts(visibleUserIds))
       .orderBy(desc(feedPosts.createdAt))
       .limit(limit)
       .offset(offset);
