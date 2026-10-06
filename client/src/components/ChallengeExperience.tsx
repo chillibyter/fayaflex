@@ -42,7 +42,7 @@ export default function ChallengeExperience({ detail, children, owner, eligibili
         <div><span className="fi-kicker">A little extra motivation</span><h2 id="prizes-title">The prizes</h2></div>
         <div className="fi-prize-grid"><div><small>Team prize</small><strong>{formatRand(challenge.teamPrizeCents)}</strong></div><div><small>Individual prize</small><strong>{formatRand(challenge.individualPrizeCents)}</strong></div></div>
         <div className="fi-condition"><Info size={15} /><span>{prizeEligibility
-          ? `Prizes require ${prizeEligibility.requiredMembers} qualifying active members. ${prizeEligibility.eligible ? "The participation requirement is met." : "The participation requirement is not yet met."}`
+          ? prizeEligibility.requiredMembers === 0 ? "No minimum participant requirement. Prize amounts and scoring rules are unchanged." : `Prizes require ${prizeEligibility.requiredMembers} qualifying active members. ${prizeEligibility.eligible ? "The participation requirement is met." : "The participation requirement is not yet met."}`
           : "Only positive eligible scores can win. Check the challenge rules before entering."}</span></div>
         <p className="fi-hint fi-prize-footnote">First-place ties split the relevant prize. Cash payouts are handled manually after review.</p>
       </section>

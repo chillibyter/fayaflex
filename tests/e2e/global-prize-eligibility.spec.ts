@@ -1,7 +1,7 @@
 import { expect, test } from "playwright/test";
 
 for (const owner of [true, false]) {
-  test(owner ? "owner audits the twentieth entrant and can finalize" : "participant sees eligibility but no audit controls", async ({ page }) => {
+  test(owner ? "owner can finalize below twenty participants regardless of audit count" : "participant sees no minimum requirement and no audit controls", async ({ page }) => {
     const id = "146c2824-b499-4d5c-bcb0-dde9a6d785db";
     const effectiveAt = "2026-10-02T12:00:00.000Z";
     let approved = false;
@@ -29,19 +29,19 @@ for (const owner of [true, false]) {
         body = {};
       }
       if (path === `/api/global-challenges/${id}/finalize`) {
-        expect(approved).toBe(true);
         finalized = true;
         body = {};
       }
       if (path === `/api/global-challenges/${id}`) body = {
-        challenge: challenge(), entry: null, individuals: [], teams: [], entriesCount: 20, rules: [],
-        prizeEligibility: { requiredMembers: 20, qualifyingMembers: approved ? 20 : 19, eligible: approved },
+        challenge: challenge(), entry: null, individuals: [], teams: [], entriesCount: 2, rules: [],
+        prizeEligibility: { requiredMembers: 0, qualifyingMembers: approved ? 2 : 1, eligible: true },
         manualReviews: owner && !finalized ? [{ activityId: "manual-one", effectiveAt, userId: "entrant", userName: "Manual Entrant", date: "2026-10-02", calories: 100, source: "manual", attachmentUrl: null, approved }] : undefined,
       };
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
     });
     await page.goto(`/global-challenges/${id}`);
-    await expect(page.getByText("19 / 20 qualifying active members")).toBeVisible();
+    await expect(page.getByText("No minimum participant requirement for prizes.", { exact: true })).toBeVisible();
+    await page.screenshot({ path: `test-results/no-member-minimum-${owner}.png`, fullPage: true });
     if (!owner) {
       await expect(page.getByText("Owner controls")).toBeHidden();
       await expect(page.getByRole("button", { name: "Normal view", exact: true })).toHaveCount(0);
@@ -49,20 +49,18 @@ for (const owner of [true, false]) {
       return;
     }
     await page.getByRole("button", { name: "Normal view", exact: true }).click();
-    await expect(page.getByText("19 / 20 qualifying active members")).toBeVisible();
+    await expect(page.getByText("No minimum participant requirement for prizes.", { exact: true })).toBeVisible();
     await expect(page.getByText("Owner controls")).toBeHidden();
     await expect(page.getByRole("button", { name: "Approve after audit" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Owner view", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Approve after audit" }).click();
-    await expect(page.getByText("20 / 20 qualifying active members")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Revoke approval" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Revoke approval" }).click();
-    await expect(page.getByText("19 / 20 qualifying active members")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toBeDisabled();
-    await page.getByRole("button", { name: "Approve after audit" }).click();
-    await expect(page.getByText("20 / 20 qualifying active members")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve after audit" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Finalize results", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Finalize results", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finalize results" }).click();
     await expect(page.getByText("This eligibility count was locked")).toBeVisible();

@@ -13,7 +13,7 @@ export default function ChallengePrizeEligibility({ detail, canManage, pending, 
   return <Card>
     <CardHeader><CardTitle className="text-base">Prize eligibility</CardTitle></CardHeader>
     <CardContent className="space-y-3 pt-0">
-      <p className="font-semibold" role="status">{eligibility.qualifyingMembers} / {eligibility.requiredMembers} qualifying active members — {eligibility.eligible ? "Prizes unlocked" : "Prizes locked"}</p>
+      <p className="font-semibold" role="status">{eligibility.requiredMembers === 0 ? "No minimum participant requirement for prizes." : `${eligibility.qualifyingMembers} / ${eligibility.requiredMembers} qualifying active members — ${eligibility.eligible ? "Prizes unlocked" : "Prizes locked"}`}</p>
       <p className="text-sm text-muted-foreground">Only registered entrants with at least one eligible workout above zero calories during the 14-day challenge count. Manual activity requires owner audit approval; evidence is optional. No daily participation or per-team minimum is required.</p>
       {!eligibility.eligible && <p className="text-sm">Results cannot be finalized until at least {eligibility.requiredMembers} members qualify. Payouts remain manual.</p>}
       {canManage && detail.challenge.status !== "finalized" && <>

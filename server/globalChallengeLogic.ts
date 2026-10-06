@@ -79,7 +79,7 @@ export function prizeEligibility(entries: ScoreEntry[], versions: ScoreVersion[]
       (!needsActivityReview(v.source) || approvedVersions.has(`${v.activityId}|${v.effectiveAt.toISOString()}`)))
       qualifying.add(v.userId);
   }
-  return { requiredMembers: 20, qualifyingMembers: qualifying.size, eligible: qualifying.size >= 20 };
+  return { requiredMembers: 0, qualifyingMembers: qualifying.size, eligible: true };
 }
 export function requirePrizeEligibility(eligibility: PrizeEligibility) {
   if (!eligibility.eligible) throw new ChallengeError(409,
@@ -132,6 +132,6 @@ export function globalChallengeRules(c: { id: string; startDate: string; endDate
   "Scores are provisional until the platform owner reviews and finalizes them. Manual entries are permitted; their scores are not guaranteed anti-cheat verification.",
   "Ties share the same rank. First-place ties split each prize equally in whole cents; any indivisible remainder is unallocated. Zero scores receive no prize. Team prizes are awarded to winning teams, not automatically distributed to members.",
   "Finalization locks the results. No automatic payouts are performed. Activity revisions preserve pre-deadline values when later health syncs update them. Edits made before revision tracking was deployed cannot be reconstructed.",
-  ...(registrationCutoffDate(c) ? ["Prize eligibility requires at least 20 registered entrants with a positive-calorie workout in the challenge window. Manual or historically unknown-source versions count only after owner approval of that exact version. This condition affects the qualifying member count only; scores, team averages and prize splits are unchanged."] : []),
+  ...(registrationCutoffDate(c) ? ["There is no minimum participant requirement for the prizes. Scores, team averages, positive-score winner requirements, prize splits and owner finalization remain unchanged."] : []),
   ];
 }

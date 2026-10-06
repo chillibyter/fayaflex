@@ -140,9 +140,9 @@ test("prize threshold applies only to October campaign; unique entrants with pos
   const entrants = Array.from({ length: 21 }, (_, i) => entry(`u${i}`));
   const workouts = entrants.map((e, i) => ({ ...version(`w${i}`, e.userId, 10), source: "apple_health" }));
   const count = (v: typeof workouts) => prizeEligibility(entrants, v, new Set(), draft.startDate, draft.endDate, after);
-  assert.deepEqual(count(workouts.slice(0, 19)), { requiredMembers: 20, qualifyingMembers: 19, eligible: false });
-  assert.throws(() => requirePrizeEligibility(count(workouts.slice(0, 19))), /19 of 20/);
-  assert.deepEqual(count(workouts.slice(0, 20)), { requiredMembers: 20, qualifyingMembers: 20, eligible: true });
+  assert.deepEqual(count(workouts.slice(0, 19)), { requiredMembers: 0, qualifyingMembers: 19, eligible: true });
+  for (const n of [0, 1, 19, 20]) assert.doesNotThrow(() => requirePrizeEligibility(count(workouts.slice(0, n))));
+  assert.deepEqual(count(workouts.slice(0, 20)), { requiredMembers: 0, qualifyingMembers: 20, eligible: true });
   assert.equal(count(workouts).qualifyingMembers, 21);
   assert.equal(count([...workouts.slice(0, 19), version("repeat", "u0", 50), version("outsider", "not-entered", 100)]).qualifyingMembers, 19);
 });
