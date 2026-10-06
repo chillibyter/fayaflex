@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Recorded journey outcomes</title>
+<style>html,body,#chart{margin:0;height:100%}</style>
+<div id="chart"></div>
+<script id="chart-data" type="application/json">[{"name":"Sign-in completions","value":12},{"name":"Health connections","value":9},{"name":"Activation completions","value":4},{"name":"Activities logged","value":16},{"name":"Team joins","value":5},{"name":"Teams created","value":2},{"name":"Challenge entries","value":6},{"name":"Challenge entry updates","value":3}]</script>
+<script id="chart-builder">
+const buildOption = (function buildOption(data) { function fmt(v){return Number(v).toLocaleString('en-ZA');} return {title:[{text:'Recorded journey outcomes',subtext:'Event occurrences, not unique members or one sequential funnel'},{text:'29 Sep–6 Oct 2026, 17:39 UTC · Eight selected outcomes · Website tracking; native coverage incomplete'}],tooltip:{trigger:'axis',formatter:function(p){if(!p)return '';var a=Array.isArray(p)?p[0]:p;return a.name+': '+fmt(a.value)+' events';}},xAxis:{type:'value',min:0,axisLabel:{formatter:fmt}},yAxis:{type:'category',inverse:true,data:data.map(function(r){return r.name;})},series:[{type:'bar',data:data.map(function(r){return r.value;}),itemStyle:{color:'#61A9BD'},label:{show:true,position:'right',formatter:function(p){return fmt(p.value);}}}]};});
+</script>
+<script src="https://replit-cdn.com/atta-chart-preview/atta-chart-preview.d5b42b137a81.js" integrity="sha256-1bQrE3qBO7WrAKTFz11d6f6bOK+Ex2MVNClEqtvcN7A=" crossorigin="anonymous"></script>
+<script>
+const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+function currentTheme() {
+  let colorScheme;
+  try {
+    colorScheme = window.parent.replitPreviewColorScheme;
+  } catch {
+    // Standalone embeds can have a cross-origin parent.
+  }
+  if (colorScheme !== "light" && colorScheme !== "dark") {
+    colorScheme = systemColorScheme.matches ? "dark" : "light";
+  }
+  return colorScheme === "dark" ? "AttaDark" : "AttaLight";
+}
+let chart;
+function updateTheme() {
+  chart?.setTheme(currentTheme());
+}
+window.addEventListener("replit:simple-html-preview:theme-change", updateTheme);
+systemColorScheme.addEventListener("change", updateTheme);
+const chartReady = (async () => {
+  const handle = await AttaChartPreview.render({
+    el: "#chart",
+    data: JSON.parse(document.getElementById("chart-data").textContent),
+    builder: buildOption,
+    theme: currentTheme(),
+  });
+  chart = handle;
+  updateTheme();
+  return handle;
+})();
+// Keep initialization failures available to export callers without an unhandled rejection.
+void chartReady.catch(() => undefined);
+window.replitPreviewDownload = {
+  version: 1,
+  async download(format) {
+    if (format !== "image/png") {
+      throw Object.assign(new Error("Unsupported download format"), {
+        code: "UNSUPPORTED_FORMAT",
+      });
+    }
+    const handle = await chartReady;
+    handle.setTheme(currentTheme());
+    const { dataUrl } = await handle.toPng();
+    return { format, dataUrl };
+  },
+};
+</script>

@@ -412,3 +412,17 @@ mtime_ms = 1791059051611
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/a203948b-6c00-4d46-843b-47fad0bf5ba5/b7476eef-bb26-4197-958c-c3ca343546a2"
 storage_version_token = "1791059068386047"
 content_type = "text/html"
+
+[[outputs]]
+id = "edozJ2nqW3kl4o7AwKhm3"
+uri = "file://exports/journey-refresh-2026-10-06.chart.html"
+type = "text"
+title = "Recorded journey outcomes"
+description = "Refreshed FayaFlex journey analytics for the seven days ending 6 October 2026 at 19:39 SAST. Event totals are not unique members."
+logical_id = "90726761-309e-481d-a1eb-82fc7dafe396"
+content_hash = "sha256:ffb5613bcf30acb012e19701207fa7ead10788a9ff687adbb85899089cb43360"
+size = 3051
+mtime_ms = 1791308407367
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/90726761-309e-481d-a1eb-82fc7dafe396/a1c605fd-e439-4faa-858a-c0ada4473e32"
+storage_version_token = "1791308407898038"
+content_type = "text/html;profile=replit-chart"
