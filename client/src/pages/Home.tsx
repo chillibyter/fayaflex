@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Flame, Target, Trophy, ChevronRight, Plus } from "lucide-react";
+import { Flame, Target, Trophy, ChevronRight } from "lucide-react";
 import ForYou from "@/pages/ForYou";
 import type { Team, Stake, Activity } from "@shared/schema";
 
@@ -118,7 +118,7 @@ function PulseStrip() {
         </div>
 
         {/* Active stake row */}
-        {activeStake ? (
+        {activeStake && (
           <Link href={`/stakes/${activeStake.stake.id}`}>
             <Card className="p-3 hover-elevate cursor-pointer" data-testid="card-pulse-active-stake">
               <div className="flex items-center gap-3">
@@ -135,21 +135,6 @@ function PulseStrip() {
                   <p className="text-sm font-semibold truncate mt-0.5" data-testid="text-pulse-stake-title">
                     {activeStake.stake.title}
                   </p>
-                </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </Card>
-          </Link>
-        ) : (
-          <Link href="/stakes">
-            <Card className="p-3 hover-elevate cursor-pointer border-dashed" data-testid="card-pulse-no-stake">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center shrink-0">
-                  <Plus className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold">Start a stake</p>
-                  <p className="text-[11px] text-muted-foreground">Challenge your team or another team</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
               </div>
