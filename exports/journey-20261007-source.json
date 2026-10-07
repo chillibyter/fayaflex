@@ -1,0 +1,193 @@
+{
+  "bounds": {
+    "end": "2026-10-07 18:28:44",
+    "start": "2026-09-30 18:28:44"
+  },
+  "queries": {
+    "events": "SELECT event_name,count() AS occurrences FROM website_event WHERE created_at>=toDateTime('2026-09-30 18:28:44','UTC') AND created_at<toDateTime('2026-10-07 18:28:44','UTC') AND event_type=2 GROUP BY event_name ORDER BY occurrences DESC LIMIT 80",
+    "monthly": "SELECT toStartOfMonth(created_at) AS month,countIf(event_type=1) AS pageviews,uniqIf(session_id,event_type=1) AS approximate_visitors FROM website_event WHERE created_at>=toDateTime('2026-09-30 18:28:44','UTC') AND created_at<toDateTime('2026-10-07 18:28:44','UTC') GROUP BY month ORDER BY month",
+    "failures": "SELECT provider,reason,count() AS occurrences FROM (SELECT event_id,maxIf(string_value,data_key='provider') AS provider,maxIf(string_value,data_key='reason') AS reason FROM event_data WHERE created_at>=toDateTime('2026-09-30 18:28:44','UTC') AND created_at<toDateTime('2026-10-07 18:28:44','UTC') AND event_name='health_sync_failed' AND data_key IN ('provider','reason') GROUP BY event_id) GROUP BY provider,reason ORDER BY occurrences DESC LIMIT 15",
+    "funnels": "SELECT countIf(auth>=1) AS auth_starts,countIf(auth>=2) AS auth_completions,countIf(challenge>=1) AS challenge_views,countIf(challenge>=2) AS challenge_starts,countIf(challenge>=3) AS challenge_completions FROM (SELECT toStartOfMonth(created_at) AS month,visit_id,windowFunnel(1800)(created_at,event_type=2 AND event_name='auth_started',event_type=2 AND event_name='auth_completed') AS auth,windowFunnel(1800)(created_at,event_type=2 AND event_name='global_challenge_viewed',event_type=2 AND event_name='global_challenge_entry_started',event_type=2 AND event_name='global_challenge_entry_succeeded') AS challenge FROM website_event WHERE created_at>=toDateTime('2026-09-30 18:28:44','UTC') AND created_at<toDateTime('2026-10-07 18:28:44','UTC') GROUP BY month,visit_id)",
+    "sources": "SELECT if(referrer_domain='','Direct / unknown',referrer_domain) AS source,countIf(event_type=1) AS pageviews,countIf(event_type=2 AND event_name='auth_completed') AS auth_completions FROM website_event WHERE created_at>=toDateTime('2026-09-30 18:28:44','UTC') AND created_at<toDateTime('2026-10-07 18:28:44','UTC') GROUP BY source ORDER BY pageviews DESC LIMIT 8"
+  },
+  "results": {
+    "events": {
+      "ok": true,
+      "rowCount": 24,
+      "rows": [
+        {
+          "event_name": "health_sync_no_data",
+          "occurrences": 413
+        },
+        {
+          "event_name": "global_challenge_viewed",
+          "occurrences": 327
+        },
+        {
+          "event_name": "health_sync_completed",
+          "occurrences": 244
+        },
+        {
+          "event_name": "health_sync_started",
+          "occurrences": 186
+        },
+        {
+          "event_name": "health_sync_failed",
+          "occurrences": 21
+        },
+        {
+          "event_name": "activity_logged",
+          "occurrences": 18
+        },
+        {
+          "event_name": "auth_started",
+          "occurrences": 17
+        },
+        {
+          "event_name": "auth_completed",
+          "occurrences": 13
+        },
+        {
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 11
+        },
+        {
+          "event_name": "health_permission_requested",
+          "occurrences": 8
+        },
+        {
+          "event_name": "health_connect_started",
+          "occurrences": 8
+        },
+        {
+          "event_name": "activation_action_selected",
+          "occurrences": 8
+        },
+        {
+          "event_name": "health_connected",
+          "occurrences": 8
+        },
+        {
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 6
+        },
+        {
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 6
+        },
+        {
+          "event_name": "team_joined",
+          "occurrences": 5
+        },
+        {
+          "event_name": "activation_deferred",
+          "occurrences": 5
+        },
+        {
+          "event_name": "activation_completed",
+          "occurrences": 4
+        },
+        {
+          "event_name": "global_challenge_entry_update_succeeded",
+          "occurrences": 3
+        },
+        {
+          "event_name": "health_permission_attention",
+          "occurrences": 3
+        },
+        {
+          "event_name": "global_challenge_entry_update_started",
+          "occurrences": 3
+        },
+        {
+          "event_name": "team_created",
+          "occurrences": 2
+        },
+        {
+          "event_name": "auth_failed",
+          "occurrences": 2
+        },
+        {
+          "event_name": "auth_cancelled",
+          "occurrences": 1
+        }
+      ]
+    },
+    "monthly": {
+      "ok": true,
+      "rowCount": 2,
+      "rows": [
+        {
+          "approximate_visitors": 5,
+          "month": "2026-09-01",
+          "pageviews": 99
+        },
+        {
+          "approximate_visitors": 139,
+          "month": "2026-10-01",
+          "pageviews": 2188
+        }
+      ]
+    },
+    "failures": {
+      "ok": true,
+      "rowCount": 3,
+      "rows": [
+        {
+          "occurrences": 11,
+          "provider": "huawei_health",
+          "reason": "service_unavailable"
+        },
+        {
+          "occurrences": 9,
+          "provider": "apple_health",
+          "reason": "upload_failed"
+        },
+        {
+          "occurrences": 1,
+          "provider": "android_health",
+          "reason": "permission_unavailable"
+        }
+      ]
+    },
+    "funnels": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "auth_completions": 12,
+          "auth_starts": 13,
+          "challenge_completions": 6,
+          "challenge_starts": 6,
+          "challenge_views": 109
+        }
+      ]
+    },
+    "sources": {
+      "ok": true,
+      "rowCount": 4,
+      "rows": [
+        {
+          "auth_completions": 0,
+          "pageviews": 1943,
+          "source": "fayaflex.com"
+        },
+        {
+          "auth_completions": 13,
+          "pageviews": 342,
+          "source": "Direct / unknown"
+        },
+        {
+          "auth_completions": 0,
+          "pageviews": 1,
+          "source": "webdig.asia"
+        },
+        {
+          "auth_completions": 0,
+          "pageviews": 1,
+          "source": "google.com"
+        }
+      ]
+    }
+  }
+}
