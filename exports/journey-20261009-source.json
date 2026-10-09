@@ -1,0 +1,161 @@
+{
+  "bounds": {
+    "start": "2026-10-02 15:18:56",
+    "end": "2026-10-09 15:18:56"
+  },
+  "queries": {
+    "events": "SELECT event_name,count() AS occurrences FROM website_event WHERE created_at>=toDateTime('2026-10-02 15:18:56','UTC') AND created_at<toDateTime('2026-10-09 15:18:56','UTC') AND event_type=2 GROUP BY event_name ORDER BY occurrences DESC LIMIT 80",
+    "traffic": "SELECT countIf(event_type=1) AS pageviews,uniqIf(session_id,event_type=1) AS visitors FROM website_event WHERE created_at>=toDateTime('2026-10-02 15:18:56','UTC') AND created_at<toDateTime('2026-10-09 15:18:56','UTC')",
+    "failures": "SELECT provider,reason,location,count() AS events FROM (SELECT event_id,maxIf(string_value,data_key='provider') AS provider,maxIf(string_value,data_key='reason') AS reason,maxIf(string_value,data_key='location') AS location FROM event_data WHERE created_at>=toDateTime('2026-10-02 15:18:56','UTC') AND created_at<toDateTime('2026-10-09 15:18:56','UTC') AND event_name='health_sync_failed' GROUP BY event_id) GROUP BY provider,reason,location ORDER BY events DESC LIMIT 20",
+    "funnels": "SELECT countIf(auth>=1) AS auth_starts,countIf(auth>=2) AS auth_completions,countIf(challenge>=1) AS challenge_views,countIf(challenge>=2) AS challenge_starts,countIf(challenge>=3) AS challenge_completions FROM (SELECT visit_id,windowFunnel(1800)(created_at,event_type=2 AND event_name='auth_started',event_type=2 AND event_name='auth_completed') AS auth,windowFunnel(1800)(created_at,event_type=2 AND event_name='global_challenge_viewed',event_type=2 AND event_name='global_challenge_entry_started',event_type=2 AND event_name='global_challenge_entry_succeeded') AS challenge FROM website_event WHERE created_at>=toDateTime('2026-10-02 15:18:56','UTC') AND created_at<toDateTime('2026-10-09 15:18:56','UTC') GROUP BY visit_id)"
+  },
+  "results": {
+    "events": {
+      "ok": true,
+      "rowCount": 22,
+      "rows": [
+        {
+          "event_name": "health_sync_no_data",
+          "occurrences": 378
+        },
+        {
+          "event_name": "global_challenge_viewed",
+          "occurrences": 305
+        },
+        {
+          "event_name": "health_sync_completed",
+          "occurrences": 246
+        },
+        {
+          "event_name": "health_sync_started",
+          "occurrences": 165
+        },
+        {
+          "event_name": "activity_logged",
+          "occurrences": 16
+        },
+        {
+          "event_name": "health_sync_failed",
+          "occurrences": 16
+        },
+        {
+          "event_name": "auth_started",
+          "occurrences": 15
+        },
+        {
+          "event_name": "auth_completed",
+          "occurrences": 12
+        },
+        {
+          "event_name": "health_connected",
+          "occurrences": 7
+        },
+        {
+          "event_name": "health_connect_started",
+          "occurrences": 7
+        },
+        {
+          "event_name": "health_permission_requested",
+          "occurrences": 7
+        },
+        {
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 5
+        },
+        {
+          "event_name": "global_challenge_entry_update_succeeded",
+          "occurrences": 3
+        },
+        {
+          "event_name": "health_permission_attention",
+          "occurrences": 3
+        },
+        {
+          "event_name": "global_challenge_entry_update_started",
+          "occurrences": 3
+        },
+        {
+          "event_name": "team_joined",
+          "occurrences": 2
+        },
+        {
+          "event_name": "auth_cancelled",
+          "occurrences": 2
+        },
+        {
+          "event_name": "global_challenge_entry_started",
+          "occurrences": 2
+        },
+        {
+          "event_name": "global_challenge_entry_succeeded",
+          "occurrences": 2
+        },
+        {
+          "event_name": "activation_action_selected",
+          "occurrences": 2
+        },
+        {
+          "event_name": "team_created",
+          "occurrences": 1
+        },
+        {
+          "event_name": "activation_completed",
+          "occurrences": 1
+        }
+      ]
+    },
+    "traffic": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "pageviews": 1709,
+          "visitors": 118
+        }
+      ]
+    },
+    "failures": {
+      "ok": true,
+      "rowCount": 4,
+      "rows": [
+        {
+          "events": 7,
+          "location": "bottom_navigation",
+          "provider": "huawei_health",
+          "reason": "service_unavailable"
+        },
+        {
+          "events": 7,
+          "location": "automatic_sync",
+          "provider": "apple_health",
+          "reason": "upload_failed"
+        },
+        {
+          "events": 1,
+          "location": "automatic_sync",
+          "provider": "android_health",
+          "reason": "permission_unavailable"
+        },
+        {
+          "events": 1,
+          "location": "bottom_navigation",
+          "provider": "apple_health",
+          "reason": "upload_failed"
+        }
+      ]
+    },
+    "funnels": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "auth_completions": 11,
+          "auth_starts": 12,
+          "challenge_completions": 2,
+          "challenge_starts": 2,
+          "challenge_views": 108
+        }
+      ]
+    }
+  }
+}

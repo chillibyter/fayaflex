@@ -440,3 +440,17 @@ mtime_ms = 1791397863901
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/efb2693a-d164-41cc-8707-399a2499d2ba/ac29b96f-78e8-4824-b9b6-7a05d903f830"
 storage_version_token = "1791397886094822"
 content_type = "text/html"
+
+[[outputs]]
+id = "Kl4LFHFi2jBGcswABRQDX"
+uri = "file://exports/fayaflex-user-journey-report-20261009.html"
+type = "html"
+title = "FayaFlex user journey report — 9 October"
+description = "Updated seven-day journey analysis, participation outcomes and sync-failure investigation findings, with an interactive chart."
+logical_id = "9f60eec2-78a7-4e8b-8b5c-45d2383d76b4"
+content_hash = "sha256:6423cb02cfb62c3cce9b76b89ddeebec25052d024d4c1d4d96dd673382134b19"
+size = 10261
+mtime_ms = 1791559206473
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9f60eec2-78a7-4e8b-8b5c-45d2383d76b4/bb439e20-05c4-48ca-9e10-b5380d82964a"
+storage_version_token = "1791559240704620"
+content_type = "text/html"
