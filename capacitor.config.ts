@@ -17,7 +17,7 @@ const config: CapacitorConfig = {
     limitsNavigationsToAppBoundDomains: false,
   },
   android: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#08AE7D',
   },
   plugins: {
     CapacitorHttp: {
@@ -28,8 +28,8 @@ const config: CapacitorConfig = {
       launchShowDuration: 0,
       launchAutoHide: false,
       backgroundColor: "#10A37F",
-      androidSplashResourceName: "splash",
-      androidScaleType: "CENTER_CROP",
+      androidSplashResourceName: "fayaflex_launch",
+      androidScaleType: "FIT_CENTER",
       showSpinner: true,
       androidSpinnerStyle: "large",
       iosSpinnerStyle: "small",

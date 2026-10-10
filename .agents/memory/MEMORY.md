@@ -6,3 +6,4 @@
 - [Journey measurement boundaries](journey-measurement.md) — website/native coverage and conservative interpretation of auth and health outcomes.
 - [Phone broadcast safety](phone-broadcast-safety.md) — explicit website confirmation, provider retry ambiguity and pending-only recovery.
 - [Health calorie corrections](health-correction-decisions.md) — source/day deductions are FayaFlex-only exclusions and must survive high-water-mark sync without reposting.
+- [Android launch branding](android-launch-branding.md) — user selected the FX flame logo and matching green for the Android splash.
