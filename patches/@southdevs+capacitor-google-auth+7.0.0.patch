@@ -1,3 +1,33 @@
+diff --git a/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java b/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java
+--- a/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java
++++ b/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java
+@@ -181,6 +181,8 @@
+   @PluginMethod()
+   public void initialize(final PluginCall call) {
++    googleSignInClient = null;
++    try {
+     // get data from config
+     String configClientId = getConfig().getString("androidClientId",
+       getConfig().getString("clientId",
+         this.getContext().getString(R.string.server_client_id)));
+@@ -191,5 +193,10 @@
+     // get client id from plugin call, fallback to be client id from config
+     String clientId = call.getData().getString("clientId", configClientId);
++    if (clientId == null || clientId.trim().isEmpty()) {
++      call.reject("Google sign-in is not configured: missing Web OAuth client ID.", "GOOGLE_AUTH_NOT_CONFIGURED");
++      return;
++    }
++    clientId = clientId.trim();
+     // get forceCodeForRefreshToken from call, fallback to be from config
+     boolean forceCodeForRefreshToken = call.getData().getBoolean("grantOfflineAccess", configForceCodeForRefreshToken);
+     // get scopes from call, fallback to be from config
+@@ -207,3 +214,6 @@
+     loadSignInClient(clientId, forceCodeForRefreshToken, scopeArray);
+     call.resolve();
++    } catch (Exception error) {
++      call.reject("Unable to initialize Google sign-in. Check the Google OAuth configuration.", "GOOGLE_AUTH_INITIALIZATION_FAILED");
++    }
+   }
 diff --git a/node_modules/@southdevs/capacitor-google-auth/SouthdevsCapacitorGoogleAuth.podspec b/node_modules/@southdevs/capacitor-google-auth/SouthdevsCapacitorGoogleAuth.podspec
 index 28d5e6d..7b4646b 100644
 --- a/node_modules/@southdevs/capacitor-google-auth/SouthdevsCapacitorGoogleAuth.podspec

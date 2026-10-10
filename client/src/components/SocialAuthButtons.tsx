@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { SiGoogle, SiApple } from "react-icons/si";
 import { Loader2 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import { signInWithNativeGoogle } from "@/lib/nativeGoogleAuth";
 
 declare global {
   interface Window {
@@ -214,25 +215,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
     // ID token signed by Google for our serverClientId.
     if (isNativePlatform) {
       try {
-        const mod = await import("@southdevs/capacitor-google-auth");
-        const GoogleAuth = (mod as any).GoogleAuth;
-        try {
-          await GoogleAuth.initialize?.({
-            clientId: GOOGLE_CLIENT_ID,
-            scopes: ["profile", "email"],
-            grantOfflineAccess: true,
-          });
-        } catch {
-          // initialize() is a no-op on iOS where config comes from plist
-        }
-        // The iOS native plugin requires both `scopes` AND `serverClientId`
-        // to be passed at signIn() time (not just via initialize/config).
-        // See plugin source:
-        // node_modules/@southdevs/capacitor-google-auth/ios/Plugin/Plugin.swift:84,92
-        const result = await GoogleAuth.signIn({
-          scopes: ["profile", "email"],
-          serverClientId: GOOGLE_CLIENT_ID,
-        });
+        const result = await signInWithNativeGoogle(GOOGLE_CLIENT_ID, Capacitor.getPlatform());
         const idToken: string | undefined =
           result?.authentication?.idToken || result?.idToken;
         if (!idToken) throw new Error("No ID token from Google.");
