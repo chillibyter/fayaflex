@@ -14,3 +14,9 @@ Do not interpret social-auth screen intent as a newly created account, empty iOS
 **Why:** These client signals do not establish those underlying outcomes; using them as proxies would produce misleading funnels and recovery advice.
 
 **How to apply:** Use conservative wording and confirmed API outcomes; preserve distinct failed, cancelled and no-data categories in future reporting.
+
+Report sync transport success separately from source-data completeness.
+
+**Why:** Member-supplied Apple Health evidence showed higher daily totals than FayaFlex even after a later sync updated the stored record. An acknowledged upload does not prove the native reader collected all daily activity.
+
+**How to apply:** Do not use sync-completed counts as evidence of calorie accuracy. Label individual discrepancy investigations separately from population analytics and distinguish historical checks from fresh production queries.

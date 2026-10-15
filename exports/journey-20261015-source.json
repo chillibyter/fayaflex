@@ -1,0 +1,174 @@
+{
+  "bounds": {
+    "end": "2026-10-15 06:21:05",
+    "start": "2026-10-08 06:21:05"
+  },
+  "queries": {
+    "authfail": "SELECT provider,reason,location,count() AS events FROM (SELECT event_id,maxIf(string_value,data_key='provider') AS provider,maxIf(string_value,data_key='reason') AS reason,maxIf(string_value,data_key='location') AS location FROM event_data WHERE created_at>=toDateTime('2026-10-08 06:21:05','UTC') AND created_at<toDateTime('2026-10-15 06:21:05','UTC') AND event_name='auth_failed' GROUP BY event_id) GROUP BY provider,reason,location ORDER BY events DESC LIMIT 20",
+    "events": "SELECT event_name,count() AS occurrences FROM website_event WHERE created_at>=toDateTime('2026-10-08 06:21:05','UTC') AND created_at<toDateTime('2026-10-15 06:21:05','UTC') AND event_type=2 GROUP BY event_name ORDER BY occurrences DESC LIMIT 80",
+    "failures": "SELECT provider,reason,location,count() AS events FROM (SELECT event_id,maxIf(string_value,data_key='provider') AS provider,maxIf(string_value,data_key='reason') AS reason,maxIf(string_value,data_key='location') AS location FROM event_data WHERE created_at>=toDateTime('2026-10-08 06:21:05','UTC') AND created_at<toDateTime('2026-10-15 06:21:05','UTC') AND event_name='health_sync_failed' GROUP BY event_id) GROUP BY provider,reason,location ORDER BY events DESC LIMIT 20",
+    "funnels": "SELECT countIf(auth>=1) AS auth_starts,countIf(auth>=2) AS auth_completions,countIf(challenge>=1) AS challenge_views,countIf(challenge>=2) AS challenge_starts,countIf(challenge>=3) AS challenge_completions FROM (SELECT visit_id,windowFunnel(1800)(created_at,event_type=2 AND event_name='auth_started',event_type=2 AND event_name='auth_completed') AS auth,windowFunnel(1800)(created_at,event_type=2 AND event_name='global_challenge_viewed',event_type=2 AND event_name='global_challenge_entry_started',event_type=2 AND event_name='global_challenge_entry_succeeded') AS challenge FROM website_event WHERE created_at>=toDateTime('2026-10-08 06:21:05','UTC') AND created_at<toDateTime('2026-10-15 06:21:05','UTC') GROUP BY visit_id)",
+    "traffic": "SELECT countIf(event_type=1) AS pageviews,uniqIf(session_id,event_type=1) AS visitors FROM website_event WHERE created_at>=toDateTime('2026-10-08 06:21:05','UTC') AND created_at<toDateTime('2026-10-15 06:21:05','UTC')"
+  },
+  "results": {
+    "authfail": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "events": 9,
+          "location": null,
+          "provider": null,
+          "reason": null
+        }
+      ]
+    },
+    "events": {
+      "ok": true,
+      "rowCount": 19,
+      "rows": [
+        {
+          "event_name": "health_sync_no_data",
+          "occurrences": 264
+        },
+        {
+          "event_name": "global_challenge_viewed",
+          "occurrences": 233
+        },
+        {
+          "event_name": "health_sync_completed",
+          "occurrences": 189
+        },
+        {
+          "event_name": "health_sync_started",
+          "occurrences": 117
+        },
+        {
+          "event_name": "auth_started",
+          "occurrences": 32
+        },
+        {
+          "event_name": "health_sync_failed",
+          "occurrences": 22
+        },
+        {
+          "event_name": "health_permission_attention",
+          "occurrences": 13
+        },
+        {
+          "event_name": "auth_completed",
+          "occurrences": 13
+        },
+        {
+          "event_name": "auth_failed",
+          "occurrences": 9
+        },
+        {
+          "event_name": "activation_checklist_viewed",
+          "occurrences": 8
+        },
+        {
+          "event_name": "health_permission_requested",
+          "occurrences": 5
+        },
+        {
+          "event_name": "health_connect_started",
+          "occurrences": 5
+        },
+        {
+          "event_name": "health_connected",
+          "occurrences": 5
+        },
+        {
+          "event_name": "activity_logged",
+          "occurrences": 3
+        },
+        {
+          "event_name": "team_joined",
+          "occurrences": 3
+        },
+        {
+          "event_name": "activation_action_selected",
+          "occurrences": 3
+        },
+        {
+          "event_name": "activation_completed",
+          "occurrences": 3
+        },
+        {
+          "event_name": "auth_cancelled",
+          "occurrences": 1
+        },
+        {
+          "event_name": "activation_deferred",
+          "occurrences": 1
+        }
+      ]
+    },
+    "failures": {
+      "ok": true,
+      "rowCount": 6,
+      "rows": [
+        {
+          "events": 8,
+          "location": "automatic_sync",
+          "provider": "apple_health",
+          "reason": "upload_failed"
+        },
+        {
+          "events": 6,
+          "location": "automatic_sync",
+          "provider": "android_health",
+          "reason": "permission_unavailable"
+        },
+        {
+          "events": 3,
+          "location": "automatic_sync",
+          "provider": "android_health",
+          "reason": "upload_failed"
+        },
+        {
+          "events": 2,
+          "location": "health_devices",
+          "provider": "android_health",
+          "reason": "permission_unavailable"
+        },
+        {
+          "events": 2,
+          "location": "bottom_navigation",
+          "provider": "android_health",
+          "reason": "permission_unavailable"
+        },
+        {
+          "events": 1,
+          "location": "health_devices",
+          "provider": "android_health",
+          "reason": "upload_failed"
+        }
+      ]
+    },
+    "funnels": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "auth_completions": 12,
+          "auth_starts": 16,
+          "challenge_completions": 0,
+          "challenge_starts": 0,
+          "challenge_views": 82
+        }
+      ]
+    },
+    "traffic": {
+      "ok": true,
+      "rowCount": 1,
+      "rows": [
+        {
+          "pageviews": 1229,
+          "visitors": 91
+        }
+      ]
+    }
+  }
+}
