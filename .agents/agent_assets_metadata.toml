@@ -468,3 +468,17 @@ mtime_ms = 1792045330148
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/a70c1ec3-1ab8-471b-a027-bb36d54a088f/40d06e7c-b427-4160-b617-4bb4a5b64e95"
 storage_version_token = "1792045352114535"
 content_type = "text/html"
+
+[[outputs]]
+id = "RP9tRGE31pSSbTmQIE8kk"
+uri = "file://generated-artifacts/october-winners/fayaflex-october-winners.png"
+type = "image"
+title = "FayaFlex October winners — draft poster"
+description = "1080 × 1350 feed poster featuring Johann Pretorius, Jenni Case gets fit, the team eligibility rule and scoring transparency note. Not posted."
+logical_id = "302b0a33-55f4-427c-9443-b0844ebb8bfc"
+content_hash = "sha256:612ebc431ce3bf777a159aa473f0bbbb09c82cc20492130010cec160826b4532"
+size = 211125
+mtime_ms = 1792175032813
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/302b0a33-55f4-427c-9443-b0844ebb8bfc/3ea58944-2bfb-4451-8845-3cd2d12137f5"
+storage_version_token = "1792175047372701"
+content_type = "image/png"
