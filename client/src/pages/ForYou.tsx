@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { postFailureMessage } from "@/lib/post-feedback";
+import { APP_STORE_URL, workoutShareText } from "@/lib/workout-share";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getAuthHeaders, getApiUrl } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,12 +27,6 @@ import {
   Share2,
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiX as SiXIcon, SiTiktok } from "react-icons/si";
-
-// Public App Store / Play Store fallback link the share buttons route to. We
-// link to the iOS App Store listing (the canonical "get the app" surface);
-// the marketing site at fayaflex.com also redirects native visitors to the
-// correct store.
-const APP_STORE_URL = "https://apps.apple.com/us/app/fayaflex/id6757204288";
 
 interface FeedUser {
   id: string;
@@ -156,8 +151,7 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
   };
 
   // Share helpers — only rendered for auto-generated workout posts owned by
-  // the current user. Every share routes recipients to the App Store via the
-  // APP_STORE_URL link.
+  // the current user. Shared captions include both store links.
   const isOwner = post.userId === currentUserId;
   const isWorkout = isAutoWorkoutPost(post.content);
   const canShare = isOwner && isWorkout;
@@ -168,18 +162,11 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
   const cardCaptureRef = useRef<HTMLDivElement>(null);
   const [isCapturing, setIsCapturing] = useState(false);
 
-  // Short caption used alongside the image (no URL — the share sheet adds it
-  // separately so we don't end up with a duplicate link in the message).
+  // Use identical text for native sharing and social/clipboard fallbacks.
   const buildShareCaption = useCallback(() => {
-    const summary = getWorkoutSummary(post.content);
-    return summary || "Just crushed a workout on FayaFlex!";
+    return workoutShareText(getWorkoutSummary(post.content));
   }, [post.content]);
 
-  // Caption + URL used when the share has no image attached.
-  const buildShareCaptionWithUrl = useCallback(() => {
-    const caption = buildShareCaption();
-    return `${caption}\n\nTap the link to join me on FayaFlex: ${APP_STORE_URL}`;
-  }, [buildShareCaption]);
 
   // Wait for every <img> in the capture region to finish loading so the
   // snapshot doesn't fire while an image is still streaming. We deliberately
@@ -282,15 +269,12 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
       });
 
       const nav = navigator as any;
-      // Best path: native share with the image file attached. Pass `url`
-      // separately so the share sheet handles it once — putting it in the
-      // text would duplicate the link in some apps (e.g. iOS Messages).
+      // Both links are already in the caption; do not duplicate either as `url`.
       if (file && nav.canShare && nav.canShare({ files: [file] })) {
         try {
           await nav.share({
             title: "My FayaFlex workout",
             text: caption,
-            url: APP_STORE_URL,
             files: [file],
           });
           return;
@@ -306,7 +290,6 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
           await nav.share({
             title: "My FayaFlex workout",
             text: caption,
-            url: APP_STORE_URL,
           });
           return;
         } catch (err: any) {
@@ -317,7 +300,7 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
 
       // Last resort on desktop: copy to clipboard.
       try {
-        await navigator.clipboard.writeText(buildShareCaptionWithUrl());
+        await navigator.clipboard.writeText(buildShareCaption());
         toast({ title: "Copied to clipboard", description: "Paste it anywhere to share." });
       } catch {
         toast({
@@ -350,7 +333,6 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
           await nav.share({
             title: "My FayaFlex workout",
             text: caption,
-            url: APP_STORE_URL,
             files: [file],
           });
           return true;
@@ -368,11 +350,18 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
   const shareWorkoutWhatsApp = async () => {
     if (await tryNativeImageShare()) return;
     // Desktop fallback: WhatsApp web intent (text only).
-    window.open(`https://wa.me/?text=${encodeURIComponent(buildShareCaptionWithUrl())}`, "_blank", "noopener,noreferrer");
+    window.open(`https://wa.me/?text=${encodeURIComponent(buildShareCaption())}`, "_blank", "noopener,noreferrer");
   };
   const shareWorkoutFacebook = async () => {
     if (await tryNativeImageShare()) return;
-    const quote = getWorkoutSummary(post.content) || "Just crushed a workout on FayaFlex!";
+    const quote = buildShareCaption();
+    // Facebook may ignore prefilled quotes. Offer the complete caption for paste.
+    try {
+      await navigator.clipboard.writeText(quote);
+      toast({ title: "Caption copied", description: "Paste it into Facebook to include both app download links." });
+    } catch {
+      toast({ title: "Couldn't copy the caption", description: "Use the main Share button to share both app download links.", variant: "destructive" });
+    }
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(APP_STORE_URL)}&quote=${encodeURIComponent(quote)}`,
       "_blank",
@@ -381,21 +370,24 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
   };
   const shareWorkoutX = async () => {
     if (await tryNativeImageShare()) return;
-    const text = getWorkoutSummary(post.content) || "Just crushed a workout on FayaFlex!";
+    const text = buildShareCaption();
     window.open(
-      `https://twitter.com/intent/tweet?url=${encodeURIComponent(APP_STORE_URL)}&text=${encodeURIComponent(text)}`,
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`,
       "_blank",
       "noopener,noreferrer"
     );
   };
   const shareWorkoutTikTok = async () => {
     if (await tryNativeImageShare()) return;
-    // Desktop fallback: TikTok has no public web share intent — copy the App
-    // Store link so the user can drop it in their bio, comment, or DM, then
-    // open TikTok.
-    navigator.clipboard.writeText(`${getWorkoutSummary(post.content)}\n${APP_STORE_URL}`).catch(() => {});
+    // TikTok has no public web share intent; copy the complete caption.
+    try {
+      await navigator.clipboard.writeText(buildShareCaption());
+    } catch {
+      toast({ title: "Couldn't copy the caption", description: "Use the main Share button instead.", variant: "destructive" });
+      return;
+    }
     toast({
-      title: "Link copied!",
+      title: "Caption and links copied",
       description: "Paste it into your TikTok bio, comment, or DM.",
     });
     window.open("https://www.tiktok.com/", "_blank", "noopener,noreferrer");
