@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { feedAttribution, officialAnnouncementAuthor } from "./feedAttribution";
-import { TIMELINE_ANNOUNCEMENT } from "../shared/timelineAnnouncement";
+import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT } from "../shared/timelineAnnouncement";
 
 test("official announcement does not expose approver profile; only its approver can delete", () => {
   const post = { id: TIMELINE_ANNOUNCEMENT.postId, userId: "owner" };
@@ -19,4 +19,11 @@ test("personal posts retain their real author and remain non-official", () => {
   const author = { id: "owner", username: "member-name" };
   const result = feedAttribution({ id: "ordinary-post", userId: "owner" }, author, "owner");
   assert.deepEqual(result, { userId: "owner", user: author, canDelete: true, isOfficial: false });
+});
+
+test("winners announcement is attributed to FayaFlex, not the approving owner", () => {
+  const result = feedAttribution({ id: OCTOBER_WINNERS_ANNOUNCEMENT.postId, userId: "owner" }, { username: "personal" }, "member");
+  assert.deepEqual(result.user, officialAnnouncementAuthor);
+  assert.equal(result.isOfficial, true);
+  assert.equal(result.canDelete, false);
 });

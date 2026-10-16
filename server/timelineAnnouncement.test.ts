@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { announcementCaption, timelineAnnouncementHandler, type AnnouncementStore } from "./timelineAnnouncement";
-import { TIMELINE_ANNOUNCEMENT } from "../shared/timelineAnnouncement";
-import { PRIZE_REMINDER } from "./prizeReminderCampaign";
+import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, octoberWinnersCaption } from "../shared/timelineAnnouncement";
 
-function fixture(owner = true) {
+function fixture(owner = true, config = { ...TIMELINE_ANNOUNCEMENT, caption: announcementCaption } as { postId: string; imagePath: string; confirmation: string; caption: string }) {
   let stored: { id: string; createdAt: Date } | undefined;
   let writes = 0;
   const store: AnnouncementStore = {
@@ -12,9 +11,9 @@ function fixture(owner = true) {
     async getPost() { return stored; },
     async insertOnce(userId, content, imageUrl) {
       assert.equal(userId, "announcement-owner");
-      assert.equal(content, `${PRIZE_REMINDER.title}\n\n${PRIZE_REMINDER.body}`);
-      assert.equal(imageUrl, "https://faya.example/october-instagram-announcement.png");
-      if (!stored) { writes++; stored = { id: TIMELINE_ANNOUNCEMENT.postId, createdAt: new Date() }; }
+      assert.equal(content, config.caption);
+      assert.equal(imageUrl, `https://faya.example${config.imagePath}`);
+      if (!stored) { writes++; stored = { id: config.postId, createdAt: new Date() }; }
       return stored;
     },
   };
@@ -22,7 +21,7 @@ function fixture(owner = true) {
     user: { id: "announcement-owner" }, protocol: "https",
     get: (name: string) => name === "Host" ? "faya.example" : name === "Origin" ? "https://faya.example" : undefined,
     is: (value: string) => value === "application/json",
-    body: { confirmation: TIMELINE_ANNOUNCEMENT.confirmation },
+    body: { confirmation: config.confirmation },
   };
   const run = async (publish = false, overrides: object = {}) => {
     const res = {
@@ -31,7 +30,7 @@ function fixture(owner = true) {
       status(code: number) { this.statusCode = code; return this; },
       json(value: unknown) { this.body = value; return this; },
     };
-    await timelineAnnouncementHandler(store, publish)({ ...req, ...overrides } as any, res as any, error => { throw error; });
+    await timelineAnnouncementHandler(store, publish, config)({ ...req, ...overrides } as any, res as any, error => { throw error; });
     return res;
   };
   return { run, writes: () => writes };
@@ -44,6 +43,22 @@ test("preview returns exact caption and banner without writing", async () => {
   assert.equal(r.body.imageUrl, TIMELINE_ANNOUNCEMENT.imagePath);
   assert.equal(r.body.posted, false);
   assert.equal(f.writes(), 0);
+});
+test("winners announcement uses approved asset and caption, its own confirmation, and persists once", async () => {
+  const config = { ...OCTOBER_WINNERS_ANNOUNCEMENT, caption: octoberWinnersCaption };
+  const f = fixture(true, config);
+  const preview = await f.run();
+  assert.equal(preview.body.imageUrl, "/october-2026-winners.jpg");
+  assert.equal(preview.body.caption, octoberWinnersCaption);
+  assert.doesNotMatch(preview.body.caption, /disqualified|undercount|2 or more/i);
+  assert.equal(f.writes(), 0);
+  assert.equal((await f.run(true, { body: { confirmation: TIMELINE_ANNOUNCEMENT.confirmation } })).statusCode, 400);
+  const responses = await Promise.all([f.run(true), f.run(true)]);
+  responses.forEach(r => assert.equal(r.body.postId, config.postId));
+  assert.equal(f.writes(), 1);
+  const member = fixture(false, config);
+  assert.equal((await member.run(true)).statusCode, 403);
+  assert.equal(member.writes(), 0);
 });
 test("confirmed post persists once; refresh, concurrent confirmation and retries do not duplicate", async () => {
   const f = fixture();

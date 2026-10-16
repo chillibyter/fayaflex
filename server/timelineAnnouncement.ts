@@ -13,7 +13,13 @@ export type AnnouncementStore = {
   insertOnce(userId: string, content: string, imageUrl: string): Promise<AnnouncementPost>;
 };
 
-export function timelineAnnouncementHandler(store: AnnouncementStore, publish = false) {
+export function timelineAnnouncementHandler(
+  store: AnnouncementStore,
+  publish = false,
+  config: { imagePath: string; confirmation: string; caption: string } = {
+    ...TIMELINE_ANNOUNCEMENT, caption: announcementCaption,
+  },
+) {
   return async (req: Request, res: Response, next: NextFunction) => {
     res.set("Cache-Control", "no-store");
     try {
@@ -23,7 +29,7 @@ export function timelineAnnouncementHandler(store: AnnouncementStore, publish = 
       if (publish) {
         if (!req.is("application/json")) throw new ChallengeError(415, "Confirmation must be application/json");
         if (!validReminderSendOrigin(req)) throw new ChallengeError(403, "Confirm this announcement on the FayaFlex website");
-        if (req.body?.confirmation !== TIMELINE_ANNOUNCEMENT.confirmation) {
+        if (req.body?.confirmation !== config.confirmation) {
           throw new ChallengeError(400, "Confirm posting this banner and caption to everyone's timeline");
         }
       }
@@ -31,12 +37,12 @@ export function timelineAnnouncementHandler(store: AnnouncementStore, publish = 
       if (publish && !post) {
         // Same-origin was checked above. Absolute image URLs also work for
         // native clients consuming the existing feed API.
-        const imageUrl = new URL(TIMELINE_ANNOUNCEMENT.imagePath, `${req.protocol}://${req.get("Host")}`).href;
-        post = await store.insertOnce(user.id, announcementCaption, imageUrl);
+        const imageUrl = new URL(config.imagePath, `${req.protocol}://${req.get("Host")}`).href;
+        post = await store.insertOnce(user.id, config.caption, imageUrl);
       }
       res.json({
         posted: !!post, postId: post?.id ?? null, postedAt: post?.createdAt ?? null,
-        caption: announcementCaption, imageUrl: TIMELINE_ANNOUNCEMENT.imagePath,
+        caption: config.caption, imageUrl: config.imagePath,
       });
     } catch (error) {
       if (error instanceof ChallengeError) { res.status(error.status).json({ message: error.message }); return; }
