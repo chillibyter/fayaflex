@@ -482,3 +482,17 @@ mtime_ms = 1792175032813
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/302b0a33-55f4-427c-9443-b0844ebb8bfc/3ea58944-2bfb-4451-8845-3cd2d12137f5"
 storage_version_token = "1792175047372701"
 content_type = "image/png"
+
+[[outputs]]
+id = "Ha45-OFw0IcN4_0uHAdSh"
+uri = "file://generated-artifacts/october-winners/fayaflex-october-winners-clean.png"
+type = "image"
+title = "FayaFlex October winners — updated poster"
+description = "Updated 1080 × 1350 poster with the team eligibility disclaimer and fair-play/scoring note removed. Draft only; not posted."
+logical_id = "2e0f4731-b492-4b70-833e-5fdf2a3ec342"
+content_hash = "sha256:07d4ad9e924204c2dc21d14a00e4c0100e3230770e303a2001704a7e44c5c7bb"
+size = 172516
+mtime_ms = 1792183369580
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/2e0f4731-b492-4b70-833e-5fdf2a3ec342/f7508211-9d26-4768-ab3e-61abe5fd3874"
+storage_version_token = "1792183379442917"
+content_type = "image/png"
