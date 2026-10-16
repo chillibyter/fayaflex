@@ -22,6 +22,12 @@ Platform ownership must be assigned to a confirmed account out-of-band, never in
 
 The October challenge has no minimum participant requirement for prizes. The former 20-member condition is removed. Positive-score winner eligibility, scoring, prize amounts, manual finalization and payout handling remain unchanged.
 
+For the October 2026 winner announcement, team prizes are awarded only to teams with more than one team member.
+
+**Why:** The owner explicitly specified this team-prize eligibility rule when requesting the winner announcement draft. It is distinct from the removed challenge-wide 20-participant threshold.
+
+**How to apply:** State the rule in October winner communications. Do not infer that it applies to future challenges or that drafting an announcement authorizes publishing, score changes, or payouts.
+
 **Why:** The owner explicitly removed the 20-member requirement on 2026-10-04, superseding the earlier participation condition.
 
 **How to apply:** Do not block finalization based on participant counts or display a locked-prize progress threshold. Keep other prize and scoring rules unchanged. Previously sent campaign artwork and copy may still describe the superseded condition; do not re-send that obsolete material.
