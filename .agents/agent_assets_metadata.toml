@@ -496,3 +496,31 @@ mtime_ms = 1792183369580
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/2e0f4731-b492-4b70-833e-5fdf2a3ec342/f7508211-9d26-4768-ab3e-61abe5fd3874"
 storage_version_token = "1792183379442917"
 content_type = "image/png"
+
+[[outputs]]
+id = "cJEcWlHGCD1YOExfy5vbH"
+uri = "file://exports/fayaflex-cross-store-journey-report-20261017.html"
+type = "html"
+title = "FayaFlex — App Store, Google Play & user journey review"
+description = "17 October 2026: verified public listings, store presentation and privacy findings, 10–17 October journey analytics, sync issues, and prioritised actions. Interactive HTML report."
+logical_id = "1cb953cd-3053-4abb-b0f3-edb18e7595e9"
+content_hash = "sha256:0f4647b379294da90b70eec9ab1ef252e3ab0ed25592851e789e03d48e915a5f"
+size = 26503
+mtime_ms = 1792219225292
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1cb953cd-3053-4abb-b0f3-edb18e7595e9/6f445c59-be50-4f67-9d37-cf36da82d0e0"
+storage_version_token = "1792219281767592"
+content_type = "text/html"
+
+[[outputs]]
+id = "E5Q8C1BaR1VyaHvVrHAIm"
+uri = "file://generated-artifacts/store-review/fayaflex-cross-store-journey-report-20261017.pdf"
+type = "pdf"
+title = "FayaFlex cross-store review — PDF"
+description = "Printable copy of the full cross-store and user journey report. Store-console installs, retention and crash metrics remain unavailable."
+logical_id = "dec17da9-59b8-4fd9-a4c1-34d24b8f905f"
+content_hash = "sha256:be0d5d432591ab6183cb0d1a48cfec08027801c50138d87c23792c54bb486bfe"
+size = 194561
+mtime_ms = 1792219254540
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/dec17da9-59b8-4fd9-a4c1-34d24b8f905f/9ffd15df-8248-4acd-b47c-c91820fede36"
+storage_version_token = "1792219282701481"
+content_type = "application/pdf"
