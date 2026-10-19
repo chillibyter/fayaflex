@@ -8,3 +8,4 @@
 - [Health calorie corrections](health-correction-decisions.md) — source/day deductions are FayaFlex-only exclusions and must survive high-water-mark sync without reposting.
 - [Android launch branding](android-launch-branding.md) — user selected the FX flame logo and matching green for the Android splash.
 - [Native Google sign-in](native-google-signin.md) — empty IDs can crash the native process; require a verified Web client ID and guard both sides of the bridge.
+- [Domain management](domain-management.md) — domain purchased through Replit; Name.com registrar records do not imply a direct Name.com customer account.
