@@ -524,3 +524,17 @@ mtime_ms = 1792219254540
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/dec17da9-59b8-4fd9-a4c1-34d24b8f905f/9ffd15df-8248-4acd-b47c-c91820fede36"
 storage_version_token = "1792219282701481"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "Of27q4UFaCUy3Crpoq06L"
+uri = "file://generated-artifacts/winner-emails/october-winner-email-drafts.html"
+type = "html"
+title = "October winner email drafts"
+description = "Individual congratulations and bank-detail request, plus one shared team email for Nhlamulo and Kudzai. Not sent successfully."
+logical_id = "fd14e651-951a-4f0e-87bc-da3d75210eb5"
+content_hash = "sha256:9f18eccb65541de800b8a4af70f2e7130c00fa0944f0df45f43e0dbc8931f438"
+size = 3434
+mtime_ms = 1792413642021
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/fd14e651-951a-4f0e-87bc-da3d75210eb5/2ea2eb46-a73d-4ff0-90ae-a0fbb8ad1bec"
+storage_version_token = "1792413649581091"
+content_type = "text/html"
