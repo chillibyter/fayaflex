@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { postFailureMessage } from "@/lib/post-feedback";
 import { APP_STORE_URL, workoutShareText } from "@/lib/workout-share";
+import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getAuthHeaders, getApiUrl } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -155,6 +156,10 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
   const isOwner = post.userId === currentUserId;
   const isWorkout = isAutoWorkoutPost(post.content);
   const canShare = isOwner && isWorkout;
+  // Use the same validated/privacy-filtered route gate as WorkoutPostCard.
+  // Hidden, malformed and fully trimmed routes keep the ordinary feed layout.
+  const hasRouteBackground = isWorkout &&
+    visibleWorkoutRoute(post.routePolyline, post.routePrivacy ?? "fuzzed").length >= 2;
 
   // Ref to the wrapper around the rendered workout card — we screenshot this
   // element (using html-to-image) so the share sheet attaches an actual
@@ -393,15 +398,7 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
     window.open("https://www.tiktok.com/", "_blank", "noopener,noreferrer");
   };
 
-  return (
-    <Card
-      className="overflow-visible [&>img]:rounded-none"
-      data-testid={`feed-card-${post.id}`}
-    >
-      {/* Capture region — wraps the author header + workout card so the
-          social-media share screenshot looks like the post in the feed. */}
-      <div ref={cardCaptureRef}>
-        {/* Header */}
+  const header = (
         <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
           <div className="flex min-w-0 items-center gap-3">
             <UserAvatar user={post.user} className="h-10 w-10" />
@@ -435,9 +432,8 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
             </div>
           )}
         </div>
-
-        {/* Image */}
-        {post.imageUrl && (
+  );
+  const attachment = post.imageUrl ? (
           <div className="flex h-96 w-full items-center justify-center overflow-hidden bg-muted/30">
             <img
               src={post.imageUrl}
@@ -446,23 +442,10 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
               data-testid={`img-feed-${post.id}`}
             />
           </div>
-        )}
-
-        {/* Content */}
-        <div className="px-4 py-3">
-          <WorkoutPostCard
-            content={post.content}
-            isTopBurner={isTopBurner}
-            personalBests={post.personalBests}
-            routePolyline={post.routePolyline}
-            routePrivacy={post.routePrivacy}
-          />
-        </div>
-      </div>
-
+  ) : null;
+  const actions = (
+    <>
       <Separator />
-
-      {/* Actions */}
       <div className="flex items-center gap-1 px-3 py-2">
         <HighFiveButton
           liked={post.likedByMe}
@@ -572,7 +555,42 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
           </div>
         )}
       </div>
+    </>
+  );
 
+  return (
+    <Card
+      className={hasRouteBackground ? "overflow-hidden" : "overflow-visible [&>img]:rounded-none"}
+      data-testid={`feed-card-${post.id}`}
+    >
+      <div ref={cardCaptureRef}>
+        {hasRouteBackground ? (
+          <WorkoutPostCard
+            content={post.content}
+            isTopBurner={isTopBurner}
+            personalBests={post.personalBests}
+            routePolyline={post.routePolyline}
+            routePrivacy={post.routePrivacy}
+            header={<>{header}{attachment}</>}
+            footer={actions}
+          />
+        ) : (
+          <>
+            {header}
+            {attachment}
+            <div className="px-4 py-3">
+              <WorkoutPostCard
+                content={post.content}
+                isTopBurner={isTopBurner}
+                personalBests={post.personalBests}
+                routePolyline={post.routePolyline}
+                routePrivacy={post.routePrivacy}
+              />
+            </div>
+          </>
+        )}
+      </div>
+      {!hasRouteBackground && actions}
       {/* Comments section */}
       {showComments && (
         <div className="border-t border-border">

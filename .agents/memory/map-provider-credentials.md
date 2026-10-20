@@ -13,3 +13,9 @@ Workout routes should use FayaFlex green consistently, rather than inheriting th
 **Why:** The owner supplied a dark terrain-map reference and explicitly requested the route in FayaFlex green instead of the reference's orange.
 
 **How to apply:** Preserve this brand treatment for feed and expanded route maps when changing workout-card colours or map providers.
+
+“Entire workout card” means the full feed post surface, including author and social actions, not only an inset workout panel. Metrics must leave the map visibly showing underneath.
+
+**Why:** The owner explicitly rejected the inset-map implementation as not implementing the requested full-card effect.
+
+**How to apply:** Check the feed composition, not just the isolated workout component, when changing map layouts. Keep expanded comments separate and retain ordinary cards when no visible route exists.

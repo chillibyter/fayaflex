@@ -54,8 +54,9 @@
   pointer-events: none;
   transform: translateY(8px);
   transition: opacity 450ms ease, transform 450ms ease;
-  background: linear-gradient(#112724dc, #112724f5);
+   background: linear-gradient(#11272438, #11272480);
   color: #ecf6ef;
+   text-shadow: 0 1px 3px #102621, 0 0 8px #102621a6;
 }
 .wpc-route-card > .wpc-metrics-reveal[data-revealed="true"] {
   opacity: 1;
@@ -65,7 +66,43 @@
 .wpc-route-card .wpc-metrics-reveal .text-foreground { color: #ecf6ef; }
 .wpc-route-card .wpc-metrics-reveal .text-muted-foreground { color: #c0d7cc; }
 .wpc-route-card .wpc-metrics-reveal button { pointer-events: auto; }
-.wpc-route-card .wpc-metrics-reveal .wpc-footer { background: #10262180; }
+.wpc-route-card .wpc-metrics-reveal .wpc-footer { background: #10262138; }
+/* The feed supplies its real author/actions as slots, not a padded mini-card.
+   Keep the map's bottom attribution lane entirely free of overlay hit targets. */
+.wpc-card.wpc-feed-route-card {
+  border-radius: 0;
+  box-shadow: none;
+  padding-bottom: 30px;
+}
+.wpc-feed-route-card > .wpc-feed-header,
+.wpc-feed-route-card > .wpc-feed-actions {
+  position: relative;
+  z-index: 500;
+  color: #ecf6ef;
+  text-shadow: 0 1px 3px #102621, 0 0 8px #102621a6;
+}
+.wpc-feed-route-card > .wpc-feed-header {
+  background: linear-gradient(#112724c7, #11272459);
+}
+.wpc-feed-route-card > .wpc-feed-actions {
+  background: linear-gradient(#11272459, #1127249c);
+  padding-bottom: 48px;
+}
+.wpc-feed-route-card .wpc-feed-header .text-muted-foreground,
+.wpc-feed-route-card .wpc-feed-actions .text-muted-foreground {
+  color: #d6e9e0;
+}
+.wpc-feed-route-card > .wpc-header { background: #11272459; }
+/* Let map controls sit above the chrome in their own reserved bottom lane.
+   The Leaflet viewport keeps its own lower stacking context. */
+.wpc-feed-route-card > .wpc-route-background { z-index: auto; }
+.wpc-feed-route-card > .wpc-route-background > .relative { z-index: 0; }
+.wpc-feed-route-card .wpc-route-controls {
+  top: auto;
+  bottom: 36px;
+  z-index: 600;
+}
+.wpc-feed-route-card > .wpc-metrics-reveal { margin-top: 100px; }
 .wpc-route-background .leaflet-control-attribution {
   font-size: 9px;
   background: #e4efe8ed;

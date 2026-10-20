@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RouteMap } from "@/components/RouteMap";
 import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
 import { resolveWorkoutType, type WorkoutCategory, type WorkoutIcon, type WorkoutAsset } from "@/lib/workout-type";
@@ -519,6 +519,9 @@ interface WorkoutPostCardProps {
   routePolyline?: string | null;
   /** 'exact' | 'fuzzed' | 'hidden' — locked in when the post was created. */
   routePrivacy?: "exact" | "fuzzed" | "hidden" | null;
+  /** Feed chrome shares the same map surface; expanded comments stay outside. */
+  header?: ReactNode;
+  footer?: ReactNode;
 }
 
 export function WorkoutPostCard({
@@ -527,6 +530,8 @@ export function WorkoutPostCard({
   isTopBurner,
   routePolyline,
   routePrivacy,
+  header,
+  footer,
 }: WorkoutPostCardProps) {
   // ── Hooks (must run on every render before any conditional return) ─────────
   const seed = useMemo(() => hashString(content), [content]);
@@ -612,7 +617,7 @@ export function WorkoutPostCard({
 
   return (
     <div
-      className={`wpc-card ${hasRoute ? "wpc-route-card" : ""} rounded-2xl overflow-hidden border bg-[var(--wpc-tint)] border-[var(--wpc-border)] shadow-sm`}
+      className={`wpc-card ${hasRoute ? "wpc-route-card" : ""} ${hasRoute && header ? "wpc-feed-route-card" : "rounded-2xl border shadow-sm"} overflow-hidden bg-[var(--wpc-tint)] border-[var(--wpc-border)]`}
       style={{
         // NOTE: only set the *source* vars inline. Inline styles win over
         // CSS rules at any specificity, so the *resolved* --wpc-tint /
@@ -643,6 +648,7 @@ export function WorkoutPostCard({
           onReplay={() => setCompletedRoute(null)}
         />
       )}
+      {hasRoute && header && <div className="wpc-feed-header">{header}</div>}
       {/* HEADER STRIP */}
       <div
         className="wpc-header flex items-center justify-between gap-2 px-4 py-2.5 border-b bg-white/60 dark:bg-white/5"
@@ -791,6 +797,7 @@ export function WorkoutPostCard({
         </div>
       </div>
 
+      {hasRoute && footer && <div className="wpc-feed-actions">{footer}</div>}
       <style>{`
         /* Resolve the active tint/border/accent from the light source vars
            by default. The inline style on the card sets *-light and *-dark
