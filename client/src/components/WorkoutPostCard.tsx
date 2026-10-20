@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { RouteMap } from "@/components/RouteMap";
 import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
+import { resolveWorkoutType, type WorkoutCategory, type WorkoutIcon, type WorkoutAsset } from "@/lib/workout-type";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -44,16 +45,6 @@ interface PBFlags {
   elevation?: boolean;
   speed?: boolean;
 }
-
-type WorkoutCategory =
-  | "running"
-  | "cycling"
-  | "swimming"
-  | "strength"
-  | "yoga"
-  | "hiit"
-  | "hiking"
-  | "other";
 
 // Theme returned by getWorkoutTheme. Signature is preserved for back-compat
 // (still includes accent + accentRgb) but extended with the tinted-dashboard
@@ -143,22 +134,6 @@ function parseWorkoutPost(content: string): ParsedWorkout | null {
 
 // ── Theme catalogue ───────────────────────────────────────────────────────────
 
-function classifyWorkout(type: string): WorkoutCategory {
-  const t = (type || "").toLowerCase();
-  if (t.includes("hiit") || t.includes("tabata") || t.includes("interval") || t.includes("circuit")) return "hiit";
-  if (t.includes("cycl") || t.includes("bike") || t.includes("ride") || t.includes("spin")) return "cycling";
-  if (t.includes("swim") || t.includes("pool") || t.includes("water")) return "swimming";
-  if (t.includes("yoga") || t.includes("stretch") || t.includes("pilates") || t.includes("mobility") || t.includes("meditat")) return "yoga";
-  if (t.includes("hik") || t.includes("trail") || t.includes("mountain")) return "hiking";
-  if (
-    t.includes("strength") || t.includes("weight") || t.includes("lift") ||
-    t.includes("dumb") || t.includes("gym") || t.includes("crossfit") || t.includes("resist") ||
-    t.includes("box") || t.includes("kickbox") || t.includes("mma") || t.includes("fight")
-  ) return "strength";
-  if (t.includes("run") || t.includes("walk") || t.includes("jog")) return "running";
-  return "other";
-}
-
 const CATEGORY_THEMES: Record<WorkoutCategory, Omit<WorkoutTheme, "category" | "label">> = {
   running: {
     accent: "#16a34a", accentText: "#4ade80", accentRgb: "22,163,74",
@@ -226,15 +201,23 @@ const CATEGORY_THEMES: Record<WorkoutCategory, Omit<WorkoutTheme, "category" | "
   },
 };
 
-const CATEGORY_LABELS: Record<WorkoutCategory, string> = {
-  running: "Running",
-  hiking: "Hiking",
-  cycling: "Cycling",
-  swimming: "Swimming",
-  strength: "Strength",
-  yoga: "Yoga",
-  hiit: "HIIT",
-  other: "Workout",
+const WORKOUT_ICONS: Record<WorkoutIcon, LucideIcon> = {
+  activity: Activity,
+  footprints: Footprints,
+  bike: Bike,
+  waves: Waves,
+  dumbbell: Dumbbell,
+  wind: Wind,
+  zap: Zap,
+  mountain: Mountain,
+};
+
+const WORKOUT_IMAGES: Record<WorkoutAsset, string> = {
+  sneaker: sneakerImg,
+  bicycle: bicycleImg,
+  boxing: boxingImg,
+  dumbbell: dumbbellImg,
+  mountain: mountainImg,
 };
 
 const CATEGORY_TAGLINES: Record<WorkoutCategory, string> = {
@@ -249,26 +232,16 @@ const CATEGORY_TAGLINES: Record<WorkoutCategory, string> = {
 };
 
 export function getWorkoutTheme(type: string): WorkoutTheme {
-  const category = classifyWorkout(type);
+  const { category, label, icon } = resolveWorkoutType(type);
   return {
     ...CATEGORY_THEMES[category],
     category,
-    label: CATEGORY_LABELS[category],
+    label,
+    Icon: WORKOUT_ICONS[icon],
   };
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function workoutImage(category: WorkoutCategory): string | null {
-  switch (category) {
-    case "running": return sneakerImg;
-    case "cycling": return bicycleImg;
-    case "hiking": return mountainImg;
-    case "strength": return dumbbellImg;
-    case "hiit":     return boxingImg;
-    default:         return null;
-  }
-}
 
 function splitValueUnit(raw: string): { value: string; unit?: string } {
   const paceM = raw.match(/^(\d+:\d{2})\s*(min\/km)$/i);
@@ -576,8 +549,9 @@ export function WorkoutPostCard({
 
   const pb: PBFlags = personalBests || {};
   const theme = getWorkoutTheme(parsed.type);
+  const workoutType = resolveWorkoutType(parsed.type);
   const TypeIcon = theme.Icon;
-  const productImg = workoutImage(theme.category);
+  const productImg = workoutType.asset ? WORKOUT_IMAGES[workoutType.asset] : null;
   const tagline = CATEGORY_TAGLINES[theme.category];
 
   // Pick the metric that headlines the ring.
