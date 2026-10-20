@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./RouteMap.css";
-import { Layers, Share2, X } from "lucide-react";
-import { decodePolyline, fuzzEndpoints, type LatLng, type RoutePrivacy } from "@shared/polyline";
+import { Layers, Share2, X, Maximize2, RotateCcw } from "lucide-react";
+import { type LatLng, type RoutePrivacy } from "@shared/polyline";
+import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
 import { mapTileUrl, MAP_ATTRIBUTION, type MapStyle as Style } from "@/lib/maptiler";
 import { addRouteArrow } from "./route-arrow";
 
@@ -18,6 +19,10 @@ interface RouteMapProps {
   /** Optional workout title for the fullscreen header (e.g. "Outdoor Run"). */
   title?: string;
   className?: string;
+  /** Fill the enclosing workout card, with explicit map/replay controls. */
+  background?: boolean;
+  onFirstTraversalComplete?: () => void;
+  onReplay?: () => void;
 }
 
 // Bright primary from the existing dark theme: readable on terrain and imagery.
@@ -28,6 +33,7 @@ function renderRoute(
   points: LatLng[],
   fitOnFirstRender: boolean,
   animationActive = true,
+  onFirstTraversalComplete?: () => void,
 ) {
   const latlngs = points.map((p) => [p.lat, p.lng] as [number, number]);
 
@@ -69,7 +75,13 @@ function renderRoute(
     map.fitBounds(line.getBounds(), { padding: [24, 24] });
   }
 
-  const cleanupArrow = addRouteArrow(map, points, animationActive);
+  let cleanupArrow = () => {};
+  try {
+    cleanupArrow = addRouteArrow(map, points, animationActive, onFirstTraversalComplete);
+  } catch {
+    // Static route is still useful if an embedded webview cannot animate.
+    onFirstTraversalComplete?.();
+  }
   return () => {
     cleanupArrow();
     halo.remove();
@@ -87,23 +99,33 @@ function LeafletMap({
   interactive,
   heightClass,
   animationActive = true,
+  onFirstTraversalComplete,
+  replay = 0,
+  background = false,
 }: {
   points: LatLng[];
   style: Style;
   interactive: boolean;
   heightClass: string;
   animationActive?: boolean;
+  onFirstTraversalComplete?: () => void;
+  replay?: number;
+  background?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const cleanupRouteRef = useRef<(() => void) | null>(null);
   const [tileState, setTileState] = useState<"loading" | "ready" | "error" | "unconfigured">("loading");
   const [retry, setRetry] = useState(0);
+  const completeRef = useRef(onFirstTraversalComplete);
+  completeRef.current = onFirstTraversalComplete;
 
   // Init map once.
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current, {
+    let map: L.Map;
+    try {
+      map = L.map(containerRef.current, {
       zoomControl: false,
       attributionControl: true,
       minZoom: 1,
@@ -114,18 +136,25 @@ function LeafletMap({
       touchZoom: interactive,
       boxZoom: interactive,
       keyboard: interactive,
-      tap: interactive,
-    });
+      });
+    } catch {
+      setTileState("error");
+      completeRef.current?.();
+      return;
+    }
     // Leaflet's library credit is optional; retain the map providers' attribution.
     map.attributionControl.setPrefix(false);
     mapRef.current = map;
-    cleanupRouteRef.current = renderRoute(map, points, true, animationActive);
+    map.fitBounds(L.latLngBounds(points.map(p => [p.lat, p.lng] as [number, number])), { padding: [32, 32] });
 
     // Invalidate after mount so the size is correct (especially inside flex).
     const t = setTimeout(() => map.invalidateSize(), 50);
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => map.invalidateSize());
+    resize?.observe(containerRef.current);
 
     return () => {
       clearTimeout(t);
+      resize?.disconnect();
       cleanupRouteRef.current?.();
       map.remove();
       mapRef.current = null;
@@ -177,19 +206,36 @@ function LeafletMap({
     };
   }, [style, retry]);
 
-  // Re-render route when points change.
+  // Animation starts only after tiles settle; failures never hide workout data.
+  const tilesLoading = tileState === "loading";
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || tilesLoading) return;
     cleanupRouteRef.current?.();
-    cleanupRouteRef.current = renderRoute(map, points, false, animationActive);
-  }, [points, animationActive]);
+    cleanupRouteRef.current = renderRoute(map, points, false, animationActive,
+      () => completeRef.current?.());
+    return () => { cleanupRouteRef.current?.(); cleanupRouteRef.current = null; };
+  }, [points, animationActive, replay, tilesLoading]);
+
+  useEffect(() => {
+    if (tileState === "error" || tileState === "unconfigured") completeRef.current?.();
+  }, [tileState, replay]);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const settle = () => { if (motion.matches) completeRef.current?.(); };
+    settle();
+    motion.addEventListener("change", settle);
+    return () => motion.removeEventListener("change", settle);
+  }, [replay]);
 
   return (
     <div className={`relative w-full ${heightClass}`} data-map-state={tileState}>
       <div ref={containerRef} className="fayaflex-route-map h-full w-full" data-testid="route-leaflet" />
       {tileState !== "ready" && (
-        <div className="absolute inset-0 z-[450] flex items-center justify-center bg-background/85 px-4 text-center text-xs text-foreground">
+        <div className={background
+          ? "absolute top-[106px] left-3 right-3 z-[450] rounded-md bg-[#112724]/90 px-3 py-2 text-center text-[11px] text-[#d6e9e0]"
+          : "absolute inset-x-0 top-0 bottom-[22px] z-[450] flex items-center justify-center bg-background/85 px-4 text-center text-xs text-foreground"}>
           <div role="status">
             {tileState === "loading" ? "Loading map…" :
               tileState === "unconfigured" ? "Route maps are not configured yet." :
@@ -213,20 +259,15 @@ export function RouteMap({
   distance,
   title,
   className,
+  background = false,
+  onFirstTraversalComplete,
+  onReplay,
 }: RouteMapProps) {
-  const points = useMemo<LatLng[]>(() => {
-    if (privacy === "hidden") return [];
-    try {
-      const raw = decodePolyline(polyline);
-      if (raw.length < 2) return [];
-      return privacy === "fuzzed" ? fuzzEndpoints(raw, 200) : raw;
-    } catch {
-      return [];
-    }
-  }, [polyline, privacy]);
+  const points = useMemo(() => visibleWorkoutRoute(polyline, privacy), [polyline, privacy]);
 
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<Style>("streets");
+  const [replay, setReplay] = useState(0);
 
   // Lock body scroll while the fullscreen map is open.
   useEffect(() => {
@@ -296,27 +337,47 @@ export function RouteMap({
     <>
       <div
         ref={previewRef}
-        role="button"
-        tabIndex={0}
-        onClick={() => setOpen(true)}
-        onKeyDown={handlePreviewKey}
-        className={`relative block w-full overflow-hidden rounded-lg border bg-white/60 dark:bg-white/5 hover-elevate active-elevate-2 cursor-pointer ${className || ""}`}
+        role={background ? undefined : "button"}
+        tabIndex={background ? undefined : 0}
+        onClick={background ? undefined : (event) => {
+          if ((event.target as HTMLElement).closest("a, button")) return;
+          setOpen(true);
+        }}
+        onKeyDown={background ? undefined : (event) => {
+          if (event.target === event.currentTarget) handlePreviewKey(event);
+        }}
+        className={`relative block w-full overflow-hidden ${background ? "wpc-route-background" : "rounded-lg border bg-white/60 dark:bg-white/5 hover-elevate active-elevate-2 cursor-pointer"} ${className || ""}`}
         style={{ borderColor: "var(--wpc-border)" }}
         data-testid="workout-route-map"
-        aria-label={`Open full route map. ${headerTitle}`}
+        aria-label={background ? undefined : `Open full route map. ${headerTitle}`}
       >
         {visible ? (
           <LeafletMap
             points={points}
             style="streets"
             interactive={false}
-            heightClass="h-32"
+            heightClass={background ? "h-full" : "h-32"}
             animationActive={!open}
+            replay={replay}
+            background={background}
+            onFirstTraversalComplete={onFirstTraversalComplete}
           />
         ) : (
-          <div className="h-32 w-full bg-gradient-to-br from-muted/40 to-muted/10" aria-hidden />
+          <div className={`${background ? "h-full" : "h-32"} w-full bg-gradient-to-br from-muted/40 to-muted/10`} aria-hidden />
         )}
-        {privacy === "fuzzed" && (
+        {background && (
+          <div className="wpc-route-controls">
+            {privacy === "fuzzed" && <span className="mr-auto" data-testid="badge-route-privacy">Privacy on</span>}
+            <button type="button" onClick={() => { onReplay?.(); setReplay(value => value + 1); }}
+              data-testid="button-route-replay" aria-label="Replay route">
+              <RotateCcw className="h-3 w-3" aria-hidden="true" /> Replay
+            </button>
+            <button type="button" onClick={() => setOpen(true)} data-testid="button-route-open">
+              <Maximize2 className="h-3 w-3" aria-hidden="true" /> Open map
+            </button>
+          </div>
+        )}
+        {!background && privacy === "fuzzed" && (
           <span
             className="absolute top-1 right-1.5 text-[9px] font-medium uppercase tracking-wider text-foreground bg-background/80 backdrop-blur-sm rounded px-1 z-[400]"
             data-testid="badge-route-privacy"

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { RouteMap } from "@/components/RouteMap";
+import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -562,6 +563,11 @@ export function WorkoutPostCard({
     return () => clearTimeout(t);
   }, []);
   const [celebrate, setCelebrate] = useState(0);
+  const routeKey = `${routePrivacy ?? "fuzzed"}:${routePolyline ?? ""}`;
+  const routePoints = useMemo(() => visibleWorkoutRoute(routePolyline, routePrivacy ?? "fuzzed"), [routePolyline, routePrivacy]);
+  const hasRoute = routePoints.length >= 2;
+  const [completedRoute, setCompletedRoute] = useState<string | null>(null);
+  const metricsRevealed = !hasRoute || completedRoute === routeKey;
 
   const parsed = parseWorkoutPost(content);
   if (!parsed) {
@@ -632,7 +638,7 @@ export function WorkoutPostCard({
 
   return (
     <div
-      className="wpc-card rounded-2xl overflow-hidden border bg-[var(--wpc-tint)] border-[var(--wpc-border)] shadow-sm"
+      className={`wpc-card ${hasRoute ? "wpc-route-card" : ""} rounded-2xl overflow-hidden border bg-[var(--wpc-tint)] border-[var(--wpc-border)] shadow-sm`}
       style={{
         // NOTE: only set the *source* vars inline. Inline styles win over
         // CSS rules at any specificity, so the *resolved* --wpc-tint /
@@ -650,9 +656,22 @@ export function WorkoutPostCard({
       }}
       data-testid="workout-post-card"
     >
+      {hasRoute && (
+        <RouteMap
+          key={routeKey}
+          polyline={routePolyline!}
+          privacy={routePrivacy ?? "fuzzed"}
+          accent={theme.accent}
+          distance={parsed.distance}
+          title={titleText}
+          background
+          onFirstTraversalComplete={() => setCompletedRoute(routeKey)}
+          onReplay={() => setCompletedRoute(null)}
+        />
+      )}
       {/* HEADER STRIP */}
       <div
-        className="flex items-center justify-between gap-2 px-4 py-2.5 border-b bg-white/60 dark:bg-white/5"
+        className="wpc-header flex items-center justify-between gap-2 px-4 py-2.5 border-b bg-white/60 dark:bg-white/5"
         style={{ borderColor: "var(--wpc-border)" }}
       >
         <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -669,6 +688,9 @@ export function WorkoutPostCard({
         </div>
       </div>
 
+      <div className={hasRoute ? "wpc-metrics-reveal" : undefined}
+        data-revealed={metricsRevealed} data-testid="workout-metrics-overlay"
+        aria-hidden={!metricsRevealed}>
       {/* BODY */}
       <div className="p-4">
         <div className="flex gap-3.5 items-start">
@@ -725,18 +747,6 @@ export function WorkoutPostCard({
               <HiitIntervals seed={seed} accent={theme.accent} barTo={theme.barTo} />
             )}
 
-            {routePolyline && routePrivacy !== "hidden" && (
-              <div className="mb-2">
-                <RouteMap
-                  polyline={routePolyline}
-                  privacy={routePrivacy ?? "fuzzed"}
-                  accent={theme.accent}
-                  distance={parsed.distance}
-                  title={`${titleText}`}
-                />
-              </div>
-            )}
-
             <div>
               {rows.map((r) => {
                 const sv = splitValueUnit(r.raw);
@@ -766,7 +776,7 @@ export function WorkoutPostCard({
 
       {/* FOOTER */}
       <div
-          className="flex items-center gap-2 px-4 py-2.5 border-t bg-white/50 dark:bg-white/5"
+          className="wpc-footer flex items-center gap-2 px-4 py-2.5 border-t bg-white/50 dark:bg-white/5"
           style={{ borderColor: "var(--wpc-border)" }}
         >
           {isTopBurner && (
@@ -791,6 +801,7 @@ export function WorkoutPostCard({
             className="ml-auto h-7 w-7 rounded-md flex items-center justify-center text-white outline-none focus-visible:ring-2 focus-visible:ring-offset-1 hover-elevate active-elevate-2 flex-shrink-0"
             style={{ background: theme.accent }}
             onClick={() => setCelebrate((n) => n + 1)}
+            tabIndex={metricsRevealed ? 0 : -1}
             aria-label={isTopBurner ? "Top burner — celebrate" : "Celebrate"}
             data-testid="button-celebrate"
           >
@@ -804,6 +815,7 @@ export function WorkoutPostCard({
             />
           </button>
         </div>
+      </div>
 
       <style>{`
         /* Resolve the active tint/border/accent from the light source vars

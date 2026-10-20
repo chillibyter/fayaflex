@@ -15,3 +15,85 @@
   height: 26px;
   transform-origin: center;
 }
+
+/* Keep the existing category themes on ordinary cards. Route cards become a
+   dark cartographic surface, with a quiet, readable reveal above the map. */
+.wpc-card.wpc-route-card {
+  position: relative;
+  isolation: isolate;
+  min-height: 430px;
+  padding-bottom: 26px;
+  background: #263b40;
+  --wpc-border: #49625e;
+  --wpc-accent: #77e6a1;
+}
+.dark .wpc-card.wpc-route-card {
+  --wpc-border: #49625e;
+  --wpc-accent: #77e6a1;
+}
+.wpc-route-card > .wpc-route-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  border-radius: 0;
+}
+.wpc-route-card > .wpc-header {
+  position: relative;
+  z-index: 500;
+  background: linear-gradient(#112724ed, #112724a6);
+  pointer-events: none;
+}
+.wpc-route-card .wpc-header .text-muted-foreground { color: #d6e9e0; }
+.wpc-route-card > .wpc-metrics-reveal {
+  position: relative;
+  z-index: 450;
+  margin-top: 100px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 450ms ease, transform 450ms ease;
+  background: linear-gradient(#112724dc, #112724f5);
+  color: #ecf6ef;
+}
+.wpc-route-card > .wpc-metrics-reveal[data-revealed="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.wpc-route-card .wpc-metrics-reveal .text-foreground { color: #ecf6ef; }
+.wpc-route-card .wpc-metrics-reveal .text-muted-foreground { color: #c0d7cc; }
+.wpc-route-card .wpc-metrics-reveal button { pointer-events: auto; }
+.wpc-route-card .wpc-metrics-reveal .wpc-footer { background: #10262180; }
+.wpc-route-background .leaflet-control-attribution {
+  font-size: 9px;
+  background: #e4efe8ed;
+  color: #19382b;
+}
+.wpc-route-background .leaflet-control-attribution a { color: #135333; }
+.wpc-route-controls {
+  position: absolute;
+  top: 55px;
+  right: 12px;
+  left: 12px;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #ecf6ef;
+  font-size: 11px;
+}
+.wpc-route-controls button, .wpc-route-controls span {
+  border: 1px solid #8eb39b70;
+  border-radius: 8px;
+  background: #112724ed;
+  padding: 7px 10px;
+}
+.wpc-route-controls button { display: inline-flex; align-items: center; gap: 5px; }
+.wpc-route-controls button:focus-visible { outline: 2px solid #77e6a1; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .wpc-route-card > .wpc-metrics-reveal { transition: none; transform: none; }
+}
