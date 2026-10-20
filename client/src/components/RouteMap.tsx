@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "./RouteMap.css";
 import { Layers, Share2, X } from "lucide-react";
 import { decodePolyline, fuzzEndpoints, type LatLng, type RoutePrivacy } from "@shared/polyline";
 import { mapTileUrl, MAP_ATTRIBUTION, type MapStyle as Style } from "@/lib/maptiler";
@@ -9,7 +10,7 @@ import { mapTileUrl, MAP_ATTRIBUTION, type MapStyle as Style } from "@/lib/mapti
 interface RouteMapProps {
   polyline: string;
   privacy?: RoutePrivacy;
-  /** Accent hex for the route stroke. */
+  /** Retained for caller compatibility; routes use FayaFlex's brand green. */
   accent: string;
   /** Optional distance for the fullscreen header (e.g. "5.30 KM"). */
   distance?: string;
@@ -18,27 +19,29 @@ interface RouteMapProps {
   className?: string;
 }
 
+// Bright primary from the existing dark theme: readable on terrain and imagery.
+const ROUTE_GREEN = "hsl(142, 85%, 45%)";
+
 function renderRoute(
   map: L.Map,
   points: LatLng[],
-  accent: string,
   fitOnFirstRender: boolean,
 ) {
   const latlngs = points.map((p) => [p.lat, p.lng] as [number, number]);
 
-  // Soft outer halo for legibility on both light & satellite tiles.
+  // A crisp dark casing keeps the bold green route distinct from roads/trails.
   const halo = L.polyline(latlngs, {
-    color: "#000000",
-    opacity: 0.35,
-    weight: 8,
+    color: "#122326",
+    opacity: 0.95,
+    weight: 10,
     lineCap: "round",
     lineJoin: "round",
     interactive: false,
   }).addTo(map);
 
   const line = L.polyline(latlngs, {
-    color: accent,
-    weight: 4,
+    color: ROUTE_GREEN,
+    weight: 6,
     opacity: 1,
     lineCap: "round",
     lineJoin: "round",
@@ -76,13 +79,11 @@ function renderRoute(
 // modal. `interactive=false` locks panning/zoom for the preview thumbnail.
 function LeafletMap({
   points,
-  accent,
   style,
   interactive,
   heightClass,
 }: {
   points: LatLng[];
-  accent: string;
   style: Style;
   interactive: boolean;
   heightClass: string;
@@ -110,7 +111,7 @@ function LeafletMap({
       tap: interactive,
     });
     mapRef.current = map;
-    cleanupRouteRef.current = renderRoute(map, points, accent, true);
+    cleanupRouteRef.current = renderRoute(map, points, true);
 
     // Invalidate after mount so the size is correct (especially inside flex).
     const t = setTimeout(() => map.invalidateSize(), 50);
@@ -120,7 +121,6 @@ function LeafletMap({
       cleanupRouteRef.current?.();
       map.remove();
       mapRef.current = null;
-      tileRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -169,17 +169,17 @@ function LeafletMap({
     };
   }, [style, retry]);
 
-  // Re-render route when accent / points change.
+  // Re-render route when points change.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     cleanupRouteRef.current?.();
-    cleanupRouteRef.current = renderRoute(map, points, accent, false);
-  }, [accent, points]);
+    cleanupRouteRef.current = renderRoute(map, points, false);
+  }, [points]);
 
   return (
     <div className={`relative w-full ${heightClass}`} data-map-state={tileState}>
-      <div ref={containerRef} className="h-full w-full" data-testid="route-leaflet" />
+      <div ref={containerRef} className="fayaflex-route-map h-full w-full" data-testid="route-leaflet" />
       {tileState !== "ready" && (
         <div className="absolute inset-0 z-[450] flex items-center justify-center bg-background/85 px-4 text-center text-xs text-foreground">
           <div role="status">
@@ -202,7 +202,6 @@ function LeafletMap({
 export function RouteMap({
   polyline,
   privacy = "fuzzed",
-  accent,
   distance,
   title,
   className,
@@ -301,7 +300,6 @@ export function RouteMap({
         {visible ? (
           <LeafletMap
             points={points}
-            accent={accent}
             style="streets"
             interactive={false}
             heightClass="h-32"
@@ -331,7 +329,6 @@ export function RouteMap({
             <div className="absolute inset-0">
               <LeafletMap
                 points={points}
-                accent={accent}
                 style={style}
                 interactive={true}
                 heightClass="h-full"
@@ -376,7 +373,7 @@ export function RouteMap({
               type="button"
               onClick={() => setStyle((s) => (s === "streets" ? "satellite" : "streets"))}
               className="absolute right-4 top-[calc(max(env(safe-area-inset-top),12px)+56px)] z-[1100] h-10 w-10 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center hover-elevate active-elevate-2"
-              aria-label={style === "streets" ? "Switch to satellite view" : "Switch to streets view"}
+              aria-label={style === "streets" ? "Switch to satellite view" : "Switch to outdoor view"}
               data-testid="button-route-style"
             >
               <Layers className="h-5 w-5" />

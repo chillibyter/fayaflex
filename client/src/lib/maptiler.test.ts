@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mapTileUrl, MAP_ATTRIBUTION } from "./maptiler";
 
-test("street and satellite styles use MapTiler 256px tiles", () => {
-  assert.equal(mapTileUrl("streets", "example"), "https://api.maptiler.com/maps/streets-v4/256/{z}/{x}/{y}.png?key=example");
+test("default dark outdoor and satellite styles use MapTiler 256px tiles", () => {
+  assert.equal(mapTileUrl("streets", "example"), "https://api.maptiler.com/maps/outdoor-v4-dark/256/{z}/{x}/{y}.png?key=example");
   assert.equal(mapTileUrl("satellite", "example"), "https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.png?key=example");
 });
 
