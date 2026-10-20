@@ -110,6 +110,8 @@ function LeafletMap({
       keyboard: interactive,
       tap: interactive,
     });
+    // Leaflet's library credit is optional; retain the map providers' attribution.
+    map.attributionControl.setPrefix(false);
     mapRef.current = map;
     cleanupRouteRef.current = renderRoute(map, points, true);
 
