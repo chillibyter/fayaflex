@@ -6,6 +6,7 @@ import "./RouteMap.css";
 import { Layers, Share2, X } from "lucide-react";
 import { decodePolyline, fuzzEndpoints, type LatLng, type RoutePrivacy } from "@shared/polyline";
 import { mapTileUrl, MAP_ATTRIBUTION, type MapStyle as Style } from "@/lib/maptiler";
+import { addRouteArrow } from "./route-arrow";
 
 interface RouteMapProps {
   polyline: string;
@@ -26,6 +27,7 @@ function renderRoute(
   map: L.Map,
   points: LatLng[],
   fitOnFirstRender: boolean,
+  animationActive = true,
 ) {
   const latlngs = points.map((p) => [p.lat, p.lng] as [number, number]);
 
@@ -67,7 +69,9 @@ function renderRoute(
     map.fitBounds(line.getBounds(), { padding: [24, 24] });
   }
 
+  const cleanupArrow = addRouteArrow(map, points, animationActive);
   return () => {
+    cleanupArrow();
     halo.remove();
     line.remove();
     startMarker.remove();
@@ -82,11 +86,13 @@ function LeafletMap({
   style,
   interactive,
   heightClass,
+  animationActive = true,
 }: {
   points: LatLng[];
   style: Style;
   interactive: boolean;
   heightClass: string;
+  animationActive?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -113,7 +119,7 @@ function LeafletMap({
     // Leaflet's library credit is optional; retain the map providers' attribution.
     map.attributionControl.setPrefix(false);
     mapRef.current = map;
-    cleanupRouteRef.current = renderRoute(map, points, true);
+    cleanupRouteRef.current = renderRoute(map, points, true, animationActive);
 
     // Invalidate after mount so the size is correct (especially inside flex).
     const t = setTimeout(() => map.invalidateSize(), 50);
@@ -176,8 +182,8 @@ function LeafletMap({
     const map = mapRef.current;
     if (!map) return;
     cleanupRouteRef.current?.();
-    cleanupRouteRef.current = renderRoute(map, points, false);
-  }, [points]);
+    cleanupRouteRef.current = renderRoute(map, points, false, animationActive);
+  }, [points, animationActive]);
 
   return (
     <div className={`relative w-full ${heightClass}`} data-map-state={tileState}>
@@ -305,6 +311,7 @@ export function RouteMap({
             style="streets"
             interactive={false}
             heightClass="h-32"
+            animationActive={!open}
           />
         ) : (
           <div className="h-32 w-full bg-gradient-to-br from-muted/40 to-muted/10" aria-hidden />

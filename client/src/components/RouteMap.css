@@ -1,3 +1,17 @@
 .fayaflex-route-map {
   background: #263b40;
 }
+
+/* Rotate the inner artwork, never Leaflet's positioning transform. */
+.fayaflex-route-arrow {
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.fayaflex-route-arrow svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  transform-origin: center;
+}
