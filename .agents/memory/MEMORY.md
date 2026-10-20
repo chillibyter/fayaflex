@@ -9,3 +9,4 @@
 - [Android launch branding](android-launch-branding.md) — user selected the FX flame logo and matching green for the Android splash.
 - [Native Google sign-in](native-google-signin.md) — empty IDs can crash the native process; require a verified Web client ID and guard both sides of the bridge.
 - [Domain management](domain-management.md) — domain purchased through Replit; Name.com registrar records do not imply a direct Name.com customer account.
+- [Map provider credentials](map-provider-credentials.md) — maps keys are browser-visible; use origin restrictions, not service/admin tokens or claims of frontend secrecy.

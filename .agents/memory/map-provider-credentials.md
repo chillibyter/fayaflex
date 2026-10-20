@@ -1,0 +1,9 @@
+---
+name: Map provider credential boundary
+description: Why workout maps use a restricted browser credential rather than a hidden server token.
+---
+Use a MapTiler maps API key for browser tile requests, never a service/admin token. Treat the maps key as browser-visible even when supplied through workspace Secrets. Restrict its allowed origins and monitor usage in MapTiler Cloud.
+
+**Why:** The owner selected MapTiler to replace watermarked anonymous maps. Direct browser tile delivery avoids routing every feed image through the app server, but it cannot keep the credential confidential. Storing a key in Secrets does not make a frontend credential private.
+
+**How to apply:** Preserve this distinction when rotating credentials or changing providers. Verify permissions for commercial use and exported/shared map imagery separately; successful map loading does not establish those licence rights.

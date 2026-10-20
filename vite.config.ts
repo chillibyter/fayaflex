@@ -4,6 +4,13 @@ import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 export default defineConfig({
+  // MapTiler map keys are browser-visible credentials, not admin/service tokens.
+  // Restrict this key's allowed origins in MapTiler Cloud before publishing.
+  define: {
+    "import.meta.env.VITE_MAPTILER_API_KEY": JSON.stringify(
+      (process.env.MAPTILER_API_KEY || "").trim(),
+    ),
+  },
   plugins: [
     react(),
     runtimeErrorOverlay(),

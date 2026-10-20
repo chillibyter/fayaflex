@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Layers, Share2, X } from "lucide-react";
 import { decodePolyline, fuzzEndpoints, type LatLng, type RoutePrivacy } from "@shared/polyline";
+import { mapTileUrl, MAP_ATTRIBUTION, type MapStyle as Style } from "@/lib/maptiler";
 
 interface RouteMapProps {
   polyline: string;
@@ -16,22 +17,6 @@ interface RouteMapProps {
   title?: string;
   className?: string;
 }
-
-type Style = "streets" | "satellite";
-
-const TILES: Record<Style, { url: string; attribution: string; maxZoom: number }> = {
-  streets: {
-    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-    attribution: "© OpenStreetMap, © CARTO",
-    maxZoom: 19,
-  },
-  satellite: {
-    url:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Tiles © Esri",
-    maxZoom: 19,
-  },
-};
 
 function renderRoute(
   map: L.Map,
@@ -95,27 +80,27 @@ function LeafletMap({
   style,
   interactive,
   heightClass,
-  showAttribution = true,
 }: {
   points: LatLng[];
   accent: string;
   style: Style;
   interactive: boolean;
   heightClass: string;
-  showAttribution?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileRef = useRef<L.TileLayer | null>(null);
   const cleanupRouteRef = useRef<(() => void) | null>(null);
-  const lastStyleRef = useRef<Style>(style);
+  const [tileState, setTileState] = useState<"loading" | "ready" | "error" | "unconfigured">("loading");
+  const [retry, setRetry] = useState(0);
 
   // Init map once.
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = L.map(containerRef.current, {
       zoomControl: false,
-      attributionControl: showAttribution,
+      attributionControl: true,
+      minZoom: 1,
+      maxZoom: 19,
       dragging: interactive,
       scrollWheelZoom: interactive,
       doubleClickZoom: interactive,
@@ -125,12 +110,6 @@ function LeafletMap({
       tap: interactive,
     });
     mapRef.current = map;
-    tileRef.current = L.tileLayer(TILES[style].url, {
-      attribution: TILES[style].attribution,
-      maxZoom: TILES[style].maxZoom,
-      detectRetina: true,
-    }).addTo(map);
-    lastStyleRef.current = style;
     cleanupRouteRef.current = renderRoute(map, points, accent, true);
 
     // Invalidate after mount so the size is correct (especially inside flex).
@@ -146,20 +125,49 @@ function LeafletMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Swap tile layer only when style actually changes (avoid the redundant
-  // remove/add that would otherwise fire on mount).
+  // A single layer per style. Never fall back to unlicensed anonymous tiles.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (lastStyleRef.current === style) return;
-    if (tileRef.current) tileRef.current.remove();
-    tileRef.current = L.tileLayer(TILES[style].url, {
-      attribution: TILES[style].attribution,
-      maxZoom: TILES[style].maxZoom,
-      detectRetina: true,
-    }).addTo(map);
-    lastStyleRef.current = style;
-  }, [style]);
+    const url = mapTileUrl(style, import.meta.env.VITE_MAPTILER_API_KEY);
+    if (!url) {
+      setTileState("unconfigured");
+      return;
+    }
+    let failed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const layer = L.tileLayer(url, {
+      attribution: MAP_ATTRIBUTION,
+      tileSize: 256,
+      minZoom: 1,
+      maxZoom: 19,
+      crossOrigin: true,
+      // Retina subdivision multiplies requests on every feed preview.
+      detectRetina: false,
+    });
+    const startLoading = () => {
+      failed = false;
+      setTileState("loading");
+      clearTimeout(timer);
+      timer = setTimeout(() => setTileState("error"), 15000);
+    };
+    layer.on("loading", startLoading);
+    layer.on("tileerror", () => {
+      failed = true;
+      setTileState("error");
+    });
+    layer.on("load", () => {
+      clearTimeout(timer);
+      setTileState(failed ? "error" : "ready");
+    });
+    startLoading();
+    layer.addTo(map);
+    return () => {
+      clearTimeout(timer);
+      layer.off();
+      layer.remove();
+    };
+  }, [style, retry]);
 
   // Re-render route when accent / points change.
   useEffect(() => {
@@ -169,7 +177,26 @@ function LeafletMap({
     cleanupRouteRef.current = renderRoute(map, points, accent, false);
   }, [accent, points]);
 
-  return <div ref={containerRef} className={`w-full ${heightClass}`} data-testid="route-leaflet" />;
+  return (
+    <div className={`relative w-full ${heightClass}`} data-map-state={tileState}>
+      <div ref={containerRef} className="h-full w-full" data-testid="route-leaflet" />
+      {tileState !== "ready" && (
+        <div className="absolute inset-0 z-[450] flex items-center justify-center bg-background/85 px-4 text-center text-xs text-foreground">
+          <div role="status">
+            {tileState === "loading" ? "Loading map…" :
+              tileState === "unconfigured" ? "Route maps are not configured yet." :
+                "Map could not load. Please check your connection and try again."}
+            {tileState === "error" && (
+              <button type="button" className="ml-2 underline font-semibold"
+                onClick={(event) => { event.stopPropagation(); setRetry(value => value + 1); }}>
+                Retry map
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function RouteMap({
@@ -242,7 +269,7 @@ export function RouteMap({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [visible]);
+  }, [visible, privacy, points.length]);
 
   if (privacy === "hidden" || points.length < 2) return null;
 
@@ -278,14 +305,13 @@ export function RouteMap({
             style="streets"
             interactive={false}
             heightClass="h-32"
-            showAttribution={false}
           />
         ) : (
           <div className="h-32 w-full bg-gradient-to-br from-muted/40 to-muted/10" aria-hidden />
         )}
         {privacy === "fuzzed" && (
           <span
-            className="absolute bottom-1 right-1.5 text-[9px] font-medium uppercase tracking-wider text-foreground bg-background/80 backdrop-blur-sm rounded px-1 z-[400]"
+            className="absolute top-1 right-1.5 text-[9px] font-medium uppercase tracking-wider text-foreground bg-background/80 backdrop-blur-sm rounded px-1 z-[400]"
             data-testid="badge-route-privacy"
           >
             Privacy on
