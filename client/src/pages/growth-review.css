@@ -1,0 +1,46 @@
+.growth-review {
+  --review-ink: #194e37;
+  --review-paper: #f7f8ee;
+  --review-line: #dce5d5;
+  background: var(--review-paper);
+  color: var(--review-ink);
+  min-height: 100dvh;
+  font-family: "DM Sans", sans-serif;
+}
+.growth-review .review-shell { max-width: 1060px; margin: auto; padding: 24px 20px 90px; }
+.growth-review .review-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; font-size: 13px; }
+.growth-review a { text-underline-offset: 4px; }
+.growth-review a:hover { text-decoration: underline; }
+.growth-review .review-hero { border-left: 4px solid #87ae5c; padding: 8px 0 8px 24px; margin: 16px 0 32px; }
+.growth-review h1, .growth-review h2, .growth-review h3 { font-family: "Outfit", sans-serif; }
+.growth-review h1 { font-size: clamp(36px, 6vw, 58px); font-weight: 600; letter-spacing: -.045em; line-height: 1.1; margin: 10px 0 16px; }
+.growth-review .review-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; font-weight: 700; }
+.growth-review .review-sub { max-width: 640px; color: #52705c; font-size: 15px; line-height: 1.7; }
+.growth-review .review-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; font-size: 12px; color: #52705c; }
+.growth-review .review-section { border: 1px solid var(--review-line); border-radius: 18px; background: #fffef8; padding: 24px; margin-bottom: 20px; min-width: 0; }
+.growth-review h2 { font-size: 23px; font-weight: 600; letter-spacing: -.025em; margin-bottom: 8px; }
+.growth-review .review-note { color: #52705c; font-size: 13px; line-height: 1.65; margin-bottom: 18px; }
+.growth-review .review-tables { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.growth-review .review-table-wrap { overflow-x: auto; }
+.growth-review table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.growth-review caption { text-align: left; font-size: 12px; color: #52705c; padding: 0 0 12px; }
+.growth-review th { color: #52705c; font-size: 11px; font-weight: 600; }
+.growth-review td, .growth-review th { padding: 12px 6px; border-bottom: 1px solid var(--review-line); vertical-align: top; }
+.growth-review td:last-child, .growth-review th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.growth-review tbody tr:last-child td { border-bottom: 0; }
+.growth-review .review-limitations { background: #eef2e2; }
+.growth-review ul { padding-left: 19px; list-style: disc; font-size: 13px; line-height: 1.8; }
+.growth-review .review-plan { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 18px; border-top: 1px solid var(--review-line); padding: 24px 0; }
+.growth-review .review-plan:last-child { padding-bottom: 0; }
+.growth-review .review-day { font-family: "Outfit", sans-serif; font-size: 29px; line-height: 1; color: #537840; }
+.growth-review .review-day small { display: block; font: 10px "DM Sans", sans-serif; text-transform: uppercase; letter-spacing: .09em; margin-top: 6px; }
+.growth-review h3 { font-size: 19px; font-weight: 600; margin-bottom: 8px; }
+.growth-review .review-links { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; font-weight: 600; margin-top: 14px; }
+.growth-review .review-links a { text-decoration: underline; }
+.growth-review .review-state { max-width: 650px; padding: 30px; }
+@media (max-width: 767px) {
+  .growth-review .review-shell { padding: 18px 14px 90px; }
+  .growth-review .review-tables { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .growth-review .review-section { padding: 20px 16px; }
+  .growth-review .review-plan { grid-template-columns: 50px minmax(0, 1fr); gap: 12px; }
+}

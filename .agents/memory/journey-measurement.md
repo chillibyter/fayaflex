@@ -20,3 +20,15 @@ Report sync transport success separately from source-data completeness.
 **Why:** Member-supplied Apple Health evidence showed higher daily totals than FayaFlex even after a later sync updated the stored record. An acknowledged upload does not prove the native reader collected all daily activity.
 
 **How to apply:** Do not use sync-completed counts as evidence of calorie accuracy. Label individual discrepancy investigations separately from population analytics and distinguish historical checks from fresh production queries.
+
+Treat activation as positive recorded activity dated on or after signup, not merely connecting health or joining a team.
+
+**Why:** The growth review exposed that setup actions were being treated as first value. Earlier activation events used a different definition and must not be blended with the meaningful-activity definition.
+
+**How to apply:** Separate analytics cohorts by event definition. Keep connection and membership as intermediate milestones. Current mutable activity rows cannot prove exact historical first-value timing; describe that estimate conservatively until an immutable milestone ledger exists.
+
+Keep server upload-attempt measurement separate from the queued native journey collection.
+
+**Why:** A received HTTP request can be correlated without implying a source read occurred or adding a second native tracker. In-process logs can lose terminal events when a process exits.
+
+**How to apply:** Use random per-request correlation, no member identifiers or health values, and never report transport logs as complete native sync success or as a durable event ledger.

@@ -159,7 +159,7 @@ export default function Landing() {
           <div className="max-w-4xl mx-auto text-center">
             <h3 className="text-3xl font-bold mb-6">Ready to Start Your Fitness Journey?</h3>
             <p className="text-lg text-muted-foreground mb-8">
-              Join thousands of users competing in monthly fitness challenges.
+              Join a small fitness community and take on challenges together.
             </p>
             <Button
               size="lg"

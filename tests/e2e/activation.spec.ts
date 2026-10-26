@@ -29,7 +29,11 @@ type ActivationState = {
   passkeyVerifyPosts: Array<Record<string, unknown>>;
   profileFailures: number;
   activityFailures: number;
-  queryFailures: Array<"devices" | "activities" | "teams">;
+  hasMeaningfulActivity: boolean;
+  activeTeammates: number;
+  activityQualifiesForProgress: boolean;
+  progressRequests: number;
+  queryFailures: Array<"devices" | "activities" | "teams" | "activation/progress">;
   profileResponseMissingName: boolean;
 };
 
@@ -58,6 +62,10 @@ function emptyActivationState(overrides: Partial<ActivationState> = {}): Activat
     passkeyVerifyPosts: [],
     profileFailures: 0,
     activityFailures: 0,
+    hasMeaningfulActivity: false,
+    activeTeammates: 0,
+    activityQualifiesForProgress: true,
+    progressRequests: 0,
     queryFailures: [],
     profileResponseMissingName: false,
     ...overrides,
@@ -156,6 +164,19 @@ async function mockActivationApi(page: Page, state: ActivationState) {
       return;
     }
 
+    if (path === "/api/activation/progress" && method === "GET") {
+      state.progressRequests += 1;
+      await respond(route, {
+        // This is server-owned evidence, deliberately NOT inferred from the
+        // presence of rows in /activities (which can be zero or pre-signup).
+        hasMeaningfulActivity: state.hasMeaningfulActivity,
+        healthConnected: state.devices.some(device => device.isConnected === true),
+        teamJoined: state.teams.length > 0,
+        activeTeammates: state.activeTeammates,
+      });
+      return;
+    }
+
     if (path === "/api/devices") {
       await respond(route, state.devices);
       return;
@@ -174,6 +195,12 @@ async function mockActivationApi(page: Page, state: ActivationState) {
           id: `activity-${state.activityPosts.length}`,
           ...payload,
         });
+        // The fixture controls the server's on/after-signup eligibility rule;
+        // zero entries never establish evidence, even on a successful save.
+        if (state.activityQualifiesForProgress
+          && ["calories", "steps", "duration"].some(key => Number(payload[key]) > 0)) {
+          state.hasMeaningfulActivity = true;
+        }
         await respond(route, state.activities.at(-1));
         return;
       }
@@ -347,7 +374,7 @@ test("a solo user keeps a compact activation prompt after deferring it", async (
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
 });
 
-test("logging a manual activity dismisses activation only after the activity API changes", async ({ page }) => {
+test("logging positive manual activity completes activation and leaves a participation nudge until a teammate is active", async ({ page }) => {
   const state = emptyActivationState({
     user: { id: "manual-user", username: "manual-user", firstName: "Manual", townId: "test-town" },
   });
@@ -373,16 +400,31 @@ test("logging a manual activity dismisses activation only after the activity API
     source: "manual",
     date: expect.any(String),
   }));
-  await expect(page.getByTestId("activation-checklist")).toBeHidden();
+  await expect.poll(() => state.hasMeaningfulActivity).toBe(true);
+  // Returning from the flow rechecks the dedicated progress endpoint; the
+  // successful activity POST itself is not a client-side completion signal.
+  await page.goto("/");
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
+  await page.getByTestId("button-open-activation").click();
+  await expect(page.getByTestId("activation-checklist")).toContainText("No active teammate is recorded yet");
+  await expect(page.getByTestId("button-activation-team-participation")).toContainText("Find your team");
+  await page.getByTestId("button-activation-team-participation").click();
+  await expect(page).toHaveURL(/\/team-selection$/);
+  expect(state.teamPosts).toEqual([]);
   await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
-    { name: "activation_completed", data: { action: "log_activity" } },
+    { name: "activation_completed", data: { action: "log_activity", definition: "positive_activity_v2" } },
   ]);
   await page.reload();
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
+  expect(await journeyEvents(page, "activation_completed")).toHaveLength(1);
+  state.activeTeammates = 1;
+  await page.reload();
   await expect(page.getByTestId("activation-checklist")).toBeHidden();
+  await expect.poll(() => state.progressRequests).toBeGreaterThan(0);
   expect(await journeyEvents(page, "activation_completed")).toHaveLength(1);
 });
 
-test("a connected-health API result dismisses activation and Connect Health opens devices", async ({ page }) => {
+test("Connect Health opens devices but a connection alone cannot complete activation", async ({ page }) => {
   const state = emptyActivationState({
     user: { id: "health-user", username: "health-user", firstName: "Health", townId: "test-town" },
   });
@@ -402,13 +444,22 @@ test("a connected-health API result dismisses activation and Connect Health open
 
   state.devices = [{ provider: "health-connect", isConnected: true }];
   await page.goto("/");
-  await expect(page.getByTestId("activation-checklist")).toBeHidden();
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Resume setup");
+  await page.getByTestId("button-open-activation").click();
+  await expect(page.getByTestId("button-activation-connect-health")).toContainText("Health connected");
+  await expect(page.getByTestId("activation-checklist")).toContainText("positive activity is still needed");
+  expect(await journeyEvents(page, "activation_completed")).toEqual([]);
+  await page.getByTestId("button-defer-activation").click();
+
+  state.hasMeaningfulActivity = true;
+  await page.reload();
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
   await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
-    { name: "activation_completed", data: { action: "connect_health" } },
+    { name: "activation_completed", data: { action: "connect_health", definition: "positive_activity_v2" } },
   ]);
 });
 
-test("team membership dismisses activation only after the team API changes", async ({ page }) => {
+test("team creation preserves activation until meaningful activity, then offers the existing invite flow", async ({ page }) => {
   const state = emptyActivationState({
     user: { id: "team-user", username: "team-user", firstName: "Team", townId: "test-town" },
   });
@@ -431,9 +482,22 @@ test("team membership dismisses activation only after the team API changes", asy
   await expect.poll(() => state.teamPosts).toHaveLength(1);
   expect(state.teamPosts).toEqual([{ name: "Activation Test Team" }]);
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByTestId("activation-checklist")).toBeHidden();
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Resume setup");
+  await page.getByTestId("button-open-activation").click();
+  await expect(page.getByTestId("button-activation-join-team")).toContainText("Team joined");
+  expect(await journeyEvents(page, "activation_completed")).toEqual([]);
+  await page.getByTestId("button-defer-activation").click();
+
+  state.hasMeaningfulActivity = true;
+  await page.reload();
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
+  await page.getByTestId("button-open-activation").click();
+  await expect(page.getByTestId("button-activation-team-participation")).toContainText("Invite a teammate");
+  await page.getByTestId("button-activation-team-participation").click();
+  await expect(page).toHaveURL(/\/teams$/);
+  expect(state.teamPosts).toEqual([{ name: "Activation Test Team" }]);
   await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
-    { name: "activation_completed", data: { action: "join_team" } },
+    { name: "activation_completed", data: { action: "join_team", definition: "positive_activity_v2" } },
   ]);
 });
 
@@ -478,7 +542,7 @@ test("a successful HTTP profile response without the required name does not rele
 });
 
 test("failed progress queries remain recoverable and never falsely complete activation", async ({ page }) => {
-  const state = emptyActivationState({ queryFailures: ["devices", "activities", "teams"] });
+  const state = emptyActivationState({ queryFailures: ["activation/progress"] });
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
   await page.goto("/");
@@ -496,10 +560,11 @@ test("failed progress queries remain recoverable and never falsely complete acti
 test("the checklist treats a malformed progress response as unavailable, not complete", async ({ page }) => {
   const state = emptyActivationState();
   await mockActivationApi(page, state);
-  await page.route("**/api/activities", (route) => respond(route, { message: "Unexpected progress response" }));
+  await page.route("**/api/activation/progress", (route) => respond(route, {
+    hasMeaningfulActivity: "true", healthConnected: true, teamJoined: true, activeTeammates: 0,
+  }));
   await bypassTutorialAndProfile(page, String(state.user.id));
-  // Use a static route to isolate the checklist from Home's independent
-  // activity rendering contract. This is not an end-to-end contract test.
+  // The dedicated endpoint, not Home's raw activity list, owns this contract.
   await page.goto("/privacy");
   await expect(page.getByTestId("activation-status-unavailable")).toBeVisible();
   await expect(page.getByTestId("button-activation-log-activity")).toBeVisible();
@@ -518,22 +583,29 @@ test("a failed activity save retains the resume prompt and completes only after 
   await expect(page.getByTestId("button-open-activation")).toBeVisible();
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
   await page.getByTestId("button-open-activation").click();
-  await expect(page.getByTestId("text-activation-next-step")).toContainText("then save the entry");
+  await expect(page.getByTestId("text-activation-next-step")).toContainText("save positive activity dated on or after signup");
   await page.getByTestId("button-defer-activation").click();
   await page.reload();
   await page.getByTestId("button-open-activation").click();
-  await expect(page.getByTestId("text-activation-next-step")).toContainText("then save the entry");
+  await expect(page.getByTestId("text-activation-next-step")).toContainText("save positive activity dated on or after signup");
   await page.getByTestId("button-defer-activation").click();
   await page.getByTestId("input-calories").fill("123");
   await page.getByTestId("button-submit-entry").click();
-  await expect(page.getByTestId("activation-checklist")).toBeHidden();
+  await expect.poll(() => state.activityPosts.length).toBe(2);
+  await expect.poll(() => state.hasMeaningfulActivity).toBe(true);
+  await page.goto("/");
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
   await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
-    { name: "activation_completed", data: { action: "log_activity" } },
+    { name: "activation_completed", data: { action: "log_activity", definition: "positive_activity_v2" } },
   ]);
 });
 
 test("already active sessions do not emit a new checklist exposure or conversion", async ({ page }) => {
-  const state = emptyActivationState({ activities: [{ id: "existing-activity", calories: 400 }] });
+  const state = emptyActivationState({
+    activities: [{ id: "existing-activity", calories: 400 }],
+    hasMeaningfulActivity: true,
+    activeTeammates: 1,
+  });
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
   await page.goto("/");
@@ -541,6 +613,163 @@ test("already active sessions do not emit a new checklist exposure or conversion
   await expect(page.getByTestId("activation-checklist")).toBeHidden();
   expect(await journeyEvents(page, "activation_checklist_viewed")).toEqual([]);
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
+});
+
+test("historical and zero activity rows do not override negative server progress", async ({ page }) => {
+  const state = emptyActivationState({
+    devices: [{ provider: "health-connect", isConnected: true }],
+    teams: [{ id: "existing-team", name: "Morning Movers", memberCount: 1 }],
+    activities: [
+      { id: "zero-entry", calories: 0, steps: 0, date: "2026-03-02" },
+      { id: "pre-signup-entry", calories: 310, date: "2001-01-01" },
+    ],
+    hasMeaningfulActivity: false,
+  });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  await page.goto("/privacy");
+  await expect(page.getByTestId("button-activation-connect-health")).toContainText("Health connected");
+  await expect(page.getByTestId("button-activation-join-team")).toContainText("Team joined");
+  await expect(page.getByTestId("button-activation-log-activity")).toBeVisible();
+  await expect(page.getByTestId("button-activation-team-participation")).toBeHidden();
+  expect(await journeyEvents(page, "activation_completed")).toEqual([]);
+  expect(state.progressRequests).toBeGreaterThan(0);
+});
+
+test("a successful activity POST is not completion until the progress API confirms meaningful evidence", async ({ page }) => {
+  const state = emptyActivationState({ activityQualifiesForProgress: false });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  await page.goto("/");
+  await page.getByTestId("button-activation-log-activity").click();
+  await page.getByTestId("input-calories").fill("218");
+  await page.getByTestId("button-submit-entry").click();
+  await expect.poll(() => state.activities.length).toBe(1);
+  await page.goto("/");
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Resume setup");
+  expect(state.hasMeaningfulActivity).toBe(false);
+  expect(await journeyEvents(page, "activation_completed")).toEqual([]);
+
+  state.hasMeaningfulActivity = true;
+  await page.reload();
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
+  await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
+    { name: "activation_completed", data: { action: "log_activity", definition: "positive_activity_v2" } },
+  ]);
+});
+
+test("a failed progress refetch never presents previously verified health or team progress as current", async ({ page }) => {
+  const state = emptyActivationState({
+    hasMeaningfulActivity: true,
+    activeTeammates: 1,
+    devices: [{ provider: "health-connect", isConnected: true }],
+    teams: [{ id: "existing-team", name: "Morning Movers", memberCount: 2 }],
+  });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  await page.goto("/privacy");
+  await expect.poll(() => state.progressRequests).toBeGreaterThan(0);
+  await expect(page.getByTestId("activation-checklist")).toBeHidden();
+  state.queryFailures = ["activation/progress"];
+  // Same React tree and query key: this exercises a failed refetch with
+  // earlier successful query data still in the cache, not just a cold failure.
+  await page.getByRole("link", { name: /home/i }).first().click();
+  await expect(page.getByTestId("activation-status-unavailable")).toBeVisible();
+  await expect(page.getByTestId("button-activation-connect-health")).toContainText("Connect Health");
+  await expect(page.getByTestId("button-activation-join-team")).toContainText("Join a Team");
+  await expect(page.getByTestId("button-activation-team-participation")).toBeHidden();
+  expect(await journeyEvents(page, "activation_completed")).toEqual([]);
+});
+
+for (const status of [401, 403]) {
+  test(`growth review handles ${status} without revealing server response details`, async ({ page }) => {
+    const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
+    await mockActivationApi(page, state);
+    await bypassTutorialAndProfile(page, String(state.user.id));
+    let overviewRequests = 0;
+    await page.route("**/api/growth/overview", async route => {
+      overviewRequests += 1;
+      await respond(route, { message: "private-member@example.test", overview: { accounts: 987654 } }, status);
+    });
+    await page.goto("/growth-review");
+    await expect(page.getByRole("heading", { name: status === 403 ? "Owner access required" : "Sign in again" })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("private-member@example.test");
+    await expect(page.locator("body")).not.toContainText("987654");
+    await expect(page.getByRole("heading", { name: "The next 90 days" })).toBeHidden();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => overviewRequests).toBe(2);
+    await expect(page.getByRole("heading", { name: status === 403 ? "Owner access required" : "Sign in again" })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+  });
+}
+
+test("growth review renders owner API counts and manual plan links, then hides cached data after a forbidden refresh", async ({ page }) => {
+  const state = emptyActivationState({
+    hasMeaningfulActivity: true, activeTeammates: 1,
+    user: { id: "growth-owner", username: "growth-owner", firstName: "Alex", townId: "test-town", isPlatformOwner: true },
+  });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  let forbidden = false;
+  let overviewRequests = 0;
+  await page.route("**/api/growth/overview", async route => {
+    overviewRequests += 1;
+    if (forbidden) {
+      await respond(route, { message: "private-owner-denial" }, 403);
+      return;
+    }
+    await respond(route, {
+      asOf: "2026-03-02T08:30:00Z",
+      timezone: "Africa/Johannesburg",
+      overview: {
+        accounts: 137, withActivity: 83, connected: 61, active7: 29,
+        active30: 47, prior30: 39, returning30: 23, firstValue24h: 31,
+        eligible24h: 129, teams: 19, soloTeams: 7, posts30: 36, likes30: 58, comments30: 17,
+      },
+      weekly: [{ week: "2026-02-23", members: 11 }],
+      teamHealth: [{ teamId: "morning-movers", name: "Morning Movers", members: 6, activeMembers: 4 }],
+      deliveries: [{ status: "sent", count: 43 }, { status: "uncertain", count: 2 }],
+      limitations: ["Test fixture: small samples need manual review."],
+    });
+  });
+  await page.goto("/growth-review");
+  await expect(page.getByRole("heading", { name: "Community overview" })).toBeVisible();
+  const overview = page.getByRole("table").filter({ has: page.locator("caption", { hasText: "Members, recorded activity and community actions" }) });
+  for (const [label, value] of [
+    ["Member accounts", "137"],
+    ["Members with recorded activity", "83"],
+    ["Recorded activity · last 7 days", "29"],
+    ["Recorded activity · last 30 days", "47"],
+    ["Recorded activity · previous 30 days", "39"],
+    ["Recorded activity · both 30-day periods", "23"],
+    ["First positive evidence within 24 hours", "31"],
+    ["Accounts eligible for 24-hour observation", "129"],
+  ]) {
+    await expect(overview.getByRole("row").filter({ has: page.getByRole("cell", { name: label, exact: true }) }).getByRole("cell").last()).toHaveText(value);
+  }
+  await expect(page.getByRole("row").filter({ hasText: "2026-02-23" })).toContainText("11");
+  const team = page.getByRole("row").filter({ hasText: "Morning Movers" });
+  await expect(team.getByRole("cell")).toHaveText(["Morning Movers", "6", "4"]);
+  await expect(team.getByRole("link")).toHaveAttribute("href", "/teams/morning-movers");
+  await expect(page.getByRole("row").filter({ has: page.getByRole("cell", { name: "uncertain", exact: true }) }).getByRole("cell").last()).toHaveText("2");
+  await expect(page.getByText("Test fixture: small samples need manual review.")).toBeVisible();
+  await expect(page.getByText(/not app opens/).first()).toBeVisible();
+  await expect(page.getByText(/does not save checklist progress/)).toBeVisible();
+  for (const day of ["30", "60", "90"]) {
+    await expect(page.getByRole("list", { name: `Day ${day} manual checklist` })).toBeVisible();
+  }
+  await expect(page.getByRole("link", { name: "Review device setup" })).toHaveAttribute("href", "/track?tab=devices");
+  await expect(page.getByRole("link", { name: "Open teams and invites" })).toHaveAttribute("href", "/teams");
+  await expect(page.getByRole("link", { name: "Plan the next challenge" })).toHaveAttribute("href", "/global-challenges");
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  forbidden = true;
+  await page.getByRole("button", { name: "Refresh overview" }).click();
+  await expect(page.getByRole("heading", { name: "Owner access required" })).toBeVisible();
+  expect(overviewRequests).toBe(2);
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByText("Morning Movers", { exact: true })).toBeHidden();
+  await expect(page.locator("body")).not.toContainText("private-owner-denial");
 });
 
 test("password login measures one failed attempt and one completed retry without private dimensions", async ({ page }) => {

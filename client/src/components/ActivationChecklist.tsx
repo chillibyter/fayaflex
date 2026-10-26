@@ -1,19 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Activity, ChevronRight, HeartPulse, Sparkles, Users, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getQueryFn } from "@/lib/queryClient";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useActivationProgress } from "@/hooks/use-activation-progress";
+import { activationState } from "@/lib/growth-progress";
 import { trackEvent } from "@/lib/analytics";
-
-type DeviceConnection = {
-  isConnected: boolean;
-};
-
-type Team = {
-  id: string;
-};
 
 type ActivationChecklistProps = {
   userId: string;
@@ -24,12 +17,12 @@ type ActivationAction = "connect_health" | "log_activity" | "join_team";
 
 const nextSteps: Record<ActivationAction, string> = {
   connect_health: "Next: choose a health provider and finish its permission steps. Opening Devices alone does not connect it.",
-  log_activity: "Next: enter your workout or steps, then save the entry. Your first saved activity completes this step.",
+  log_activity: "Next: save positive activity dated on or after signup. Setup completes when the server confirms meaningful activity.",
   join_team: "Next: join a team with an invite code, or create your own. Browsing teams alone does not add you to one.",
 };
 
 export default function ActivationChecklist({ userId, blocked = false }: ActivationChecklistProps) {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const deferKey = `fayaflex_activation_deferred_${userId}`;
   const [deferred, setDeferred] = useState(
     () => localStorage.getItem(deferKey) === "true",
@@ -40,55 +33,34 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
     return saved === "connect_health" || saved === "log_activity" || saved === "join_team" ? saved : null;
   });
   const measuredViews = useRef(new Set<string>());
-  const exposedKey = `fayaflex_activation_exposed_${userId}`;
-  const completedKey = `fayaflex_activation_measured_complete_${userId}`;
+  const exposedKey = `fayaflex_activation_meaningful_exposed_${userId}`;
+  const completedKey = `fayaflex_activation_meaningful_complete_${userId}`;
 
-  const devicesQuery = useQuery<DeviceConnection[]>({
-    queryKey: ["/api/devices"],
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-  });
-  const activitiesQuery = useQuery<unknown[]>({
-    queryKey: ["/api/activities"],
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-  });
-  const teamsQuery = useQuery<Team[] | null>({
-    queryKey: ["/api/teams"],
-    queryFn: getQueryFn({ on401: "returnNull" }),
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-  });
+  const progress = useActivationProgress(userId);
+  const refetchProgress = useRef(progress.refetch);
+  refetchProgress.current = progress.refetch;
+
+  // The checklist lives above the router; returning from a setup flow does not
+  // remount it. Recheck the server rather than treating navigation as success.
+  useEffect(() => {
+    void refetchProgress.current();
+  }, [location]);
 
   useEffect(() => {
     setDeferred(localStorage.getItem(deferKey) === "true");
   }, [deferKey]);
 
-  // A failed refetch may retain stale data. Only successful, well-shaped
-  // responses can establish completion; opening an action is never enough.
-  const healthConnected = devicesQuery.isSuccess && !devicesQuery.isFetching && Array.isArray(devicesQuery.data)
-    && devicesQuery.data.some((device) => device?.isConnected === true);
-  const activityLogged = activitiesQuery.isSuccess && !activitiesQuery.isFetching && Array.isArray(activitiesQuery.data)
-    && activitiesQuery.data.length > 0;
-  const teamJoined = teamsQuery.isSuccess && !teamsQuery.isFetching && Array.isArray(teamsQuery.data)
-    && teamsQuery.data.length > 0;
-  const isLoading = devicesQuery.isLoading || activitiesQuery.isLoading || teamsQuery.isLoading
-    || devicesQuery.isFetching || activitiesQuery.isFetching || teamsQuery.isFetching;
-  const statusUnavailable = devicesQuery.isError || activitiesQuery.isError || teamsQuery.isError
-    || (!devicesQuery.isLoading && !Array.isArray(devicesQuery.data))
-    || (!activitiesQuery.isLoading && !Array.isArray(activitiesQuery.data))
-    || (!teamsQuery.isLoading && !Array.isArray(teamsQuery.data));
-  const activated = healthConnected || activityLogged || teamJoined;
-  const completionAction: ActivationAction | null = selectedAction === "connect_health" && healthConnected
-    ? "connect_health"
-    : selectedAction === "log_activity" && activityLogged
-      ? "log_activity"
-      : selectedAction === "join_team" && teamJoined
-        ? "join_team"
-        : healthConnected ? "connect_health" : activityLogged ? "log_activity" : teamJoined ? "join_team" : null;
+  // Failed/refetching responses cannot establish progress, even if React Query
+  // retains data from an earlier success. No activity dates/values are fetched.
+  const isLoading = progress.isLoading || progress.isFetching;
+  const statusUnavailable = progress.isError || (!isLoading && !progress.data);
+  const { activated, healthConnected, teamJoined, needsTeamParticipation } = activationState(
+    progress.data, progress.isSuccess && !progress.isFetching,
+  );
+  const completionAction: ActivationAction | null = activated ? selectedAction ?? "log_activity" : null;
 
   useEffect(() => {
-    if (blocked || isLoading) return;
+    if (blocked || isLoading || statusUnavailable) return;
     if (completionAction) {
       // Do not count an already-active returning user as a new conversion.
       // Exposure survives reloads in this tab; completion is once per account
@@ -96,7 +68,7 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
       if (sessionStorage.getItem(exposedKey) === "true"
         && localStorage.getItem(completedKey) !== "true") {
         localStorage.setItem(completedKey, "true");
-        trackEvent("activation_completed", { action: completionAction });
+        trackEvent("activation_completed", { action: completionAction, definition: "positive_activity_v2" });
       }
       return;
     }
@@ -108,9 +80,15 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
       sessionStorage.setItem(exposedKey, "true");
       trackEvent("activation_checklist_viewed", { presentation });
     }
-  }, [blocked, isLoading, completionAction, deferred, exposedKey, completedKey]);
+  }, [blocked, isLoading, statusUnavailable, completionAction, deferred, exposedKey, completedKey]);
 
-  if (blocked || isLoading || activated) return null;
+  if (blocked || (activated && !needsTeamParticipation)) return null;
+  if (isLoading) return (
+    <div className="fixed bottom-20 right-3 z-40 w-64 rounded-xl border bg-background p-4 shadow-lg" aria-busy="true" data-testid="activation-loading">
+      <p className="mb-2 text-xs text-muted-foreground" role="status">Checking activity progress…</p>
+      <Skeleton className="h-4 w-full" />
+    </div>
+  );
 
   const deferChecklist = () => {
     localStorage.setItem(deferKey, "true");
@@ -135,26 +113,36 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
     navigate(path);
   };
 
-  const actions = [
+  const actions = needsTeamParticipation ? [
     {
-      label: "Connect Health",
-      description: "Choose a provider, allow access, then connect",
+      label: teamJoined ? "Invite a teammate" : "Find your team",
+      description: teamJoined
+        ? "Open Teams and use its existing invite options"
+        : "Join with an invite code, or create a team",
+      icon: Users,
+      onClick: () => startAction(teamJoined ? "/teams" : "/team-selection", "join_team"),
+      testId: "button-activation-team-participation",
+    },
+  ] : [
+    {
+      label: healthConnected ? "Health connected" : "Connect Health",
+      description: healthConnected ? "Connection confirmed; positive activity is still needed" : "Choose a provider, allow access, then connect",
       icon: HeartPulse,
       onClick: () => startAction("/track?tab=devices", "connect_health"),
       testId: "button-activation-connect-health",
     },
     {
       label: "Log an Activity",
-      description: "Enter a workout or steps, then save your entry",
+      description: "Save positive activity dated on or after signup",
       icon: Activity,
       onClick: () => startAction("/track?tab=manual", "log_activity"),
       testId: "button-activation-log-activity",
     },
     {
-      label: "Join a Team",
-      description: "Use an invite code to join, or create your own team",
+      label: teamJoined ? "Team joined" : "Join a Team",
+      description: teamJoined ? "Membership confirmed; positive activity is still needed" : "Use an invite code to join, or create your own team",
       icon: Users,
-      onClick: () => startAction("/team-selection", "join_team"),
+      onClick: () => startAction(teamJoined ? "/teams" : "/team-selection", "join_team"),
       testId: "button-activation-join-team",
     },
   ];
@@ -178,32 +166,30 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
               data-testid="button-open-activation"
             >
               <Sparkles className="h-4 w-4" />
-              {selectedAction ? "Resume setup" : "Get started"}
+              {needsTeamParticipation ? "Move together" : statusUnavailable ? "Check setup progress" : selectedAction ? "Resume setup" : "Get started"}
             </button>
           ) : (
             <>
               <div className="mb-4">
-                <p className="text-sm font-medium text-primary">One quick step</p>
-                <h2 className="text-xl font-bold">Make FayaFlex yours</h2>
+                <p className="text-sm font-medium text-primary">{needsTeamParticipation ? "Activity confirmed" : "Start with real activity"}</p>
+                <h2 className="text-xl font-bold">{needsTeamParticipation ? "Make the next move together" : "Make FayaFlex yours"}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Choose any one way to get started. You can do the rest later.
+                  {needsTeamParticipation
+                    ? "You've recorded meaningful activity. No active teammate is recorded yet. Invite someone through Teams or find a team to move with."
+                    : "Connecting health and joining a team help you get ready. Setup completes only after the server confirms positive activity on or after signup—not an app open."}
                 </p>
-                {selectedAction && (
+                {selectedAction && !needsTeamParticipation && (
                   <p className="mt-2 rounded-md bg-primary/5 p-2 text-sm" data-testid="text-activation-next-step">
                     {nextSteps[selectedAction]}
                   </p>
                 )}
                 {statusUnavailable && (
                   <div className="mt-2 text-sm" role="status" data-testid="activation-status-unavailable">
-                    <p>We couldn't check your setup progress. Your next step is still available.</p>
+                    <p>We couldn't verify your progress. No steps are marked complete. Your next step is still available.</p>
                     <Button
                       variant="ghost"
                       className="mt-1 h-auto p-0 text-primary underline"
-                      onClick={() => {
-                        void devicesQuery.refetch();
-                        void activitiesQuery.refetch();
-                        void teamsQuery.refetch();
-                      }}
+                      onClick={() => void progress.refetch()}
                       data-testid="button-retry-activation-status"
                     >
                       Check progress again
@@ -241,7 +227,7 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
                 Explore for now
               </Button>
               <p className="text-center text-xs text-muted-foreground">
-                Use the Get started or Resume setup button to return whenever you're ready.
+                {needsTeamParticipation ? "No invitation or message is sent from this checklist. Use Move together to return later." : "Use Get started or Resume setup to return whenever you're ready."}
               </p>
             </>
           )}

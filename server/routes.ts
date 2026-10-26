@@ -6,6 +6,9 @@ import { registerGlobalChallengeRoutes } from "./globalChallengeRoutes";
 import { registerOctoberCampaignRoutes } from "./octoberCampaignRoutes";
 import { registerTimelineAnnouncementRoutes } from "./timelineAnnouncementRoutes";
 import { registerBoxingCorrectionRoutes } from "./boxingCorrectionRoutes";
+import { registerGrowthReviewRoutes } from "./growthReviewRoutes";
+import { observeSyncAttempt } from "./syncAttempt";
+import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
 import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
@@ -243,6 +246,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerOctoberCampaignRoutes(app);
   registerTimelineAnnouncementRoutes(app);
   registerBoxingCorrectionRoutes(app);
+  registerGrowthReviewRoutes(app);
+  app.use(["/api/devices/sync", "/api/garmin/sync"], observeSyncAttempt);
   startOctoberCampaignScheduler();
   startOctoberPushCampaignScheduler();
 
@@ -429,10 +434,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Note: per-day calorie/step values are sensitive health data and must
       // never be written to server logs. Only counts are logged below.
 
-      // Server-side today string in UTC — drop any activity dated in the future
-      // (happens when the user's device is ahead of UTC, e.g. NZ UTC+13 syncing
-      // at midnight local time, which is still "yesterday" on the server).
-      const serverTodayStr = new Date().toISOString().split('T')[0];
+      // The challenge/reporting calendar is SAST, not the server's UTC date.
+      // Accept today's South African activity during 00:00–02:00 SAST.
+      const serverTodayStr = sastToday();
 
       // Build a map of date → best detailed-workout type so we can replace
       // the generic "Health Sync (N workout(s))" placeholder with the real
@@ -482,14 +486,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const daysWithSteps   = transformedActivities.filter(a => a.steps    > 0).length;
       const daysWithCalories = transformedActivities.filter(a => a.calories > 0).length;
       const daysWithWorkout = transformedActivities.filter(a => !!a.workoutType).length;
-      const totalSteps      = transformedActivities.reduce((s, a) => s + a.steps,    0);
-      const totalCalories   = transformedActivities.reduce((s, a) => s + a.calories, 0);
       const detailedWorkouts = validatedData.workouts?.length ?? 0;
       console.log(
-        `[SyncCoverage] provider=${validatedData.provider} user=${userId} ` +
+        `[SyncCoverage] provider=${validatedData.provider} ` +
         `days=${transformedActivities.length} ` +
         `daysWithSteps=${daysWithSteps} daysWithCalories=${daysWithCalories} daysWithWorkout=${daysWithWorkout} ` +
-        `totalSteps=${totalSteps} totalCalories=${totalCalories} ` +
         `detailedWorkouts=${detailedWorkouts}`
       );
 

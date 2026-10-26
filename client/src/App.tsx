@@ -31,6 +31,7 @@ import DeleteAccount from "@/pages/DeleteAccount";
 import DailyChart from "@/pages/DailyChart";
 import Challenges from "@/pages/Challenges";
 import GlobalChallenges from "@/pages/GlobalChallenges";
+import GrowthReview from "@/pages/GrowthReview";
 import GlobalChallengeDetail from "@/pages/GlobalChallengeDetail";
 import Messages from "@/pages/Messages";
 import ChallengeArchive from "@/pages/ChallengeArchive";
@@ -88,6 +89,7 @@ function Router() {
       <Route path="/users/:userId/profile" component={UserProfile} />
       <Route path="/challenges" component={Challenges} />
       <Route path="/global-challenges" component={GlobalChallenges} />
+      <Route path="/growth-review" component={GrowthReview} />
       <Route path="/global-challenges/:id" component={GlobalChallengeDetail} />
       <Route path="/challenge-archive" component={ChallengeArchive} />
       <Route path="/messages/:partnerId" component={Messages} />

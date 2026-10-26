@@ -1,0 +1,34 @@
+import type { Express } from "express";
+import { eq } from "drizzle-orm";
+import { users } from "../shared/schema";
+import { db } from "./db";
+import { isAuthenticated } from "./auth";
+import { isConfiguredPlatformOwner } from "./globalChallengeLogic";
+import { activationProgressQuery, growthLimitations, growthReviewQuery } from "./growthReview";
+
+export function registerGrowthReviewRoutes(app: Express) {
+  app.get("/api/activation/progress", isAuthenticated, async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!req.user?.id) return res.status(401).json({ message: "Authentication required" });
+    try {
+      const result = await db.execute(activationProgressQuery(req.user.id));
+      res.json(result.rows[0]);
+    } catch {
+      res.status(503).json({ message: "Activity progress is temporarily unavailable." });
+    }
+  });
+  app.get("/api/growth/overview", isAuthenticated, async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!req.user?.id) return res.status(401).json({ message: "Authentication required" });
+    try {
+      const [actor] = await db.select({ owner: users.isPlatformOwner }).from(users).where(eq(users.id, req.user.id));
+      if (!actor || !(actor.owner === true || isConfiguredPlatformOwner(req.user.id))) {
+        return res.status(403).json({ message: "Only the platform owner can view the growth review." });
+      }
+      const result = await db.execute(growthReviewQuery(process.env.FAYAFLEX_OWNER_USER_ID?.trim() || "", new Date()));
+      res.json({ ...(result.rows[0].report as object), limitations: growthLimitations });
+    } catch {
+      res.status(503).json({ message: "Growth review is temporarily unavailable. No metrics have been estimated." });
+    }
+  });
+}

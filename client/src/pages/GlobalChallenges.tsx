@@ -258,7 +258,7 @@ export default function GlobalChallenges() {
         </div>
       </section>
       <div className="gc-list-body">
-      {ownerView && list.data?.canManage && <div className="flex justify-end"><Button onClick={() => setOpen(true)} size="sm" className="gc-list-create"><Plus className="h-4 w-4" /> Create</Button></div>}
+      {ownerView && !list.isError && list.data?.canManage && <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/growth-review" className="text-sm font-semibold text-primary underline underline-offset-4">Growth review · 30 / 60 / 90-day plan</Link><Button onClick={() => setOpen(true)} size="sm" className="gc-list-create"><Plus className="h-4 w-4" /> Create</Button></div>}
       {ownerView && list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
       {ownerView && user?.isPlatformOwner === true && <PrizePushReminderCard key={user.id} ownerId={user.id} />}
       {ownerView && user?.isPlatformOwner === true && <>
