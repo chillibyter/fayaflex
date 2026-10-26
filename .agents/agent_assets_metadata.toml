@@ -552,3 +552,17 @@ mtime_ms = 1793048028842
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/26c4fcf6-5828-4845-85f3-ba50c91acb29/50e4331a-8dd5-47cc-aa59-d2cf3dc3d255"
 storage_version_token = "1793048067828450"
 content_type = "text/html"
+
+[[outputs]]
+id = "Ku71-Pb0E4Gl-FKPU4uqO"
+uri = "file://generated-artifacts/fayaflex-review/fayaflex-since-launch-20261026.pptx"
+type = "slides"
+title = "FayaFlex Since-Launch Analysis — PowerPoint"
+description = "17 editable slides covering growth, user journey, health syncing, engagement, app-store findings and the prioritised 90-day plan. Figures as of 26 October 2026."
+logical_id = "1bb3ff06-c20e-49a7-a21d-afcfbbf7ade0"
+content_hash = "sha256:c5117d926fef64940994d56663315f3019b717d8fb0ab53b3a4dd93f6cfbfe5e"
+size = 69172
+mtime_ms = 1793048629780
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1bb3ff06-c20e-49a7-a21d-afcfbbf7ade0/dd09c60e-6597-4d1b-a092-25c06e46a9a9"
+storage_version_token = "1793048634325424"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
