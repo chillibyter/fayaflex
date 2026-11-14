@@ -10,6 +10,9 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { initPushNotifications, sendTestPush, getPushStatus, type PushStatus } from "@/lib/pushNotifications";
 
 type Prefs = {
+  teammateActivity: boolean;
+  closeRank: boolean;
+  challengeDeadline: boolean;
   challengeAnnouncement: boolean;
   dailyReminder: boolean;
   teamMessage: boolean;
@@ -21,6 +24,9 @@ type Prefs = {
 };
 
 const ITEMS: { key: keyof Prefs; label: string; description: string }[] = [
+  { key: "teammateActivity", label: "Teammate activity", description: "Recent activity in your team. Opens that team's progress." },
+  { key: "closeRank", label: "Close challenge standings", description: "When you are within 200 calories of a higher rank. Opens the challenge." },
+  { key: "challengeDeadline", label: "Challenge ending soon", description: "A reminder near the final two hours of a challenge you entered." },
   { key: "challengeAnnouncement", label: "Challenge announcements", description: "One-time announcements for upcoming global challenges." },
   { key: "dailyReminder", label: "Daily reminders", description: "A nudge if you haven't logged any activity today." },
   { key: "teamMessage", label: "Team messages", description: "When a teammate posts in your team chat." },
@@ -144,6 +150,12 @@ export default function NotificationSettings() {
       </header>
 
       <div className="p-4 space-y-4 max-w-xl mx-auto">
+        <p className="text-sm text-muted-foreground" data-testid="notification-cadence">
+          Team activity, rank nudges, deadline alerts and daily reminders share a limit of
+          three alerts per day, at least four hours apart, between 08:00 and 22:00
+          South African time. Messages and replies use their own preferences.
+          Missed or suppressed nudges are not replayed in a burst.
+        </p>
         <Card className="p-4 flex items-start gap-3">
           <Bell className="h-5 w-5 text-muted-foreground mt-0.5" />
           <div className="flex-1">

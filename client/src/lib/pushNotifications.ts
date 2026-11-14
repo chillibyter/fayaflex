@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { pushDestination } from "./pushDestination";
 import { apiRequest, getApiUrl, getAuthHeaders } from "./queryClient";
 
 // We dynamically import @capacitor/push-notifications so the web bundle
@@ -176,9 +177,14 @@ async function initNativePush() {
 
       PushNotifications.addListener("pushNotificationActionPerformed", (notif) => {
         // Navigate when user taps a notification
-        const url = notif.notification.data?.url;
-        if (url && typeof url === "string") {
-          try { window.location.href = url; } catch {}
+        const url = pushDestination(notif.notification.data?.url);
+        if (url && typeof url === "string" && url.startsWith("/") && !url.startsWith("//") && !url.includes("\\")) {
+          try {
+            const target = new URL(url, window.location.origin);
+            if (target.origin !== window.location.origin) return;
+            target.searchParams.set("fromPush", "1");
+            window.location.href = target.pathname + target.search + target.hash;
+          } catch {}
         }
       });
     }

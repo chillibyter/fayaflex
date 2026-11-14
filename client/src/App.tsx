@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { usePushDestination } from "@/hooks/use-push-destination";
 import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient, apiRequest } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -52,6 +53,7 @@ import { App as CapApp } from "@capacitor/app";
 
 function Router() {
   const { user, isLoading } = useAuth();
+  usePushDestination(!!user, isLoading);
 
   if (isLoading || !user) {
     return (

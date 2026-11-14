@@ -2,6 +2,7 @@ import webpush from "web-push";
 import admin from "firebase-admin";
 import apn from "@parse/node-apn";
 import { storage } from "./storage";
+import { engagementTypes, reserveEngagement } from "./pushCadence";
 import { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from "@shared/schema";
 import { submitFcmCampaignOnce, submitNativeCampaign, type NativeCampaignToken, type NativePushOutcome } from "./campaignPushSender";
 
@@ -199,10 +200,12 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
     if (!isPrefEnabled(prefs, payload.type)) {
       return; // user opted out of this notification type
     }
+    const engagement = engagementTypes.has(payload.type);
+    if (engagement && !(await reserveEngagement(userId, payload))) return;
 
     // Persist a copy in the in-app Notifications Center so the user can see
     // every alert later, even if the OS-level push didn't display.
-    try {
+    if (!engagement) try {
       await storage.createAppNotification({
         userId,
         type: payload.type,
@@ -218,7 +221,12 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
     const tokens = await storage.getUserPushTokens(userId);
     if (!tokens.length) return;
 
-    await Promise.all(tokens.map((t) => sendToToken(t, payload)));
+    if (engagement) {
+      await sendCampaignNativePushDetailed(tokens.filter(t => t.platform === "ios" || t.platform === "android"), payload);
+      await Promise.all(tokens.filter(t => t.platform === "web").map(t => sendToToken(t, payload, true)));
+    } else {
+      await Promise.all(tokens.map((t) => sendToToken(t, payload)));
+    }
   } catch (e: any) {
     console.error("[Push] sendPushToUser error:", e.message);
   }

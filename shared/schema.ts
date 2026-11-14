@@ -981,6 +981,9 @@ export type InsertPushToken = z.infer<typeof insertPushTokenSchema>;
 
 // Per-user notification preferences (defaults to all on if null)
 export const notificationPrefsSchema = z.object({
+  teammateActivity: z.boolean().default(true),
+  closeRank: z.boolean().default(true),
+  challengeDeadline: z.boolean().default(true),
   challengeAnnouncement: z.boolean().default(true),
   dailyReminder: z.boolean().default(true),
   teamMessage: z.boolean().default(true),
@@ -992,6 +995,9 @@ export const notificationPrefsSchema = z.object({
 });
 export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  teammateActivity: true,
+  closeRank: true,
+  challengeDeadline: true,
   challengeAnnouncement: true,
   dailyReminder: true,
   teamMessage: true,

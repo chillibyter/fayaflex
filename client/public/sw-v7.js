@@ -50,13 +50,23 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const rawTarget = (event.notification.data && event.notification.data.url) || '/notifications';
+  const target = new URL('/notifications', self.location.origin);
+  try {
+    const requested = new URL(rawTarget, self.location.origin);
+    if (requested.origin === self.location.origin) {
+      target.pathname = requested.pathname;
+      target.search = requested.search;
+      target.hash = requested.hash;
+    }
+  } catch {}
+  target.searchParams.set('fromPush', '1');
+  const targetUrl = target.href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       for (const w of wins) {
         if ('focus' in w) {
-          w.navigate ? w.navigate(targetUrl) : null;
-          return w.focus();
+          return (w.navigate ? w.navigate(targetUrl).then(client => (client || w).focus()) : w.focus());
         }
       }
       if (clients.openWindow) return clients.openWindow(targetUrl);

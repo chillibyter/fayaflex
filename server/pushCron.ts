@@ -1,6 +1,8 @@
 import cron from "node-cron";
 import { storage } from "./storage";
 import { sendPushToUser } from "./pushService";
+import { sastToday } from "./globalChallengeLogic";
+import { startTeamEngagementPush } from "./teamEngagementPush";
 
 const REMINDER_MESSAGES = [
   { title: "Don't break your streak!", body: "You haven't logged any activity today. A quick walk counts!" },
@@ -14,13 +16,14 @@ function pickMessage() {
 }
 
 function todayDateString(): string {
-  // ISO date in UTC; matches how activities are stored as date columns
-  return new Date().toISOString().slice(0, 10);
+  // South African day boundary, shared with the challenge calendar.
+  return sastToday();
 }
 
 export function startPushCron() {
-  // Daily activity reminder — runs at 18:00 UTC every day
-  // (~6pm UK / 1pm EST / 6am NZ next day — covers most users in evening or morning)
+  if (process.env.NODE_ENV !== "production") return;
+  startTeamEngagementPush();
+  // Daily reminder at 18:00 SAST, sharing cadence with team/challenge alerts.
   cron.schedule("0 18 * * *", async () => {
     try {
       console.log("[PushCron] Running daily activity reminder...");
@@ -42,7 +45,7 @@ export function startPushCron() {
     } catch (e: any) {
       console.error("[PushCron] Daily reminder failed:", e.message);
     }
-  });
+  }, { timezone: "Africa/Johannesburg" });
 
-  console.log("[PushCron] Scheduled daily activity reminder at 18:00 UTC");
+  console.log("[PushCron] Scheduled daily reminder at 18:00 SAST with engagement limits");
 }
