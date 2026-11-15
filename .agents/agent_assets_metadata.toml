@@ -566,3 +566,17 @@ mtime_ms = 1793048629780
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1bb3ff06-c20e-49a7-a21d-afcfbbf7ade0/dd09c60e-6597-4d1b-a092-25c06e46a9a9"
 storage_version_token = "1793048634325424"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "H9T0nbjBCiCKu_Ftvgbh9"
+uri = "file://generated-artifacts/fayaflex-review/improvement-scan-20261115.html"
+type = "html"
+title = "FayaFlex — Improvement Scan & Priorities"
+description = "Security, privacy, build health, push reliability, calorie accuracy, performance and measurement review. Includes evidence, scanner caveats and recommended order of fixes."
+logical_id = "7fe0bce5-62dd-4e28-9f00-7dd3ce5ef7b1"
+content_hash = "sha256:1a0347bada94a4597945bc7c503a63e774c07f6ea149b78dd6870e35de730afe"
+size = 10843
+mtime_ms = 1794766501076
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/7fe0bce5-62dd-4e28-9f00-7dd3ce5ef7b1/c0543ce5-f386-49fa-a957-7f4cfccc4c7e"
+storage_version_token = "1794766511440302"
+content_type = "text/html"
