@@ -22,6 +22,7 @@ import { useChallengeView } from "@/hooks/use-challenge-view";
 import "@/components/challenge-experience.css";
 import "@/components/challenge-experience-hero.css";
 import "./global-challenges-list.css";
+import { campaignErrorGuidance, normalizeSmtpCategory, smtpGuidance } from "@shared/campaignSmtp";
 
 type OctoberCampaign = {
   id: string;
@@ -33,10 +34,20 @@ type OctoberCampaign = {
   environment: string;
   counts: { pending: number; sending: number; sent: number; failed: number; uncertain: number; suppressed: number };
   retryCounts: { pending: number; sending: number; sent: number; uncertain: number; suppressed: number; failed: number; blocked: number };
-  latestRetry: { status: string; errorCode: string | null; smtpResponseCode: number | null; finishedAt: string | null } | null;
+  latestRetry: { status: string; errorCode: string | null; errorCategory?: string | null; smtpResponseCode: number | null; finishedAt: string | null } | null;
+  latestDeliveryError?: { category: string | null; finishedAt: string | null } | null;
   recovery: { eligibleCount: number; historyCount: number; inFlight: boolean; ambiguous: boolean };
   lastError: string | null;
 };
+
+function CampaignMailError({ title, category }: { title: string; category: unknown }) {
+  const guidance = smtpGuidance[normalizeSmtpCategory(category)];
+  return <div role="status" className="space-y-1 text-xs text-destructive">
+    <p className="font-medium">{title}: {guidance.label}.</p>
+    <p>{guidance.nextStep}</p>
+    <p>This explanation does not authorize a resend. Existing consent, review and recovery restrictions still apply.</p>
+  </div>;
+}
 
 function OctoberCampaignStatusCard() {
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -116,7 +127,9 @@ function OctoberCampaignStatusCard() {
             uncertain {data.retryCounts.uncertain}, suppressed {data.retryCounts.suppressed},
             failed {data.retryCounts.failed}, batch stopped {data.retryCounts.blocked}.
           </div>
-          {data.latestRetry?.errorCode && <p className="text-xs text-destructive">Latest retry: {data.latestRetry.status} ({data.latestRetry.errorCode}{data.latestRetry.smtpResponseCode ? `, SMTP ${data.latestRetry.smtpResponseCode}` : ""}).</p>}
+          <p className="text-xs text-muted-foreground">Accepted means Zoho accepted the message for processing, not that it reached an inbox. Uncertain outcomes are never resent automatically.</p>
+          {data.latestDeliveryError && <CampaignMailError title="Latest original email issue" category={data.latestDeliveryError.category} />}
+          {data.latestRetry?.errorCode && <CampaignMailError title="Latest retry issue" category={data.latestRetry.errorCategory} />}
           <p className="text-xs text-muted-foreground">Retry recovery: {data.recovery.eligibleCount} eligible; {data.recovery.historyCount} prior outcomes preserved in recovery history.</p>
           {data.recovery.ambiguous && <p className="text-xs text-destructive">An ambiguous retry outcome requires separate review; recovery is unavailable.</p>}
           {recoveryResult && <p role="status" className="text-sm">{recoveryResult}</p>}
@@ -126,7 +139,7 @@ function OctoberCampaignStatusCard() {
               new Date() < new Date(data.scheduledAt) || new Date() > new Date(data.expiresAt) ||
               !data.recovery.eligibleCount || data.recovery.inFlight || data.recovery.ambiguous || recovery.isPending}
             onClick={() => setConfirmRecovery(true)}>Recover blocked retry batch ({data.recovery.eligibleCount})</Button>
-          {data.lastError && <p className="text-sm text-destructive">Latest campaign error: {data.lastError}</p>}
+          {data.lastError && <p className="text-sm text-destructive">{campaignErrorGuidance(data.lastError)}</p>}
           {retry.isError && <p role="alert" className="text-sm text-destructive">Retry could not be queued: {(retry.error as Error).message}</p>}
           <Button variant="outline" size="sm" disabled={!data.enabled || terminal && data.status !== "completed" || new Date() > new Date(data.expiresAt) || !data.counts.uncertain || retry.isPending}
             onClick={() => setConfirmRetry(true)}>Retry uncertain emails once</Button>

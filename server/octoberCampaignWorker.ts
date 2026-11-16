@@ -5,6 +5,7 @@ import { emailCampaigns, emailCampaignDeliveries, emailUnsubscribes, users } fro
 import { OCTOBER_CAMPAIGN, CampaignConfigurationError, assertCampaignConfig, campaignEnabled, campaignWindow, eligibleOctoberRecipient, eligibleOctoberRecipientSql, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, renderOctoberEmail } from "./octoberCampaignDefinition";
 import { resolve } from "node:path";
 import { pollOctoberRetries } from "./octoberCampaignRetry";
+import { safeSmtpDiagnostic } from "./campaignSmtpDiagnostic";
 
 type Delivery = typeof emailCampaignDeliveries.$inferSelect;
 
@@ -30,7 +31,7 @@ export async function snapshotAndClaim(now = new Date(), store: typeof db = db, 
     if (!campaign) return null;
     // Reconcile across restarts, including after cancellation/expiry. Never
     // return a stale sending row to the queue.
-    await tx.update(emailCampaignDeliveries).set({ status: "uncertain", finishedAt: now })
+    await tx.update(emailCampaignDeliveries).set({ status: "uncertain", finishedAt: now, errorCode: "STALE_SMTP_ATTEMPT", errorCategory: "unknown" })
       .where(and(eq(emailCampaignDeliveries.campaignId, campaign.id), eq(emailCampaignDeliveries.status, "sending"),
         sql`${emailCampaignDeliveries.claimedAt} < ${new Date(now.getTime() - 120_000)}`));
     if (campaign.status === "cancelled" || campaign.status === "expired" || campaign.status === "completed") return null;
@@ -126,7 +127,7 @@ export async function sendClaimed(
     // Catch missing inline icon locally, before an SMTP attempt can start.
     await import("node:fs/promises").then(fs => fs.access(resolve(process.cwd(), "client/public/fayaflex-logo.png")));
   } catch {
-    await store.update(emailCampaignDeliveries).set({ status: "failed", finishedAt: now() })
+    await store.update(emailCampaignDeliveries).set({ status: "failed", finishedAt: now(), errorCode: "CAMPAIGN_PRE_SEND_FAILURE", errorCategory: "unknown" })
       .where(and(eq(emailCampaignDeliveries.id, delivery.id), eq(emailCampaignDeliveries.status, "sending")));
     await recordCampaignError("CAMPAIGN_PRE_SEND_FAILURE", store);
     return;
@@ -158,10 +159,16 @@ export async function sendClaimed(
     });
     // Partial/empty SMTP acceptance is ambiguous, never retry automatically.
     const accepted = result.accepted?.some(address => normalizedEmail(typeof address === "string" ? address : address.address) === delivery.email);
-    await store.update(emailCampaignDeliveries).set({ status: accepted ? "sent" : "uncertain", finishedAt: now() })
+    await store.update(emailCampaignDeliveries).set({
+      status: accepted ? "sent" : "uncertain", finishedAt: now(),
+      errorCode: accepted ? null : "SMTP_ACCEPTANCE_UNCERTAIN", errorCategory: accepted ? null : "unknown",
+    })
       .where(and(eq(emailCampaignDeliveries.id, delivery.id), eq(emailCampaignDeliveries.status, "sending")));
-  } catch {
-    await store.update(emailCampaignDeliveries).set({ status: "uncertain", finishedAt: now() })
+  } catch (error) {
+    const diagnostic = safeSmtpDiagnostic(error);
+    await store.update(emailCampaignDeliveries).set({
+      status: "uncertain", finishedAt: now(), errorCode: diagnostic.code, errorCategory: diagnostic.category,
+    })
       .where(and(eq(emailCampaignDeliveries.id, delivery.id), eq(emailCampaignDeliveries.status, "sending")));
     console.error("[October campaign] SMTP result uncertain; delivery will not retry");
   }

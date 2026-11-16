@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { db } from "./db";
 import { emailCampaigns, emailCampaignDeliveries, emailCampaignRetries, emailCampaignRetryRecoveries, emailUnsubscribes, users } from "../shared/schema";
 import { OCTOBER_CAMPAIGN, assertCampaignConfig, campaignEnabled, eligibleOctoberRecipient, hashUnsubscribeToken, makeUnsubscribeToken, normalizedEmail, recoveryEligible, renderOctoberEmail } from "./octoberCampaignDefinition";
+import { safeSmtpDiagnostic } from "./campaignSmtpDiagnostic";
 
 const transport = nodemailer.createTransport({
   host: process.env.ZOHO_SMTP_HOST || "smtppro.zoho.com", port: 465, secure: true,
@@ -56,6 +57,7 @@ export async function recoverOctoberRetries(actorId: string, store: Store = db, 
     await tx.insert(emailCampaignRetryRecoveries).values(changing.map(({ retry }) => ({
       retryId: retry.id, actorId, recoveredAt: now, priorStatus: retry.status,
       priorErrorCode: retry.errorCode, priorSmtpResponseCode: retry.smtpResponseCode,
+       priorErrorCategory: retry.errorCategory,
       priorRequestedAt: retry.requestedAt, priorClaimedAt: retry.claimedAt, priorFinishedAt: retry.finishedAt,
     })));
     if (excluded.length) await tx.update(emailCampaignRetries).set({
@@ -63,7 +65,7 @@ export async function recoverOctoberRetries(actorId: string, store: Store = db, 
     }).where(sql`${emailCampaignRetries.id} in (${sql.join(excluded.map(({ retry }) => sql`${retry.id}`), sql`, `)})`);
     if (eligible.length) await tx.update(emailCampaignRetries).set({
       status: "pending", requestedAt: now, claimedAt: null, finishedAt: null,
-      tokenHash: null, errorCode: null, smtpResponseCode: null,
+       tokenHash: null, errorCode: null, smtpResponseCode: null, errorCategory: null,
     }).where(sql`${emailCampaignRetries.id} in (${sql.join(eligible.map(({ retry }) => sql`${retry.id}`), sql`, `)})`);
     return { queued: eligible.length, status: "queued" as const };
   });
@@ -108,7 +110,7 @@ export async function claimOctoberRetry(now = new Date(), store: Store = db, env
   return store.transaction(async tx => {
     const [campaign] = await tx.select().from(emailCampaigns).where(eq(emailCampaigns.id, OCTOBER_CAMPAIGN.id)).for("update");
     if (!campaign) return null;
-    const stale = await tx.update(emailCampaignRetries).set({ status: "uncertain", finishedAt: now, errorCode: "STALE_SMTP_ATTEMPT" })
+    const stale = await tx.update(emailCampaignRetries).set({ status: "uncertain", finishedAt: now, errorCode: "STALE_SMTP_ATTEMPT", errorCategory: "unknown" })
       .where(and(eq(emailCampaignRetries.status, "sending"), lt(emailCampaignRetries.claimedAt, new Date(now.getTime() - 120_000))))
       .returning({ id: emailCampaignRetries.id });
     if (stale.length) {
@@ -150,15 +152,6 @@ export async function claimOctoberRetry(now = new Date(), store: Store = db, env
       .where(and(eq(emailCampaignRetries.id, row.retry.id), eq(emailCampaignRetries.status, "pending"))).returning();
     return retry ? { retry, delivery: row.delivery, token } : null;
   });
-}
-
-function safeSmtpDiagnostic(error: unknown) {
-  const value = error && typeof error === "object" ? error as { code?: unknown; responseCode?: unknown } : {};
-  const code = typeof value.code === "string" && /^[A-Z][A-Z0-9_]{0,39}$/.test(value.code)
-    ? `SMTP_${value.code}` : "SMTP_FAILURE";
-  const responseCode = typeof value.responseCode === "number" && Number.isInteger(value.responseCode) &&
-    value.responseCode >= 400 && value.responseCode <= 599 ? value.responseCode : null;
-  return { code, responseCode };
 }
 
 export async function sendOctoberRetry(
@@ -212,14 +205,15 @@ export async function sendOctoberRetry(
     });
     const accepted = result.accepted?.some(address => normalizedEmail(typeof address === "string" ? address : address.address) === delivery.email);
     await store.update(emailCampaignRetries).set({
-      status: accepted ? "sent" : "uncertain", finishedAt: now(), errorCode: accepted ? null : "SMTP_ACCEPTANCE_UNCERTAIN",
+       status: accepted ? "sent" : "uncertain", finishedAt: now(), errorCode: accepted ? null : "SMTP_ACCEPTANCE_UNCERTAIN",
+       errorCategory: accepted ? null : "unknown",
     }).where(and(eq(emailCampaignRetries.id, retry.id), eq(emailCampaignRetries.status, "sending")));
     if (!accepted) await store.update(emailCampaignRetries).set({ status: "blocked", finishedAt: now(), errorCode: "SMTP_ACCEPTANCE_UNCERTAIN" })
       .where(eq(emailCampaignRetries.status, "pending"));
   } catch (error) {
     const diagnostic = safeSmtpDiagnostic(error);
     await store.transaction(async tx => {
-      await tx.update(emailCampaignRetries).set({ status: "uncertain", finishedAt: now(), errorCode: diagnostic.code, smtpResponseCode: diagnostic.responseCode })
+       await tx.update(emailCampaignRetries).set({ status: "uncertain", finishedAt: now(), errorCode: diagnostic.code, smtpResponseCode: diagnostic.responseCode, errorCategory: diagnostic.category })
         .where(and(eq(emailCampaignRetries.id, retry.id), eq(emailCampaignRetries.status, "sending")));
       // Ambiguous result or systemic outage: never burn remaining queue.
       await tx.update(emailCampaignRetries).set({ status: "blocked", finishedAt: now(), errorCode: "SMTP_BATCH_STOPPED" })

@@ -86,6 +86,8 @@ export const emailCampaignDeliveries = pgTable("email_campaign_deliveries", {
   status: varchar("status", { length: 20 }).notNull().default("pending"),
   claimedAt: timestamp("claimed_at", { withTimezone: true }),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
+  errorCode: varchar("error_code", { length: 64 }),
+  errorCategory: varchar("error_category", { length: 32 }),
 }, (table) => [
   uniqueIndex("email_campaign_deliveries_campaign_email_uq").on(table.campaignId, table.email),
   index("email_campaign_deliveries_queue_idx").on(table.campaignId, table.status),
@@ -103,6 +105,7 @@ export const emailCampaignRetries = pgTable("email_campaign_retries", {
   finishedAt: timestamp("finished_at", { withTimezone: true }),
   errorCode: varchar("error_code", { length: 64 }),
   smtpResponseCode: integer("smtp_response_code"),
+  errorCategory: varchar("error_category", { length: 32 }),
 }, table => [
   uniqueIndex("email_campaign_retries_source_uq").on(table.sourceDeliveryId),
   index("email_campaign_retries_queue_idx").on(table.status, table.claimedAt),
@@ -118,6 +121,7 @@ export const emailCampaignRetryRecoveries = pgTable("email_campaign_retry_recove
   priorStatus: varchar("prior_status", { length: 20 }).notNull(),
   priorErrorCode: varchar("prior_error_code", { length: 64 }),
   priorSmtpResponseCode: integer("prior_smtp_response_code"),
+  priorErrorCategory: varchar("prior_error_category", { length: 32 }),
   priorRequestedAt: timestamp("prior_requested_at", { withTimezone: true }).notNull(),
   priorClaimedAt: timestamp("prior_claimed_at", { withTimezone: true }),
   priorFinishedAt: timestamp("prior_finished_at", { withTimezone: true }),

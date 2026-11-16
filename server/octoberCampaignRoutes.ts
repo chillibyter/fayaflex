@@ -1,5 +1,5 @@
 import { Router, type Express, type Request, type Response, type NextFunction } from "express";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner, requirePlatformOwner } from "./globalChallengeLogic";
@@ -9,6 +9,7 @@ import { OCTOBER_PUSH, cancelOctoberPushCampaign, pushCampaignEnabled } from "./
 import { queueOctoberRetries, recoverOctoberRetries } from "./octoberCampaignRetry";
 import { prizeReminderService } from "./prizeReminderRuntime";
 import { prizeReminderHandler } from "./prizeReminderRoutes";
+import { normalizeSmtpCategory } from "../shared/campaignSmtp";
 
 const wrap = (fn: (req: Request, res: Response) => Promise<void>) =>
   (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
@@ -104,12 +105,26 @@ export function registerOctoberCampaignRoutes(app: Express) {
       .from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
       .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id)).groupBy(emailCampaignRetries.status);
     for (const row of retryRows) if (row.status in retryCounts) retryCounts[row.status as keyof typeof retryCounts] = row.count;
-    const [latestRetry] = await db.select({
+    const [latestDeliveryError] = await db.select({
+      errorCategory: emailCampaignDeliveries.errorCategory, finishedAt: emailCampaignDeliveries.finishedAt,
+    }).from(emailCampaignDeliveries).where(and(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id),
+      inArray(emailCampaignDeliveries.status, ["failed", "uncertain"])))
+      .orderBy(desc(emailCampaignDeliveries.finishedAt), desc(emailCampaignDeliveries.id)).limit(1);
+    const retrySelection = {
       status: emailCampaignRetries.status, errorCode: emailCampaignRetries.errorCode,
       smtpResponseCode: emailCampaignRetries.smtpResponseCode, finishedAt: emailCampaignRetries.finishedAt,
-    }).from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      errorCategory: emailCampaignRetries.errorCategory,
+    };
+    const [latestRetryError] = await db.select(retrySelection)
+      .from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
+      .where(and(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id),
+        inArray(emailCampaignRetries.status, ["failed", "uncertain"]), isNotNull(emailCampaignRetries.errorCode)))
+      .orderBy(desc(emailCampaignRetries.finishedAt), desc(emailCampaignRetries.id)).limit(1);
+    const [latestRetryRow] = await db.select(retrySelection)
+      .from(emailCampaignRetries).innerJoin(emailCampaignDeliveries, eq(emailCampaignRetries.sourceDeliveryId, emailCampaignDeliveries.id))
       .where(eq(emailCampaignDeliveries.campaignId, OCTOBER_CAMPAIGN.id))
       .orderBy(desc(emailCampaignRetries.requestedAt), desc(emailCampaignRetries.id)).limit(1);
+    const latestRetry = latestRetryError ?? latestRetryRow;
     const recoveryRows = await db.select({
       retry: emailCampaignRetries, delivery: emailCampaignDeliveries,
       account: { email: users.email, username: users.username },
@@ -131,7 +146,12 @@ export function registerOctoberCampaignRoutes(app: Express) {
       scheduledAt: (campaign?.scheduledAt ?? OCTOBER_CAMPAIGN.scheduledAt).toISOString(),
       expiresAt: (campaign?.expiresAt ?? OCTOBER_CAMPAIGN.expiresAt).toISOString(),
       status: !enabled ? "awaiting_publish" : campaign?.status ?? "unavailable",
-      enabled, environment: process.env.NODE_ENV ?? "unknown", counts, retryCounts, latestRetry: latestRetry ?? null,
+      enabled, environment: process.env.NODE_ENV ?? "unknown", counts, retryCounts,
+      latestDeliveryError: latestDeliveryError
+        ? { category: normalizeSmtpCategory(latestDeliveryError.errorCategory), finishedAt: latestDeliveryError.finishedAt }
+        : null,
+      latestRetry: latestRetry ? { ...latestRetry, errorCategory: latestRetry.errorCode
+        ? normalizeSmtpCategory(latestRetry.errorCategory) : null } : null,
       recovery: { eligibleCount, historyCount: recoveryCount?.count ?? 0,
          inFlight: counts.sending > 0 || recoveryRows.some(row => row.retry.status === "sending"),
          ambiguous: recoveryRows.some(row => row.retry.status === "uncertain" && !definitive(row)) },

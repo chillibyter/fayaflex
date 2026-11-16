@@ -2,6 +2,7 @@ import { expect, test, type Page } from "playwright/test";
 
 async function setup(page: Page, options: {
   owner?: boolean; live?: boolean; error?: boolean; recovery?: "blocked" | "error" | "ambiguous";
+  category?: string;
 } = {}) {
   let cancelled = false;
   let pushCancelled = false;
@@ -63,9 +64,11 @@ async function setup(page: Page, options: {
         latestRetry: options.recovery ? {
           status: recovered ? "pending" : "blocked",
           errorCode: recovered ? null : "SMTP_REJECTED",
+          errorCategory: options.category ?? "sending_blocked",
           smtpResponseCode: recovered ? null : 550,
           finishedAt: recovered ? null : "2026-09-29T09:30:00.000Z",
         } : null,
+        latestDeliveryError: options.category ? { category: options.category, finishedAt: "2026-09-29T09:00:00.000Z" } : null,
         recovery: {
           eligibleCount: options.recovery && !recovered ? 2 : 0,
           historyCount: recovered ? 3 : 0,
@@ -159,7 +162,8 @@ test("owner explicitly confirms blocked retry recovery; a subsequent duplicate i
   const state = await setup(page, { live: true, recovery: "blocked" });
   await page.goto("/global-challenges");
   await expect(page.getByText("Retry recovery: 2 eligible; 0 prior outcomes preserved in recovery history.")).toBeVisible();
-  await expect(page.getByText("Latest retry: blocked (SMTP_REJECTED, SMTP 550).")).toBeVisible();
+  await expect(page.getByText("Latest retry issue: Sending blocked.")).toBeVisible();
+  await expect(page.getByText(/Check outgoing-mail restrictions in Zoho/)).toBeVisible();
   const recover = page.getByRole("button", { name: "Recover blocked retry batch (2)" });
   await expect(recover).toBeEnabled();
   await page.screenshot({ path: "/tmp/email-recovery-owner.png", fullPage: true });
@@ -198,3 +202,24 @@ test("ambiguous retry outcomes cannot be recovered", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Recover blocked retry batch (2)" })).toBeDisabled();
   expect(state.recoveryRequests()).toBe(0);
 });
+
+for (const [category, label, nextStep] of [
+  ["rate_limited", "Rate limited", "Check Zoho sending limits"],
+  ["authentication_failed", "Authentication failed", "Check the Zoho account"],
+  ["recipient_rejected", "Recipient rejected", "Review the recipient account"],
+  ["network_timeout", "Network timeout", "Check mail-server connectivity"],
+  ["private-recipient@example.invalid", "Unknown mail-server outcome", "Review Zoho mail logs privately"],
+]) {
+  test(`campaign explains ${category} without displaying raw details`, async ({ page }) => {
+    const state = await setup(page, { live: true, recovery: "ambiguous", category });
+    await page.goto("/global-challenges");
+    await expect(page.getByText(`Latest original email issue: ${label}.`)).toBeVisible();
+    await expect(page.getByText(`Latest retry issue: ${label}.`)).toBeVisible();
+    await expect(page.getByText(nextStep, { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(/not that it reached an inbox/)).toBeVisible();
+    await expect(page.getByText(/Uncertain outcomes are never resent automatically/)).toBeVisible();
+    await expect(page.getByText(/private-recipient@/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Recover blocked retry batch (2)" })).toBeDisabled();
+    expect(state.recoveryRequests()).toBe(0);
+  });
+}

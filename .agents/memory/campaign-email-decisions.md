@@ -20,6 +20,12 @@ Treat uncertain SMTP outcomes as requiring review, not as automatically retryabl
 
 **How to apply:** Preserve delivery state across restarts, avoid resending accepted or uncertain attempts, and report accepted versus delivered accurately.
 
+Do not infer historical Zoho failure reasons from a generic numeric SMTP response or from a later report that the account was blocked.
+
+**Why:** Earlier original-send exceptions discarded provider details; a generic 550 or 421 has several possible causes. A later account-unblocking confirmation does not establish the reason for each historical attempt.
+
+**How to apply:** Leave historical explanations unknown when evidence is missing. Diagnostic categories explain a failure but must never expand consent or retry eligibility.
+
 On 2026-09-29, the owner explicitly authorized one retry of the uncertain October announcement emails after being warned that duplicates are possible. This is an exception for that email batch only, not permission for automatic retries or push retries.
 
 **Why:** The owner chose to accept the duplicate-delivery risk. Missing messages in a sender's Sent folder do not establish that SMTP delivery failed.
