@@ -271,6 +271,7 @@
 
 :root {
   --pulse-avatar-coloured-ink: #fff;
+  --pulse-avatar-dark-coloured-ink: #0a2317;
   --pulse-avatar-size-sm: 30px;
   --pulse-avatar-size-md: 44px;
   --pulse-avatar-size-lg: 56px;

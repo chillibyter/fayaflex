@@ -38,7 +38,7 @@ function Preview() {
     <main>
       <h1>Pulse Avatar · Edition 04</h1>
       <p>Source CSS appearance. All identities below are fictional specimens.</p>
-      <p>Dark-theme variant text intentionally follows the supplied selector specificity.</p>
+      <p>Brand and flame avatars use the approved dark-mode text correction.</p>
       {(["light", "dark"] as const).map(theme => (
         <section key={theme} data-theme={theme} aria-label={`${theme} theme avatars`}>
           <h2>{theme === "light" ? "Light" : "Dark"} theme</h2>

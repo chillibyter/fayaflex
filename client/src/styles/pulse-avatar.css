@@ -16,8 +16,10 @@
   overflow: hidden;
 }
 
-/* Intentionally higher specificity than ALL variant colours, as supplied. */
+/* Source default dark ink; coloured variants use the approved contrast fix. */
 [data-theme="dark"] .pulse-avatar { color: var(--pulse-avatar-dark-ink); }
+[data-theme="dark"] .pulse-avatar--brand,
+[data-theme="dark"] .pulse-avatar--flame { color: var(--pulse-avatar-dark-coloured-ink); }
 .pulse-avatar--sm { width: var(--pulse-avatar-size-sm); height: var(--pulse-avatar-size-sm); font-size: var(--pulse-avatar-font-sm); }
 .pulse-avatar--lg { width: var(--pulse-avatar-size-lg); height: var(--pulse-avatar-size-lg); font-size: var(--pulse-avatar-font-lg); }
 .pulse-avatar--xl { width: var(--pulse-avatar-size-xl); height: var(--pulse-avatar-size-xl); font-size: var(--pulse-avatar-font-xl); }

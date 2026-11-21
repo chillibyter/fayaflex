@@ -23,4 +23,8 @@ For Avatars, the user chose CSS/preview appearance (four circular sizes and four
 
 **Why:** The README disagrees with the CSS about sizes and team shape; this explicitly resolves those differences without redesigning existing avatars.
 
+The user subsequently approved dark ink on brand/flame avatars in dark mode, overriding exact source CSS for those two text colours only.
+
+**Why:** The source dark selector made brand initials invisible and flame initials difficult to read. Keep light-mode colours and other avatar appearance unchanged.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.
