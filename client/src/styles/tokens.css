@@ -206,3 +206,50 @@
   --pulse-preview-row-gap: 14px;
   --pulse-preview-border-width: 1px;
 }
+
+/* Pulse Chip · Edition 04. Source CSS wins over Chip.md by explicit decision:
+   preserve white coloured-fill text, nowrap, 18px line-height and pulse timing. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-chip-fill: var(--surface-sunken);
+  --pulse-chip-ink: var(--ink);
+  --pulse-chip-brand-fill: var(--brand-tint);
+  --pulse-chip-brand-ink: var(--brand-deep);
+  --pulse-chip-brand-dark-ink: var(--brand);
+  --pulse-chip-flame-fill: linear-gradient(90deg, var(--flame-start), var(--flame-mid));
+  --pulse-chip-outline-shadow: inset 0 0 0 1.5px var(--line);
+  --pulse-chip-outline-ink: var(--ink-muted);
+  --pulse-chip-live-fill: var(--brand);
+  --pulse-chip-strength-fill: var(--workout-strength);
+  --pulse-chip-cardio-fill: var(--workout-cardio);
+  --pulse-chip-mobility-fill: var(--workout-mobility);
+  --pulse-chip-sport-fill: var(--workout-sport);
+}
+
+:root {
+  --pulse-chip-coloured-ink: #fff;
+  --pulse-chip-transparent: transparent;
+  --pulse-chip-gap: 6px;
+  --pulse-chip-padding-y: 5px;
+  --pulse-chip-padding-x: var(--space-3);
+  --pulse-chip-radius: var(--radius-full);
+  --pulse-chip-font: var(--font-sans);
+  --pulse-chip-font-size: 12px;
+  --pulse-chip-font-weight: 600;
+  --pulse-chip-tracking: -0.005em;
+  --pulse-chip-line-height: 18px;
+  --pulse-chip-dot-size: 6px;
+  --pulse-chip-dot-radius: 50%;
+  --pulse-chip-pulse-duration: 1.6s;
+  --pulse-chip-pulse-easing: ease-in-out;
+  --pulse-chip-pulse-opacity-rest: 1;
+  --pulse-chip-pulse-opacity-mid: 0.4;
+  --pulse-chip-pulse-scale-rest: 1;
+  --pulse-chip-pulse-scale-mid: 0.7;
+  --pulse-chip-preview-zero: 0px;
+  --pulse-chip-preview-min-height: 100dvh;
+  --pulse-chip-preview-width: 960px;
+  --pulse-chip-preview-gap: 10px;
+  --pulse-chip-preview-border-width: 1px;
+}

@@ -1,0 +1,126 @@
+/* Pulse Chip · Edition 04. Source-matched; no legacy badge selectors. */
+.pulse-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulse-chip-gap);
+  padding: var(--pulse-chip-padding-y) var(--pulse-chip-padding-x);
+  border-radius: var(--pulse-chip-radius);
+  background: var(--pulse-chip-fill);
+  color: var(--pulse-chip-ink);
+  font-family: var(--pulse-chip-font);
+  font-size: var(--pulse-chip-font-size);
+  font-weight: var(--pulse-chip-font-weight);
+  letter-spacing: var(--pulse-chip-tracking);
+  line-height: var(--pulse-chip-line-height);
+  white-space: nowrap;
+}
+
+.pulse-chip--brand {
+  background: var(--pulse-chip-brand-fill);
+  color: var(--pulse-chip-brand-ink);
+}
+
+/* Preserve the source's explicit dark-theme ancestor behavior. */
+[data-theme="dark"] .pulse-chip--brand {
+  color: var(--pulse-chip-brand-dark-ink);
+}
+
+.pulse-chip--flame {
+  background: var(--pulse-chip-flame-fill);
+  color: var(--pulse-chip-coloured-ink);
+}
+
+.pulse-chip--outline {
+  background: var(--pulse-chip-transparent);
+  box-shadow: var(--pulse-chip-outline-shadow);
+  color: var(--pulse-chip-outline-ink);
+}
+
+.pulse-chip--live-pulse {
+  background: var(--pulse-chip-live-fill);
+  color: var(--pulse-chip-coloured-ink);
+}
+
+.pulse-chip--live-pulse::before {
+  content: '';
+  width: var(--pulse-chip-dot-size);
+  height: var(--pulse-chip-dot-size);
+  border-radius: var(--pulse-chip-dot-radius);
+  background: var(--pulse-chip-coloured-ink);
+  animation: pulse-chip-pulse var(--pulse-chip-pulse-duration) var(--pulse-chip-pulse-easing) infinite;
+}
+
+@keyframes pulse-chip-pulse {
+  0%, 100% {
+    opacity: var(--pulse-chip-pulse-opacity-rest);
+    transform: scale(var(--pulse-chip-pulse-scale-rest));
+  }
+  50% {
+    opacity: var(--pulse-chip-pulse-opacity-mid);
+    transform: scale(var(--pulse-chip-pulse-scale-mid));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-chip--live-pulse::before {
+    animation: none;
+  }
+}
+
+.pulse-chip--workout-strength {
+  background: var(--pulse-chip-strength-fill);
+  color: var(--pulse-chip-coloured-ink);
+}
+
+.pulse-chip--workout-cardio {
+  background: var(--pulse-chip-cardio-fill);
+  color: var(--pulse-chip-coloured-ink);
+}
+
+.pulse-chip--workout-mobility {
+  background: var(--pulse-chip-mobility-fill);
+  color: var(--pulse-chip-coloured-ink);
+}
+
+.pulse-chip--workout-sport {
+  background: var(--pulse-chip-sport-fill);
+  color: var(--pulse-chip-coloured-ink);
+}
+
+/* Development preview styles only. */
+.pulse-chip-preview {
+  margin: var(--pulse-chip-preview-zero);
+  min-height: var(--pulse-chip-preview-min-height);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.pulse-chip-preview main {
+  box-sizing: border-box;
+  max-width: var(--pulse-chip-preview-width);
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+
+.pulse-chip-preview section {
+  padding: var(--space-8);
+  margin-block: var(--space-5);
+  border: var(--pulse-chip-preview-border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.pulse-chip-preview h1,
+.pulse-chip-preview h2 {
+  font-family: var(--font-display);
+}
+
+.pulse-chip-preview .pulse-chip-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulse-chip-preview-gap);
+  align-items: center;
+  margin-block: var(--space-5);
+}

@@ -15,4 +15,8 @@ For Button conflicts, the user approved primary/secondary/flame/ghost, contrast-
 
 **Why:** The ZIP's Button README and CSS disagree about danger versus flame, text colour, and small-button height; the user chose the accessible interpretation rather than exact CSS reproduction.
 
+For Chips, the user instead explicitly chose exact ZIP CSS: six brief variants, white text on coloured fills, nowrap and 18px line-height. Preserve the supplied reduced-motion rule.
+
+**Why:** This was a separate choice from the accessible Button decision; do not generalize the Button exception to other components or claim the Chips are contrast-remediated.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.

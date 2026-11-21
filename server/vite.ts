@@ -49,7 +49,8 @@ export async function setupVite(app: Express, server: Server) {
         import.meta.dirname,
         "..",
         "client",
-        url.split("?")[0] === "/pulse-button-preview.html" ? "pulse-button-preview.html" : "index.html",
+        url.split("?")[0] === "/pulse-button-preview.html" ? "pulse-button-preview.html"
+          : url.split("?")[0] === "/pulse-chip-preview.html" ? "pulse-chip-preview.html" : "index.html",
       );
 
       // always reload the index.html file from disk incase it changes
