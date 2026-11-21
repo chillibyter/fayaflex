@@ -13,8 +13,8 @@ const environment = import.meta.env?.PROD ? "production" : "development";
 export function initPulseAnalytics(): Promise<boolean> {
   if (initialization) return initialization;
   initialization = (async () => {
-    const key = import.meta.env?.VITE_POSTHOG_KEY?.trim();
-    const host = import.meta.env?.VITE_POSTHOG_HOST?.trim();
+    const key = (import.meta.env && import.meta.env.VITE_POSTHOG_KEY)?.trim();
+    const host = (import.meta.env && import.meta.env.VITE_POSTHOG_HOST)?.trim();
     if (!key || !host) {
       console.warn("[Analytics] PostHog is not configured; Pulse events are disabled.");
       pending.length = 0;

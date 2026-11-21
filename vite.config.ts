@@ -8,6 +8,9 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 const posthogProjectToken = (process.env.VITE_POSTHOG_KEY || "").trim();
 const safePosthogProjectToken = /^phc_[a-zA-Z0-9]+$/.test(posthogProjectToken)
   ? posthogProjectToken : "";
+if (posthogProjectToken && !safePosthogProjectToken) {
+  console.warn("[Analytics] Supplied PostHog value is not a supported project token; excluded from browser build.");
+}
 
 export default defineConfig({
   envPrefix: ["VITE_GOOGLE_", "VITE_CLERK_", "VITE_MAPTILER_", "VITE_POSTHOG_HOST"],
