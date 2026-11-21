@@ -39,4 +39,8 @@ Setup-strip completion uses the existing server-backed health, team and meaningf
 
 **Why:** The three-step setup checklist is not a redefinition of the existing meaningful-activity activation metric. Keeping those separate avoids silently changing historical analytics or competing with durable milestone work.
 
+LogSheet has only Sync and Log manually. The user explicitly removed “Start a workout” after being told no in-app recorder exists.
+
+**Why:** Do not imply that FayaFlex starts recording, or add watch-recording guidance or a new recorder without a separate request.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.

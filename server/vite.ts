@@ -54,7 +54,8 @@ export async function setupVite(app: Express, server: Server) {
           : url.split("?")[0] === "/pulse-avatar-preview.html" ? "pulse-avatar-preview.html"
           : url.split("?")[0] === "/pulse-rank-preview.html" ? "pulse-rank-preview.html"
           : url.split("?")[0] === "/pulse-stat-preview.html" ? "pulse-stat-preview.html"
-          : url.split("?")[0] === "/pulse-intensity-preview.html" ? "pulse-intensity-preview.html" : "index.html",
+          : url.split("?")[0] === "/pulse-intensity-preview.html" ? "pulse-intensity-preview.html"
+          : url.split("?")[0] === "/pulse-log-sheet-preview.html" ? "pulse-log-sheet-preview.html" : "index.html",
       );
 
       // always reload the index.html file from disk incase it changes

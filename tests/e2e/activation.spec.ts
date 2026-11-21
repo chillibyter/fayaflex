@@ -497,6 +497,54 @@ test("Home setup isolates account dismissal and handles unavailable storage", as
   await expect(page.getByTestId("pulse-setup-dismiss")).toBeVisible();
 });
 
+test("LogSheet opens existing sync and manual routes without creating activity", async ({ page }) => {
+  test.setTimeout(60_000);
+  const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  for (const [action, tab] of [["sync", "devices"], ["manual", "manual"]]) {
+    await page.goto("/pulse-log-sheet-preview.html");
+    await page.getByRole("button", { name: "Log activity", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByText("Start a workout", { exact: true })).toHaveCount(0);
+    await page.getByTestId(`pulse-log-sheet-${action}`).click();
+    await expect(page).toHaveURL(`/track?tab=${tab}`);
+    await expect(page.getByRole("tab", { name: tab === "devices" ? "Fitness Devices" : "Manual Entry", exact: true })).toHaveAttribute("aria-selected", "true", { timeout: 20_000 });
+    expect(state.activityPosts).toEqual([]);
+  }
+});
+
+test("LogSheet supports both themes, keyboard dismissal and narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/pulse-log-sheet-preview.html");
+  const opener = page.getByRole("button", { name: "Log activity", exact: true });
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByRole("button", { name: "Switch to dark theme" }).click();
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name: "Log activity" });
+    await expect(dialog).toBeVisible();
+    for (let index = 0; index < 5; index++) {
+      await page.keyboard.press("Tab");
+      await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
+    }
+    await page.screenshot({ path: `/tmp/pulse-log-sheet-${theme}.png` });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await page.getByTestId("pulse-log-sheet-close").click();
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 400 });
+  await opener.click();
+  await expect(page.getByTestId("pulse-log-sheet")).toHaveCSS("animation-name", "none");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.mouse.click(5, 5);
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
 test("Sync copy keeps technical guidance behind Learn more in both themes", async ({ page }) => {
   const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
   await mockActivationApi(page, state);

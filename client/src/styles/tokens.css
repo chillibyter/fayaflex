@@ -492,3 +492,63 @@
   --pulse-setup-sr-margin: -1px;
   --pulse-setup-sr-inset: 50%;
 }
+
+/* Pulse LogSheet · existing Pulse surfaces and geometry; no new button variant. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-log-sheet-fill: var(--surface);
+  --pulse-log-sheet-ink: var(--ink);
+  --pulse-log-sheet-muted-ink: var(--ink-muted);
+  --pulse-log-sheet-icon-ink: var(--brand-deep);
+  --pulse-log-sheet-handle-fill: var(--line);
+  --pulse-log-sheet-option-fill: var(--surface-sunken);
+  --pulse-log-sheet-option-hover: var(--brand-tint);
+  --pulse-log-sheet-option-shadow: var(--shadow-sm);
+  --pulse-log-sheet-shadow: var(--shadow-lg);
+  --pulse-log-sheet-focus: var(--focus-ring);
+  --pulse-log-sheet-scrim: color-mix(in srgb, var(--surface-inverse) 70%, transparent);
+}
+:root {
+  --pulse-log-sheet-zero: 0px;
+  --pulse-log-sheet-width: 100%;
+  --pulse-log-sheet-max-width: 560px;
+  --pulse-log-sheet-max-height: 90dvh;
+  --pulse-log-sheet-padding: var(--space-6);
+  --pulse-log-sheet-radius: var(--radius-lg);
+  --pulse-log-sheet-pill-radius: var(--radius-full);
+  --pulse-log-sheet-font: var(--font-sans);
+  --pulse-log-sheet-title-font: var(--font-display);
+  --pulse-log-sheet-title-size: 28px;
+  --pulse-log-sheet-title-leading: 32px;
+  --pulse-log-sheet-title-weight: 800;
+  --pulse-log-sheet-title-tracking: -0.02em;
+  --pulse-log-sheet-body-size: 13px;
+  --pulse-log-sheet-body-leading: 20px;
+  --pulse-log-sheet-option-title-size: 15px;
+  --pulse-log-sheet-option-title-leading: 20px;
+  --pulse-log-sheet-option-title-weight: 700;
+  --pulse-log-sheet-gap: var(--space-6);
+  --pulse-log-sheet-options-gap: var(--space-3);
+  --pulse-log-sheet-option-gap: var(--space-3);
+  --pulse-log-sheet-copy-gap: var(--space-1);
+  --pulse-log-sheet-option-padding-y: var(--space-4);
+  --pulse-log-sheet-option-padding-x: var(--space-5);
+  --pulse-log-sheet-option-radius: var(--radius-md);
+  --pulse-log-sheet-handle-width: var(--space-10);
+  --pulse-log-sheet-handle-height: var(--space-1);
+  --pulse-log-sheet-icon-size: 20px;
+  --pulse-log-sheet-touch-size: 44px;
+  --pulse-log-sheet-focus-width: 2px;
+  --pulse-log-sheet-focus-offset: 3px;
+  --pulse-log-sheet-flex: 1;
+  --pulse-log-sheet-no-shrink: 0;
+  --pulse-log-sheet-overlay-layer: 50;
+  --pulse-log-sheet-content-layer: 51;
+  --pulse-log-sheet-duration: 180ms;
+  --pulse-log-sheet-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pulse-log-sheet-enter-opacity: 0;
+  --pulse-log-sheet-rest-opacity: 1;
+  --pulse-log-sheet-enter-y: 100%;
+  --pulse-log-sheet-preview-height: 100dvh;
+}

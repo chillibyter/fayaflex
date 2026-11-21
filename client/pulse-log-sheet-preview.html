@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>FayaFlex · Pulse LogSheet · Development preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="pulse-log-sheet-preview">
+    <div id="root"></div>
+    <script type="module">
+      if (import.meta.env.DEV) {
+        import("/src/pulse-log-sheet-preview.tsx");
+      } else {
+        document.getElementById("root").textContent = "Development preview unavailable.";
+      }
+    </script>
+  </body>
+</html>
