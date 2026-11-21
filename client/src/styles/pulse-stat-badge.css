@@ -1,0 +1,112 @@
+/* Edition 04 stat geometry, isolated from existing .ff-stat and app stats. */
+.pulse-stat-badge {
+  --pulse-stat-active-label: var(--pulse-stat-default-label);
+  --pulse-stat-active-value: var(--pulse-stat-default-value);
+  --pulse-stat-active-up: var(--pulse-stat-default-up);
+  --pulse-stat-active-down: var(--pulse-stat-default-down);
+  --pulse-stat-active-neutral: var(--pulse-stat-default-neutral);
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--pulse-stat-gap);
+  padding: var(--pulse-stat-padding-y) var(--pulse-stat-padding-x);
+  background: var(--pulse-stat-default-fill);
+  color: var(--pulse-stat-active-value);
+  border-radius: var(--pulse-stat-radius);
+  box-shadow: var(--pulse-stat-default-shadow);
+  min-width: min(var(--pulse-stat-min-width), var(--pulse-stat-max-width));
+  max-width: var(--pulse-stat-max-width);
+  position: relative;
+  overflow-wrap: anywhere;
+}
+
+.pulse-stat-badge--brand,
+.pulse-stat-badge--flame {
+  --pulse-stat-active-label: var(--pulse-stat-coloured-label);
+  --pulse-stat-active-value: var(--pulse-stat-coloured-value);
+  --pulse-stat-active-up: var(--pulse-stat-coloured-up);
+  --pulse-stat-active-down: var(--pulse-stat-coloured-down);
+  --pulse-stat-active-neutral: var(--pulse-stat-coloured-neutral);
+}
+.pulse-stat-badge--brand {
+  background: var(--pulse-stat-brand-fill);
+  box-shadow: var(--pulse-stat-brand-shadow);
+}
+.pulse-stat-badge--flame {
+  background: var(--pulse-stat-flame-fill);
+  box-shadow: var(--pulse-stat-flame-shadow);
+}
+.pulse-stat-badge--inverse {
+  --pulse-stat-active-label: var(--pulse-stat-inverse-label);
+  --pulse-stat-active-value: var(--pulse-stat-inverse-value);
+  --pulse-stat-active-up: var(--pulse-stat-inverse-up);
+  --pulse-stat-active-down: var(--pulse-stat-inverse-down);
+  --pulse-stat-active-neutral: var(--pulse-stat-inverse-neutral);
+  background: var(--pulse-stat-inverse-fill);
+}
+.pulse-stat-badge__label {
+  font-family: var(--pulse-stat-label-font);
+  font-size: var(--pulse-stat-label-size);
+  font-weight: var(--pulse-stat-label-weight);
+  color: var(--pulse-stat-active-label);
+}
+.pulse-stat-badge__value {
+  font-family: var(--pulse-stat-value-mono-font);
+  font-size: var(--pulse-stat-value-size);
+  font-weight: var(--pulse-stat-value-mono-weight);
+  line-height: var(--pulse-stat-value-line-height);
+  color: var(--pulse-stat-active-value);
+  letter-spacing: var(--pulse-stat-value-mono-tracking);
+  font-variant-numeric: tabular-nums;
+}
+.pulse-stat-badge__value--display {
+  font-family: var(--pulse-stat-value-display-font);
+  font-weight: var(--pulse-stat-value-display-weight);
+  letter-spacing: var(--pulse-stat-value-display-tracking);
+}
+.pulse-stat-badge__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulse-stat-delta-gap);
+  font-family: var(--pulse-stat-delta-font);
+  font-size: var(--pulse-stat-delta-size);
+  font-weight: var(--pulse-stat-delta-weight);
+  color: var(--pulse-stat-active-neutral);
+}
+.pulse-stat-badge__delta--up { color: var(--pulse-stat-active-up); }
+.pulse-stat-badge__delta--down { color: var(--pulse-stat-active-down); }
+
+/* Standalone DEV preview. Intrinsic wrapping supports narrow mobile screens. */
+.pulse-stat-preview {
+  margin: var(--pulse-stat-preview-zero);
+  min-height: var(--pulse-stat-preview-min-height);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.pulse-stat-preview main {
+  box-sizing: border-box;
+  max-width: var(--pulse-stat-preview-width);
+  margin-inline: auto;
+  padding: var(--space-4);
+}
+.pulse-stat-preview section {
+  padding: var(--space-4);
+  margin-block: var(--space-6);
+  background: var(--bg);
+  color: var(--ink);
+  border: var(--pulse-stat-preview-border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+.pulse-stat-preview h1,
+.pulse-stat-preview h2 { font-family: var(--font-display); }
+.pulse-stat-preview .pulse-stat-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulse-stat-preview-gap);
+  margin-block: var(--space-5);
+}
+.pulse-stat-preview .pulse-stat-preview-row > .pulse-stat-badge {
+  flex: var(--pulse-stat-preview-flex);
+  min-width: var(--pulse-stat-preview-zero);
+}

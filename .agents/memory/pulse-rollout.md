@@ -27,4 +27,8 @@ The user subsequently approved dark ink on brand/flame avatars in dark mode, ove
 
 **Why:** The source dark selector made brand initials invisible and flame initials difficult to read. Keep light-mode colours and other avatar appearance unchanged.
 
+For StatBadge, the user approved the accessible interpretation: mono values by default, optional display face, contrast-safe coloured fills, and explicit increase/decrease labels in both themes.
+
+**Why:** Source CSS and README disagree about typography, and the source dark selector incorrectly turns downward deltas green.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.

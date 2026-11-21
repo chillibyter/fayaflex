@@ -325,3 +325,73 @@
   --pulse-rank-preview-gap: 14px;
   --pulse-rank-preview-border-width: 1px;
 }
+
+/* Pulse Stat Badge · Edition 04 geometry with approved accessible foregrounds.
+   Coloured surfaces use fixed dark ink; inverse never borrows theme-dark ink.
+   Directions remain explicit in text even where they share an ink colour. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-stat-default-fill: var(--surface);
+  --pulse-stat-default-label: var(--ink-muted);
+  --pulse-stat-default-value: var(--ink);
+  --pulse-stat-default-up: var(--brand-deep);
+  --pulse-stat-default-down: var(--workout-strength);
+  --pulse-stat-default-neutral: var(--ink-muted);
+  --pulse-stat-default-shadow: var(--shadow-sm);
+  --pulse-stat-brand-fill: var(--brand);
+  --pulse-stat-brand-shadow: var(--shadow-brand);
+  --pulse-stat-flame-fill: linear-gradient(135deg, var(--flame-start), var(--flame-mid));
+  --pulse-stat-flame-shadow: var(--shadow-flame);
+  --pulse-stat-inverse-fill: var(--surface-inverse);
+  --pulse-stat-inverse-label: var(--ink-muted-on-inverse);
+  --pulse-stat-inverse-value: var(--ink-on-inverse);
+  --pulse-stat-inverse-up: var(--brand);
+  --pulse-stat-inverse-down: var(--flame-start);
+  --pulse-stat-inverse-neutral: var(--ink-muted-on-inverse);
+}
+
+[data-theme="dark"] {
+  --pulse-stat-default-down: var(--coral);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pulse-stat-default-down: var(--coral);
+  }
+}
+
+:root {
+  --pulse-stat-coloured-label: #0a2317;
+  --pulse-stat-coloured-value: #0a2317;
+  --pulse-stat-coloured-up: #0a2317;
+  --pulse-stat-coloured-down: #0a2317;
+  --pulse-stat-coloured-neutral: #0a2317;
+  --pulse-stat-gap: 6px;
+  --pulse-stat-padding-y: var(--space-4);
+  --pulse-stat-padding-x: var(--space-5);
+  --pulse-stat-radius: var(--radius-md);
+  --pulse-stat-min-width: 120px;
+  --pulse-stat-max-width: 100%;
+  --pulse-stat-label-font: var(--font-sans);
+  --pulse-stat-label-size: 12px;
+  --pulse-stat-label-weight: 600;
+  --pulse-stat-value-mono-font: var(--font-mono);
+  --pulse-stat-value-mono-weight: 600;
+  --pulse-stat-value-mono-tracking: -0.01em;
+  --pulse-stat-value-display-font: var(--font-display);
+  --pulse-stat-value-display-weight: 900;
+  --pulse-stat-value-display-tracking: -0.03em;
+  --pulse-stat-value-size: 32px;
+  --pulse-stat-value-line-height: 1;
+  --pulse-stat-delta-font: var(--font-sans);
+  --pulse-stat-delta-size: 12px;
+  --pulse-stat-delta-weight: 600;
+  --pulse-stat-delta-gap: 2px;
+  --pulse-stat-preview-zero: 0px;
+  --pulse-stat-preview-min-height: 100dvh;
+  --pulse-stat-preview-width: 1120px;
+  --pulse-stat-preview-gap: 14px;
+  --pulse-stat-preview-basis: 240px;
+  --pulse-stat-preview-flex: 1 1 var(--pulse-stat-preview-basis);
+  --pulse-stat-preview-border-width: 1px;
+}
