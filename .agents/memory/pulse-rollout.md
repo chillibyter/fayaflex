@@ -11,4 +11,8 @@ The user approved the supplied Edition 04 ZIP as authoritative when it differs f
 
 **Why:** The export contains CSS rather than tokens.json, and its actual definitions take precedence over the brief's summary counts.
 
+For Button conflicts, the user approved primary/secondary/flame/ghost, contrast-safe dark text on coloured fills in both themes, and a minimum 44px touch target. Keep legacy buttons unchanged while introducing the Pulse component.
+
+**Why:** The ZIP's Button README and CSS disagree about danger versus flame, text colour, and small-button height; the user chose the accessible interpretation rather than exact CSS reproduction.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.

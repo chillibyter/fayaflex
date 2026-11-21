@@ -150,3 +150,59 @@
   --radius-xl: 36px;
   --radius-full: 999px;
 }
+
+/* Pulse Button · Edition 04. Scoped component; legacy buttons are unchanged.
+   Approved corrections: dark ink on coloured fills in both themes; sm >=44px.
+   Keep theme-dependent aliases on theme scopes for nested preview surfaces. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-button-fill: var(--brand);
+  --pulse-button-coloured-ink: #0a2317;
+  --pulse-button-secondary-fill: var(--surface);
+  --pulse-button-ink: var(--ink);
+  --pulse-button-ghost-hover: var(--surface-sunken);
+  --pulse-button-focus: var(--focus-ring);
+  --pulse-button-shadow: var(--shadow-brand);
+  --pulse-button-hover-shadow: 0 16px 36px -8px color-mix(in srgb, var(--brand) 40%, transparent),
+    0 6px 16px -4px color-mix(in srgb, var(--brand) 20%, transparent);
+  --pulse-button-secondary-shadow: inset 0 0 0 1.5px var(--line), var(--shadow-sm);
+  --pulse-button-secondary-hover-shadow: inset 0 0 0 1.5px var(--brand-deep), var(--shadow-md);
+  --pulse-button-flame-fill: linear-gradient(120deg, var(--brand) 0%, var(--flame-start) 70%, var(--flame-mid) 100%);
+  --pulse-button-flame-shadow: var(--shadow-flame);
+}
+
+:root {
+  --pulse-button-transparent: transparent;
+  --pulse-button-no-shadow: none;
+  --pulse-button-zero: 0px;
+  --pulse-button-gap: var(--space-2);
+  --pulse-button-radius: var(--radius-full);
+  --pulse-button-font: var(--font-sans);
+  --pulse-button-weight: 700;
+  --pulse-button-tracking: -0.005em;
+  --pulse-button-height-sm: 44px;
+  --pulse-button-height-md: var(--space-12);
+  --pulse-button-height-lg: 56px;
+  --pulse-button-min-width-sm: 72px;
+  --pulse-button-min-width: 96px;
+  --pulse-button-padding-sm: 18px;
+  --pulse-button-padding-md: var(--space-6);
+  --pulse-button-padding-lg: var(--space-8);
+  --pulse-button-font-sm: 13px;
+  --pulse-button-font-md: 15px;
+  --pulse-button-font-lg: 17px;
+  --pulse-button-icon-size: 18px;
+  --pulse-button-icon-stroke: 2;
+  --pulse-button-focus-width: 2px;
+  --pulse-button-focus-offset: 3px;
+  --pulse-button-hover-y: -1px;
+  --pulse-button-disabled-opacity: 0.4;
+  --pulse-button-duration: 180ms;
+  --pulse-button-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pulse-button-block-width: 100%;
+  --pulse-preview-min-height: 100dvh;
+  --pulse-preview-content-width: 960px;
+  --pulse-preview-row-gap: 14px;
+  --pulse-preview-border-width: 1px;
+}
