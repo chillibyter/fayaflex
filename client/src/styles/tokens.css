@@ -296,3 +296,32 @@
   --pulse-avatar-preview-photo-bg: #e2f7ea;
   --pulse-avatar-preview-photo-ink: #0f7a3d;
 }
+
+/* Pulse Rank · Edition 04. Source circles, with automatic neutral rank 4+. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-rank-fill: var(--brand);
+  --pulse-rank-neutral-fill: var(--surface-sunken);
+  --pulse-rank-neutral-ink: var(--ink-muted);
+}
+
+:root {
+  --pulse-rank-ink: #fff;
+  --pulse-rank-size-sm: 24px;
+  --pulse-rank-size-md: 32px;
+  --pulse-rank-size-lg: 40px;
+  --pulse-rank-font-sm: 12px;
+  --pulse-rank-font-md: 15px;
+  --pulse-rank-font-lg: 18px;
+  --pulse-rank-font: var(--font-display);
+  --pulse-rank-weight: 900;
+  --pulse-rank-tracking: -0.02em;
+  --pulse-rank-radius: var(--radius-full);
+  --pulse-rank-shrink: 0;
+  --pulse-rank-preview-zero: 0px;
+  --pulse-rank-preview-min-height: 100dvh;
+  --pulse-rank-preview-width: 960px;
+  --pulse-rank-preview-gap: 14px;
+  --pulse-rank-preview-border-width: 1px;
+}

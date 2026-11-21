@@ -1,0 +1,71 @@
+/* Source .ff-rank appearance, isolated from leaderboard and legacy classes. */
+.pulse-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pulse-rank-size-md);
+  height: var(--pulse-rank-size-md);
+  border-radius: var(--pulse-rank-radius);
+  background: var(--pulse-rank-fill);
+  color: var(--pulse-rank-ink);
+  font-family: var(--pulse-rank-font);
+  font-size: var(--pulse-rank-font-md);
+  font-weight: var(--pulse-rank-weight);
+  letter-spacing: var(--pulse-rank-tracking);
+  flex-shrink: var(--pulse-rank-shrink);
+}
+
+.pulse-rank--neutral {
+  background: var(--pulse-rank-neutral-fill);
+  color: var(--pulse-rank-neutral-ink);
+}
+
+.pulse-rank--lg {
+  width: var(--pulse-rank-size-lg);
+  height: var(--pulse-rank-size-lg);
+  font-size: var(--pulse-rank-font-lg);
+}
+
+.pulse-rank--sm {
+  width: var(--pulse-rank-size-sm);
+  height: var(--pulse-rank-size-sm);
+  font-size: var(--pulse-rank-font-sm);
+}
+
+/* Isolated development preview, not application layout. */
+.pulse-rank-preview {
+  margin: var(--pulse-rank-preview-zero);
+  min-height: var(--pulse-rank-preview-min-height);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.pulse-rank-preview main {
+  box-sizing: border-box;
+  max-width: var(--pulse-rank-preview-width);
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+.pulse-rank-preview section {
+  padding: var(--space-8);
+  margin-block: var(--space-5);
+  background: var(--bg);
+  color: var(--ink);
+  border: var(--pulse-rank-preview-border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+.pulse-rank-preview h1,
+.pulse-rank-preview h2 {
+  font-family: var(--font-display);
+}
+.pulse-rank-preview .pulse-rank-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulse-rank-preview-gap);
+  margin-block: var(--space-5);
+}
+.pulse-rank-preview .pulse-rank-preview-fixtures {
+  display: grid;
+  gap: var(--space-3);
+}
