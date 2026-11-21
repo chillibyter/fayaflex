@@ -31,4 +31,8 @@ For StatBadge, the user approved the accessible interpretation: mono values by d
 
 **Why:** Source CSS and README disagree about typography, and the source dark selector incorrectly turns downward deltas green.
 
+For IntensityBar, the user explicitly chose the supplied CSS behavior: gradient stretches over the filled width and width transitions take 400ms, not a fixed full-track scale or 320ms.
+
+**Why:** Both alternatives were explained; retain that choice while respecting reduced-motion preferences and clamping finite inputs.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.

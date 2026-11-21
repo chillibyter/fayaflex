@@ -395,3 +395,38 @@
   --pulse-stat-preview-flex: 1 1 var(--pulse-stat-preview-basis);
   --pulse-stat-preview-border-width: 1px;
 }
+
+/* Pulse Intensity Bar · Edition 04. Gradient stretches over the fill itself.
+   Width transition intentionally follows supplied CSS (400ms), not the docs. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-intensity-track-fill: var(--surface-sunken);
+  --pulse-intensity-label-ink: var(--ink-muted);
+  --pulse-intensity-value-ink: var(--ink);
+  --pulse-intensity-fill: linear-gradient(90deg, var(--brand) 0%, var(--brand) 40%, var(--flame-start) 70%, var(--flame-mid) 88%, var(--flame-tip) 100%);
+  --pulse-intensity-preview-focus: var(--focus-ring);
+}
+
+:root {
+  --pulse-intensity-gap: 10px;
+  --pulse-intensity-width: 100%;
+  --pulse-intensity-label-font: var(--font-sans);
+  --pulse-intensity-label-size: 13px;
+  --pulse-intensity-label-weight: 600;
+  --pulse-intensity-value-font: var(--font-mono);
+  --pulse-intensity-value-size: 15px;
+  --pulse-intensity-value-weight: 600;
+  --pulse-intensity-track-height: 10px;
+  --pulse-intensity-radius: var(--radius-full);
+  --pulse-intensity-fill-height: 100%;
+  --pulse-intensity-duration: 400ms;
+  --pulse-intensity-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pulse-intensity-preview-zero: 0px;
+  --pulse-intensity-preview-min-height: 100dvh;
+  --pulse-intensity-preview-width: 480px;
+  --pulse-intensity-preview-gap: var(--space-5);
+  --pulse-intensity-preview-border-width: 1px;
+  --pulse-intensity-preview-focus-width: 2px;
+  --pulse-intensity-preview-focus-offset: 3px;
+}
