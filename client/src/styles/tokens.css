@@ -552,3 +552,78 @@
   --pulse-log-sheet-enter-y: 100%;
   --pulse-log-sheet-preview-height: 100dvh;
 }
+
+/* Pulse TeamEventCard · Edition 04 surfaces follow theme; exported artwork
+   palette below is intentionally fixed in both themes, matching the SVGs. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-event-fill: var(--surface);
+  --pulse-event-shadow: var(--shadow-sm);
+  --pulse-event-accent: var(--brand);
+  --pulse-event-flame-accent: var(--flame-start);
+  --pulse-event-rank-accent: var(--rank-gold);
+  --pulse-event-join-accent: var(--workout-mobility);
+  --pulse-event-icon-fill: var(--brand-tint);
+  --pulse-event-flame-tile: color-mix(in srgb, var(--flame-start) 16%, transparent);
+  --pulse-event-rank-tile: color-mix(in srgb, var(--rank-gold) 16%, transparent);
+  --pulse-event-join-tile: color-mix(in srgb, var(--workout-mobility) 16%, transparent);
+  --pulse-event-ink: var(--ink);
+  --pulse-event-participant-ink: var(--brand-deep);
+  --pulse-event-participant-dark-ink: var(--brand);
+  --pulse-event-muted-ink: var(--ink-muted);
+  --pulse-event-time-ink: var(--ink-soft);
+  --pulse-event-focus: var(--focus-ring);
+}
+:root {
+  --pulse-event-gap: var(--space-3);
+  --pulse-event-padding-y: 14px;
+  --pulse-event-padding-x: var(--space-4);
+  --pulse-event-radius: var(--radius-md);
+  --pulse-event-border-width: 3px;
+  --pulse-event-icon-tile-size: 36px;
+  --pulse-event-icon-radius: var(--radius-full);
+  --pulse-event-flame-width: 24px;
+  --pulse-event-flame-height: 30px;
+  --pulse-event-trophy-width: 22px;
+  --pulse-event-trophy-height: 26px;
+  --pulse-event-join-size: 20px;
+  --pulse-event-no-shrink: 0;
+  --pulse-event-body-flex: 1;
+  --pulse-event-zero: 0px;
+  --pulse-event-font: var(--font-sans);
+  --pulse-event-title-size: 14px;
+  --pulse-event-title-weight: 700;
+  --pulse-event-title-leading: 1.3;
+  --pulse-event-title-gap: 2px;
+  --pulse-event-meta-size: 12px;
+  --pulse-event-meta-weight: 500;
+  --pulse-event-time-size: 11px;
+  --pulse-event-time-weight: 500;
+  --pulse-event-focus-width: 2px;
+  --pulse-event-focus-offset: 3px;
+  --pulse-event-link-radius: var(--radius-xs);
+  --pulse-event-preview-width: 520px;
+  --pulse-event-preview-height: 100dvh;
+  --pulse-event-flame-base: #15b86b;
+  --pulse-event-flame-green: #2ebd5f;
+  --pulse-event-flame-orange: #ff6b1f;
+  --pulse-event-flame-amber: #ffa726;
+  --pulse-event-flame-tip: #ffd54f;
+  --pulse-event-highlight: #fef3c7;
+  --pulse-event-gold-light: #fbbf24;
+  --pulse-event-gold-mid: #d97706;
+  --pulse-event-gold-deep: #78350f;
+  --pulse-event-join-person: #7c3aed;
+  --pulse-event-join-plus-fill: #a78bfa;
+  --pulse-event-join-plus-ink: #ffffff;
+  --pulse-event-flame-inner-opacity: 0.4;
+  --pulse-event-flame-highlight-opacity: 0.5;
+  --pulse-event-trophy-rim-opacity: 0.8;
+  --pulse-event-trophy-shine-opacity: 0.65;
+  --pulse-event-trophy-star-opacity: 0.9;
+  --pulse-event-trophy-base-opacity: 0.4;
+  --pulse-event-trophy-handle-stroke: 3;
+  --pulse-event-trophy-shine-stroke: 2;
+  --pulse-event-join-plus-stroke: 1.5;
+}
