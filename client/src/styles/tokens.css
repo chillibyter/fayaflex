@@ -253,3 +253,45 @@
   --pulse-chip-preview-gap: 10px;
   --pulse-chip-preview-border-width: 1px;
 }
+
+/* Pulse Avatar · Edition 04. Preserve source dark selector specificity. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-avatar-fill: var(--brand-tint);
+  --pulse-avatar-ink: var(--brand-deep);
+  --pulse-avatar-dark-ink: var(--brand);
+  --pulse-avatar-brand-fill: var(--brand);
+  --pulse-avatar-flame-fill: linear-gradient(135deg, var(--flame-start), var(--flame-mid));
+  --pulse-avatar-outline-fill: var(--surface);
+  --pulse-avatar-outline-ink: var(--ink-muted);
+  --pulse-avatar-outline-shadow: inset 0 0 0 1.5px var(--line);
+  --pulse-avatar-stack-shadow: 0 0 0 2.5px var(--surface);
+}
+
+:root {
+  --pulse-avatar-coloured-ink: #fff;
+  --pulse-avatar-size-sm: 30px;
+  --pulse-avatar-size-md: 44px;
+  --pulse-avatar-size-lg: 56px;
+  --pulse-avatar-size-xl: 80px;
+  --pulse-avatar-font-sm: 12px;
+  --pulse-avatar-font-md: 15px;
+  --pulse-avatar-font-lg: 18px;
+  --pulse-avatar-font-xl: 26px;
+  --pulse-avatar-overflow-font: 14px;
+  --pulse-avatar-font: var(--font-sans);
+  --pulse-avatar-weight: 700;
+  --pulse-avatar-tracking: -0.01em;
+  --pulse-avatar-radius: var(--radius-full);
+  --pulse-avatar-shrink: 0;
+  --pulse-avatar-image-size: 100%;
+  --pulse-avatar-stack-overlap: -10px;
+  --pulse-avatar-zero: 0px;
+  --pulse-avatar-preview-min-height: 100dvh;
+  --pulse-avatar-preview-width: 960px;
+  --pulse-avatar-preview-gap: 14px;
+  --pulse-avatar-preview-border-width: 1px;
+  --pulse-avatar-preview-photo-bg: #e2f7ea;
+  --pulse-avatar-preview-photo-ink: #0f7a3d;
+}

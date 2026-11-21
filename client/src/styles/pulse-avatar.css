@@ -1,0 +1,78 @@
+/* Pulse Edition 04 avatar section, scoped away from legacy avatars. */
+.pulse-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pulse-avatar-size-md);
+  height: var(--pulse-avatar-size-md);
+  border-radius: var(--pulse-avatar-radius);
+  background: var(--pulse-avatar-fill);
+  color: var(--pulse-avatar-ink);
+  font-family: var(--pulse-avatar-font);
+  font-size: var(--pulse-avatar-font-md);
+  font-weight: var(--pulse-avatar-weight);
+  letter-spacing: var(--pulse-avatar-tracking);
+  flex-shrink: var(--pulse-avatar-shrink);
+  overflow: hidden;
+}
+
+/* Intentionally higher specificity than ALL variant colours, as supplied. */
+[data-theme="dark"] .pulse-avatar { color: var(--pulse-avatar-dark-ink); }
+.pulse-avatar--sm { width: var(--pulse-avatar-size-sm); height: var(--pulse-avatar-size-sm); font-size: var(--pulse-avatar-font-sm); }
+.pulse-avatar--lg { width: var(--pulse-avatar-size-lg); height: var(--pulse-avatar-size-lg); font-size: var(--pulse-avatar-font-lg); }
+.pulse-avatar--xl { width: var(--pulse-avatar-size-xl); height: var(--pulse-avatar-size-xl); font-size: var(--pulse-avatar-font-xl); }
+.pulse-avatar--brand { background: var(--pulse-avatar-brand-fill); color: var(--pulse-avatar-coloured-ink); }
+.pulse-avatar--flame { background: var(--pulse-avatar-flame-fill); color: var(--pulse-avatar-coloured-ink); }
+.pulse-avatar--outline { background: var(--pulse-avatar-outline-fill); color: var(--pulse-avatar-outline-ink); box-shadow: var(--pulse-avatar-outline-shadow); }
+.pulse-avatar img { width: var(--pulse-avatar-image-size); height: var(--pulse-avatar-image-size); object-fit: cover; }
+
+.pulse-avatar-stack { display: inline-flex; align-items: center; }
+.pulse-avatar-stack > .pulse-avatar {
+  margin-left: var(--pulse-avatar-stack-overlap);
+  box-shadow: var(--pulse-avatar-stack-shadow);
+}
+.pulse-avatar-stack > .pulse-avatar:first-child { margin-left: var(--pulse-avatar-zero); }
+.pulse-avatar--overflow { font-size: var(--pulse-avatar-overflow-font); }
+
+/* Isolated dev-only preview. */
+.pulse-avatar-preview {
+  margin: var(--pulse-avatar-zero);
+  min-height: var(--pulse-avatar-preview-min-height);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.pulse-avatar-preview main {
+  box-sizing: border-box;
+  max-width: var(--pulse-avatar-preview-width);
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+.pulse-avatar-preview section {
+  padding: var(--space-8);
+  margin-block: var(--space-5);
+  background: var(--bg);
+  color: var(--ink);
+  border: var(--pulse-avatar-preview-border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+.pulse-avatar-preview h1,
+.pulse-avatar-preview h2 { font-family: var(--font-display); }
+.pulse-avatar-preview .pulse-avatar-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulse-avatar-preview-gap);
+  margin-block: var(--space-5);
+}
+.pulse-avatar-preview figure { margin: var(--pulse-avatar-zero); }
+.pulse-avatar-preview figcaption { margin-top: var(--space-2); }
+.pulse-avatar-preview button {
+  padding: var(--space-2) var(--space-4);
+  border: var(--pulse-avatar-preview-border-width) solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+}

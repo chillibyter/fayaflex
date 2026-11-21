@@ -19,4 +19,8 @@ For Chips, the user instead explicitly chose exact ZIP CSS: six brief variants, 
 
 **Why:** This was a separate choice from the accessible Button decision; do not generalize the Button exception to other components or claim the Chips are contrast-remediated.
 
+For Avatars, the user chose CSS/preview appearance (four circular sizes and four variants) plus README behavior (member/team initials, unnamed fallback, three visible identities plus overflow).
+
+**Why:** The README disagrees with the CSS about sizes and team shape; this explicitly resolves those differences without redesigning existing avatars.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.
