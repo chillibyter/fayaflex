@@ -11,6 +11,10 @@ The user approved adding PostHog alongside existing reporting for the Pulse roll
 
 **How to apply:** Retain anonymous browser identity only, label verification traffic, and do not treat those funnels as member-level or native coverage. Validate browser project tokens before bundling; rejecting a personal API key only at runtime is too late to prevent exposure.
 
+PostHog's bot filter rejects headless verification even with a normal user agent. Permit bots only on the isolated test browser's SDK instance for labelled smoke events, then restore filtering.
+
+**Why:** A successful initialization and a resolved helper did not prove events had been captured. Verify the capture return and query stored events after ingestion, rather than relying on HTTP acceptance alone.
+
 **Why:** The initial journey report had sparse custom events and incomplete native coverage. Missing events could reflect missing collection rather than abandonment. Provider-labelled events alone cannot establish native coverage.
 
 **How to apply:** Verify collection in each shipped client before comparing conversion. Do not silently add another browser tracker. Separate native collection work from website instrumentation and test it on devices.

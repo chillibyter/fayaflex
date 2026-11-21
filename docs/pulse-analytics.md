@@ -70,3 +70,9 @@ ORDER BY event
 ```
 
 Unit tests: `npx tsx --test client/src/lib/pulse-events.test.ts client/src/lib/analytics.test.ts`
+
+Headless browsers are rejected by PostHog's bot filter, even with a normal user
+agent. For an explicitly labelled automated smoke test only, temporarily set
+`opt_out_useragent_filter: true` on that isolated browser's SDK instance and
+restore it afterwards. Keep the application's default bot filtering enabled.
+Allow ingestion time before querying; HTTP 200 alone is not proof of storage.

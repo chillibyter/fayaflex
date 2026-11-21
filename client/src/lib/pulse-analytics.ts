@@ -47,7 +47,9 @@ export function initPulseAnalytics(): Promise<boolean> {
         ip: false,
         before_send: (event) => {
           const properties = safePulseEnvelope(event.event, event.properties, environment);
-          return properties ? { ...event, properties } : null;
+          return properties ? {
+            event: event.event, uuid: event.uuid, timestamp: event.timestamp, properties,
+          } : null;
         },
       });
       client = posthog;
@@ -83,7 +85,10 @@ export async function sendPulseTestEvents(runId: string): Promise<string[]> {
   }
   if (!await initPulseAnalytics() || !client) throw new Error("PostHog is not configured.");
   for (const event of PULSE_EVENTS) {
-    client.capture(event, { instrumentation_test: true, verification_run: runId }, { send_instantly: true });
+    const captured = client.capture(
+      event, { instrumentation_test: true, verification_run: runId }, { send_instantly: true },
+    );
+    if (!captured) throw new Error(`PostHog declined ${event}; check browser consent or bot filtering.`);
   }
   return [...PULSE_EVENTS];
 }
