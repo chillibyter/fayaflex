@@ -4,9 +4,11 @@ import App from "./App";
 import "./index.css";
 import { initializeAuth } from "./lib/queryClient";
 import { initTheme } from "./lib/theme";
+import { initPulseAnalytics } from "./lib/pulse-analytics";
 
 async function bootstrap() {
   initTheme();
+  void initPulseAnalytics();
   try {
     await initializeAuth();
   } catch (error) {

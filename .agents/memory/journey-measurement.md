@@ -5,6 +5,12 @@ description: Interpretation and privacy constraints for activation, auth and hea
 
 Treat website journey events as website evidence, not a census of native usage. Keep payloads categorical and exclude member identifiers, free-form errors, invitation codes and raw health measurements.
 
+The user approved adding PostHog alongside existing reporting for the Pulse rollout, with autocapture and session replay disabled and only categorical explicit events.
+
+**Why:** The new design-system brief explicitly calls for verified event ingestion; this permission supersedes the earlier warning against silently adding another tracker, not the privacy constraints.
+
+**How to apply:** Retain anonymous browser identity only, label verification traffic, and do not treat those funnels as member-level or native coverage. Validate browser project tokens before bundling; rejecting a personal API key only at runtime is too late to prevent exposure.
+
 **Why:** The initial journey report had sparse custom events and incomplete native coverage. Missing events could reflect missing collection rather than abandonment. Provider-labelled events alone cannot establish native coverage.
 
 **How to apply:** Verify collection in each shipped client before comparing conversion. Do not silently add another browser tracker. Separate native collection work from website instrumentation and test it on devices.

@@ -3,10 +3,18 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
+// Validate before bundling: a mistakenly supplied personal API key must never
+// be exposed by Vite's normal VITE_* environment expansion.
+const posthogProjectToken = (process.env.VITE_POSTHOG_KEY || "").trim();
+const safePosthogProjectToken = /^phc_[a-zA-Z0-9]+$/.test(posthogProjectToken)
+  ? posthogProjectToken : "";
+
 export default defineConfig({
+  envPrefix: ["VITE_GOOGLE_", "VITE_CLERK_", "VITE_MAPTILER_", "VITE_POSTHOG_HOST"],
   // MapTiler map keys are browser-visible credentials, not admin/service tokens.
   // Restrict this key's allowed origins in MapTiler Cloud before publishing.
   define: {
+    "import.meta.env.VITE_POSTHOG_KEY": JSON.stringify(safePosthogProjectToken),
     "import.meta.env.VITE_MAPTILER_API_KEY": JSON.stringify(
       (process.env.MAPTILER_API_KEY || "").trim(),
     ),
