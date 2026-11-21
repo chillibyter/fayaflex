@@ -497,6 +497,62 @@ test("Home setup isolates account dismissal and handles unavailable storage", as
   await expect(page.getByTestId("pulse-setup-dismiss")).toBeVisible();
 });
 
+test("Activation report shows scoped counts and hides them after revoked access", async ({ page }) => {
+  const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  let status = 200;
+  let body: unknown = {
+    asOf: "2026-11-21T12:00:00.000Z", cohortFrom: "2026-10-21T12:00:00.000Z",
+    cohortTo: "2026-11-20T12:00:00.000Z", observationHours: 24, source: "posthog",
+    counts: { signups: 20, connected: 10, manual: 12, connectedManual: 4 },
+  };
+  await page.route("**/api/admin/activation", route => respond(route, body, status));
+  for (const theme of ["light", "dark"]) {
+    await page.addInitScript(value => localStorage.setItem("fayaflex_theme", value), theme);
+    await page.goto("/admin/activation");
+    const table = page.getByRole("table");
+    await expect(table.getByRole("row", { name: /1. Password signup/ })).toContainText("20");
+    await expect(table.getByRole("row", { name: /2. Health connection/ })).toContainText("50%");
+    await expect(table.getByRole("row", { name: /3. Manual save/ })).toContainText("20%");
+    await expect(page.getByText("60%", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `/tmp/pulse-activation-${theme}.png`, fullPage: true });
+  }
+  status = 403; body = { message: "private upstream detail" };
+  await page.getByRole("button", { name: "Refresh report" }).click();
+  await expect(page.getByRole("heading", { name: "Owner access required" })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByText(/private upstream detail/)).toHaveCount(0);
+});
+
+test("Activation report distinguishes zero, malformed and unavailable data", async ({ page }) => {
+  const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  let status = 200;
+  let body: unknown = {
+    asOf: "2026-11-21T12:00:00.000Z", cohortFrom: "2026-10-21T12:00:00.000Z",
+    cohortTo: "2026-11-20T12:00:00.000Z", observationHours: 24, source: "posthog",
+    counts: { signups: 0, connected: 0, manual: 0, connectedManual: 0 },
+  };
+  await page.route("**/api/admin/activation", route => respond(route, body, status));
+  await page.goto("/admin/activation");
+  await expect(page.getByRole("heading", { name: "No observed eligible signup events" })).toBeVisible();
+  await expect(page.getByRole("table").getByText("—", { exact: true })).toHaveCount(3);
+  body = { unexpected: "private payload" };
+  await page.getByRole("button", { name: "Refresh report" }).click();
+  await expect(page.getByRole("heading", { name: "Activation report unavailable" })).toBeVisible();
+  for (const nextStatus of [503, 401]) {
+    status = nextStatus;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: nextStatus === 401 ? "Sign in again" : "Activation report unavailable" })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await expect(page.getByText(/private payload/)).toHaveCount(0);
+  }
+});
+
 test("Log tab opens chooser and Settings Advanced retains Sync in both themes", async ({ page }) => {
   test.setTimeout(60_000);
   const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });

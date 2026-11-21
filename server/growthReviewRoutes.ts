@@ -5,8 +5,13 @@ import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner } from "./globalChallengeLogic";
 import { activationProgressQuery, growthLimitations, growthReviewQuery } from "./growthReview";
+import { activationReportHandler } from "./activationReport";
 
 export function registerGrowthReviewRoutes(app: Express) {
+  app.get("/api/admin/activation", isAuthenticated, activationReportHandler(async userId => {
+    const [actor] = await db.select({ owner: users.isPlatformOwner }).from(users).where(eq(users.id, userId));
+    return !!actor && (actor.owner === true || isConfiguredPlatformOwner(userId));
+  }));
   app.get("/api/activation/progress", isAuthenticated, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (!req.user?.id) return res.status(401).json({ message: "Authentication required" });

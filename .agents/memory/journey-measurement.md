@@ -15,6 +15,10 @@ PostHog's bot filter rejects headless verification even with a normal user agent
 
 **Why:** A successful initialization and a resolved helper did not prove events had been captured. Verify the capture return and query stored events after ingestion, rather than relying on HTTP acceptance alone.
 
+Use the exact app-loaded SDK instance for smoke tests and check the installed SDK's configuration API rather than assuming a getter exists. Allow for ingestion delay before querying once more.
+
+**Why:** SDK API differences and delayed event indexing can otherwise make working capture appear broken; do not change production filtering to accommodate test tooling.
+
 **Why:** The initial journey report had sparse custom events and incomplete native coverage. Missing events could reflect missing collection rather than abandonment. Provider-labelled events alone cannot establish native coverage.
 
 **How to apply:** Verify collection in each shipped client before comparing conversion. Do not silently add another browser tracker. Separate native collection work from website instrumentation and test it on devices.
@@ -42,3 +46,9 @@ Keep server upload-attempt measurement separate from the queued native journey c
 **Why:** A received HTTP request can be correlated without implying a source read occurred or adding a second native tracker. In-process logs can lose terminal events when a process exits.
 
 **How to apply:** Use random per-request correlation, no member identifiers or health values, and never report transport logs as complete native sync success or as a durable event ledger.
+
+The owner activation report is an anonymous-browser event cohort, not the member activation metric. Compare a mature 30-day password-signup cohort with 24-hour outcomes; show manual logging as an alternative to the connected path.
+
+**Why:** Health connection is optional for manual logging; current Pulse signup coverage is password-only and a successful manual save need not be positive first-value activity. Conflating these definitions would overstate coverage.
+
+**How to apply:** Query production, non-test Pulse events through the server-side connector. Do not expose identities, silently join accounts, replace missing analytics with database estimates, or present an empty observed cohort as zero users.
