@@ -16,6 +16,7 @@ function resolve(mode: ThemeMode): "light" | "dark" {
 
 function applyTheme(mode: ThemeMode) {
   const resolved = resolve(mode);
+  document.documentElement.dataset.theme = resolved;
   document.documentElement.classList.toggle("dark", resolved === "dark");
   document.documentElement.style.colorScheme = resolved;
 }

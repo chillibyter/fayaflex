@@ -793,6 +793,7 @@ export default function Profile() {
                       variant={selected ? "default" : "outline"}
                       className="flex-col h-auto py-3 gap-1"
                       data-testid={`button-theme-${opt.value}`}
+                      aria-pressed={selected}
                       onClick={() => setThemeMode(opt.value)}
                     >
                       <opt.Icon className="h-4 w-4" />
