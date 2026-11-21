@@ -497,6 +497,48 @@ test("Home setup isolates account dismissal and handles unavailable storage", as
   await expect(page.getByTestId("pulse-setup-dismiss")).toBeVisible();
 });
 
+test("Log tab opens chooser and Settings Advanced retains Sync in both themes", async ({ page }) => {
+  test.setTimeout(60_000);
+  const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
+  await mockActivationApi(page, state);
+  await page.route("**/api/goals/suggested", route => respond(route, null));
+  await page.route("**/api/ai-coach/suggestions", route => respond(route, null));
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const theme of ["light", "dark"]) {
+    await page.addInitScript(value => localStorage.setItem("fayaflex_theme", value), theme);
+    await page.goto("/");
+    const log = page.getByTestId("button-log-activity");
+    await expect(log).toHaveAttribute("aria-label", "Log activity");
+    await log.click();
+    await expect(log).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("pulse-log-sheet")).toBeVisible();
+    await page.getByTestId("pulse-log-sheet").evaluate(async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})));
+    });
+    await page.screenshot({ path: `/tmp/pulse-log-nav-${theme}.png` });
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("pulse-log-sheet")).toBeHidden();
+    await expect(log).toBeFocused();
+    await expect(log).toHaveAttribute("aria-expanded", "false");
+    await page.getByTestId("nav-profile").click();
+    await page.getByTestId("button-settings").click();
+    const settings = page.getByRole("dialog", { name: "Settings", exact: true });
+    const advanced = settings.locator("summary", { hasText: "Advanced" });
+    const sync = page.getByTestId("link-sync-connected-sources");
+    await expect(sync).toBeHidden();
+    await advanced.focus();
+    await page.keyboard.press("Enter");
+    await expect(sync).toBeVisible();
+    await page.screenshot({ path: `/tmp/pulse-advanced-${theme}.png` });
+    await sync.click();
+    await expect(settings).toBeHidden();
+    await expect(page).toHaveURL("/track?tab=devices");
+    await expect(page.getByRole("tab", { name: "Fitness Devices" })).toHaveAttribute("aria-selected", "true");
+    expect(state.activityPosts).toEqual([]);
+  }
+});
+
 test("LogSheet opens existing sync and manual routes without creating activity", async ({ page }) => {
   test.setTimeout(60_000);
   const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });

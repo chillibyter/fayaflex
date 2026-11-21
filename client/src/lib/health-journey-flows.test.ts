@@ -81,6 +81,7 @@ async function load(source: string, h: Harness) {
     '@tanstack/react-query': 'export const useQuery = h.query; export const useMutation = h.mutation;',
     'wouter': 'export const Link="Link"; export const useLocation = () => ["/", path => h.navigations.push(path)];',
     '@/components/LogActivityDialog': 'export default "LogActivityDialog";',
+    '@/components/LogSheet': 'export default "LogSheet";',
     '@/components/ui/card': 'export const Card="Card", CardContent="CardContent", CardDescription="CardDescription", CardHeader="CardHeader", CardTitle="CardTitle";',
     '@/components/ui/button': 'export const Button="Button";',
     '@/components/ui/badge': 'export const Badge="Badge";',
@@ -142,67 +143,78 @@ function childComponent(tree: any, name: string): Node | undefined {
 const flush = async () => { await new Promise(resolve => setImmediate(resolve)); };
 const eventNames = (h: Harness) => h.events.map(event => event.name);
 
-test('Garmin FAB failure opens retry/manual recovery and never reports no data', async () => {
-  const h = fixture();
-  h.api = async () => { throw new Error('private Garmin error with account details'); };
-  const { module } = await load('client/src/components/BottomNavigation.tsx', h);
-  let tree = h.render(module.default);
-  find(tree, 'button-log-activity')!.props.onClick();
-  await flush();
-  tree = h.render(module.default);
-  assert.deepEqual(eventNames(h), ['health_sync_started', 'health_sync_failed']);
-  assert.equal(h.events[1].data.reason, 'upload_failed');
-  assert.equal(h.states[3], 'failed');
-  assert.ok(find(tree, 'button-sync-retry'));
-  find(tree, 'button-empty-log-manually')!.props.onClick();
-  assert.equal(h.states[0], true);
-  assert.ok(!JSON.stringify(h.events).includes('private'));
-});
+function logSheet(tree: Node): Node {
+  const sheet = (tree.props.children as Node[]).find(node => node.type === 'LogSheet');
+  assert.ok(sheet, 'BottomNavigation must render the controlled LogSheet');
+  return sheet;
+}
 
-test('FAB no-data, success and partial success are distinct and preserve provider transports', async () => {
-  for (const outcome of ['empty', 'success', 'partial'] as const) {
-    const h = fixture();
-    if (outcome === 'partial') h.devices.push({ provider: 'android_health', isConnected: true });
-    h.api = async (_method, path) => {
-      if (outcome === 'partial' && path === '/api/garmin/sync') throw new Error('Garmin unavailable');
-      return Response.json({ synced: outcome === 'empty' ? 0 : 1, feedPosted: 0 });
-    };
-    const { module } = await load('client/src/components/BottomNavigation.tsx', h);
-    find(h.render(module.default), 'button-log-activity')!.props.onClick();
-    await flush();
-    assert.equal(h.calls.at(-1)!.path, '/api/garmin/sync');
-    assert.equal(h.calls.at(-1)!.data.days, 1);
-    assert.deepEqual(eventNames(h), outcome === 'empty'
-      ? ['health_sync_started', 'health_sync_no_data']
-      : outcome === 'success' ? ['health_sync_started', 'health_sync_completed']
-        : ['health_sync_started', 'health_sync_completed', 'health_sync_failed']);
-    if (outcome === 'partial') {
-      assert.equal(h.events[2].data.outcome, 'partial_sync');
-      assert.equal(h.states[3], 'partial_sync');
-      assert.equal(h.calls[0].data.provider, 'android_health');
-    }
+for (const platform of [
+  { name: 'web', native: false, provider: 'android_health' },
+  { name: 'iOS', native: true, provider: 'apple_health' },
+  { name: 'Android', native: true, provider: 'android_health' },
+  { name: 'Huawei native', native: true, provider: 'huawei_health' },
+]) {
+  for (const connection of ['disconnected', 'native connected', 'Garmin connected', 'both connected'] as const) {
+    test(`FAB opens LogSheet without syncing or navigating on ${platform.name}: ${connection}`, async () => {
+      const h = fixture();
+      h.native = platform.native;
+      h.provider = platform.provider;
+      h.devices = connection === 'disconnected' ? [] : [
+        ...(connection === 'native connected' || connection === 'both connected'
+          ? [{ provider: platform.provider, isConnected: true }] : []),
+        ...(connection === 'Garmin connected' || connection === 'both connected'
+          ? [{ provider: 'garmin_connect', isConnected: true }] : []),
+      ];
+      const healthCalls: string[] = [];
+      h.health = new Proxy(h.health, {
+        get(target, key, receiver) {
+          const member = Reflect.get(target, key, receiver);
+          if (typeof member !== 'function') return member;
+          return (...args: any[]) => {
+            healthCalls.push(String(key));
+            return member.apply(target, args);
+          };
+        },
+      });
+      const { module } = await load('client/src/components/BottomNavigation.tsx', h);
+      let tree = h.render(module.default);
+      // Run the preserved OAuth mount effect with no callback marker present.
+      h.effects[0]();
+      const fab = find(tree, 'button-log-activity')!;
+      assert.equal(fab.props['aria-label'], 'Log activity');
+      assert.equal(fab.props['aria-haspopup'], 'dialog');
+      assert.equal(fab.props['aria-expanded'], false);
+      assert.equal(fab.props.children.type, 'Plus');
+      assert.equal(logSheet(tree).props.open, false);
+
+      fab.props.onClick();
+      await flush();
+      tree = h.render(module.default);
+      assert.equal(find(tree, 'button-log-activity')!.props['aria-expanded'], true);
+      assert.equal(logSheet(tree).props.open, true);
+      assert.equal(find(tree, 'button-sync-retry'), undefined);
+      assert.equal(find(tree, 'button-empty-log-manually'), undefined);
+      assert.deepEqual(h.calls, []);
+      assert.deepEqual(healthCalls, []);
+      assert.deepEqual(eventNames(h), []);
+      assert.deepEqual(h.navigations, []);
+      assert.deepEqual(h.toasts, []);
+      assert.deepEqual(h.invalidations, []);
+
+      // The chooser controls dismissal; opening repeatedly still writes nothing.
+      find(tree, 'button-log-activity')!.props.onClick();
+      logSheet(tree).props.onOpenChange(false);
+      tree = h.render(module.default);
+      assert.equal(logSheet(tree).props.open, false);
+      assert.equal(find(tree, 'button-log-activity')!.props['aria-expanded'], false);
+      assert.deepEqual(h.calls, []);
+      assert.deepEqual(healthCalls, []);
+      assert.deepEqual(eventNames(h), []);
+      assert.deepEqual(h.navigations, []);
+    });
   }
-});
-
-test('web FAB remains manual and repeated in-flight native taps make one request', async () => {
-  const web = fixture(); web.native = false;
-  const { module: webModule } = await load('client/src/components/BottomNavigation.tsx', web);
-  find(web.render(webModule.default), 'button-log-activity')!.props.onClick();
-  assert.equal(web.states[0], true);
-  assert.equal(web.calls.length, 0);
-  assert.equal(web.events.length, 0);
-  const h = fixture();
-  let finish!: (value: Response) => void;
-  h.api = async () => new Promise<Response>(resolve => { finish = resolve; });
-  const { module } = await load('client/src/components/BottomNavigation.tsx', h);
-  const fab = find(h.render(module.default), 'button-log-activity')!;
-  fab.props.onClick(); fab.props.onClick();
-  await flush();
-  assert.equal(h.calls.length, 1);
-  finish(Response.json({ synced: 1 }));
-  await flush();
-  assert.deepEqual(eventNames(h), ['health_sync_started', 'health_sync_completed']);
-});
+}
 
 test('auto sync measures acknowledged outcomes once across full/today, not each tick', async () => {
   const h = fixture();
@@ -330,21 +342,22 @@ test('Garmin OAuth outcome is consumed once and raw callback errors never enter 
   }
 });
 
-test('unavailable native FAB is a service failure and disconnected native FAB opens Track Activity', async () => {
+test('native FAB does not probe unavailable health services or emit failure telemetry', async () => {
   const h = fixture();
   h.devices = [{ provider: 'android_health', isConnected: true }];
-  h.health.isAvailable = async () => false;
+  let availabilityChecks = 0;
+  h.health.isAvailable = async () => { availabilityChecks += 1; return false; };
   const { module } = await load('client/src/components/BottomNavigation.tsx', h);
   find(h.render(module.default), 'button-log-activity')!.props.onClick();
   await flush();
-  assert.deepEqual(eventNames(h), ['health_sync_started', 'health_sync_failed']);
-  assert.equal(h.events[1].data.reason, 'service_unavailable');
+  const tree = h.render(module.default);
+  assert.equal(logSheet(tree).props.open, true);
+  assert.equal(find(tree, 'button-log-activity')!.props['aria-expanded'], true);
+  assert.equal(availabilityChecks, 0);
+  assert.deepEqual(eventNames(h), []);
   assert.equal(h.calls.length, 0);
-  const disconnected = fixture(); disconnected.devices = [];
-  const { module: disconnectedModule } = await load('client/src/components/BottomNavigation.tsx', disconnected);
-  find(disconnected.render(disconnectedModule.default), 'button-log-activity')!.props.onClick();
-  assert.deepEqual(disconnected.navigations, ['/track']);
-  assert.equal(disconnected.events.length, 0);
+  assert.deepEqual(h.navigations, []);
+  assert.deepEqual(h.toasts, []);
 });
 
 test('auto full cooldown skips attempts and transitioning to background during a read prevents upload', async () => {

@@ -748,7 +748,7 @@ export default function Profile() {
       </div>
 
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-        <DialogContent>
+        <DialogContent style={{ maxHeight: "calc(100dvh - var(--space-8))", overflowY: "auto" }}>
           <DialogHeader>
             <DialogTitle>Settings</DialogTitle>
           </DialogHeader>
@@ -838,6 +838,25 @@ export default function Profile() {
                 })}
               </div>
             </div>
+            <div className="border-t my-2" />
+            <details>
+              <summary
+                className="cursor-pointer rounded-md px-2 py-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                style={{ minHeight: "var(--pulse-button-height-sm)" }}
+                data-testid="settings-advanced"
+              >
+                Advanced
+              </summary>
+              <Link
+                href="/track?tab=devices"
+                onClick={() => setIsSettingsOpen(false)}
+                className="flex items-center gap-3 rounded-md px-2 py-3 font-medium hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                style={{ minHeight: "var(--pulse-button-height-sm)" }}
+                data-testid="link-sync-connected-sources"
+              >
+                Sync &amp; connected sources
+              </Link>
+            </details>
             <div className="border-t my-2" />
             <Link href="/delete-account" onClick={() => setIsSettingsOpen(false)}>
               <button className="w-full flex items-center gap-3 py-3 px-2 hover:bg-destructive/10 rounded-md transition-colors text-destructive" data-testid="link-delete-account">
