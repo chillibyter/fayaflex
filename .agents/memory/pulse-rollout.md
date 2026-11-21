@@ -1,0 +1,10 @@
+---
+name: Pulse rollout approval rules
+description: User-imposed scope and approval boundaries for the Pulse Edition 04 rollout.
+---
+
+Implement the supplied Pulse design-system brief one numbered task at a time. Never bundle tasks into one commit or PR. Stop after each task and ask “Task N complete. Ready for Task N+1?” Wait for explicit approval.
+
+**Why:** The user explicitly requires small, reviewable changes rather than an autonomous full redesign.
+
+**How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in when accessed; obtain accessible source files before implementing tasks that rely on its contents.
