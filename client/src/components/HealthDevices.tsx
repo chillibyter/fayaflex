@@ -487,27 +487,32 @@ export function HealthDevices() {
   const displayName = isIOS ? 'Apple Health' : isHuawei ? 'Huawei Health' : 'Health Connect';
   const Icon = isIOS ? Smartphone : Activity;
   const description = isIOS
-    ? 'Powered by HealthKit - Sync steps, calories, and workouts from Apple Health'
+    ? 'Sync steps, calories and workouts from Apple Health'
     : isHuawei
-      ? 'Huawei Health availability depends on HMS Health Kit support'
-      : 'Connect to Health Connect to sync your fitness data while FayaFlex is open';
+      ? 'Connect Huawei Health on a supported device'
+      : 'Sync fitness data from Health Connect';
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold">Health Tracking</h2>
         <p className="text-muted-foreground">
-          Connect a supported source, sync your activity, or log it manually.
+          Bring your activity into FayaFlex—sync a supported source or log it manually.
         </p>
       </div>
       <div className="rounded-md bg-muted p-4 space-y-2" data-testid="health-sync-guidance">
-        <p className="text-sm text-muted-foreground">
-          On the mobile app, native health data is checked when FayaFlex opens or returns to the foreground,
-          then about every minute while it stays active. Keep FayaFlex open to sync; closed-app background
-          syncing is not supported by this flow. Garmin direct sync is separate — use Sync Now below.
-        </p>
-        <p className="text-xs text-muted-foreground">The recorded sync check time does not mean new activity was found.</p>
         <Button variant="outline" size="sm" onClick={() => setLogOpen(true)} data-testid="button-health-log-manually">Log activity manually</Button>
+        <details className="space-y-2">
+          <summary className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            Learn more
+          </summary>
+          <p className="text-sm text-muted-foreground">
+            On the mobile app, native health data is checked when FayaFlex opens or returns to the foreground,
+            then about every minute while it stays active. Keep FayaFlex open to sync; closed-app background
+            syncing is not supported by this flow. Garmin direct sync is separate — use Sync Now below.
+          </p>
+          <p className="text-xs text-muted-foreground">The recorded sync check time does not mean new activity was found.</p>
+        </details>
       </div>
 
       {/* Native health section (iOS / Android / Huawei) */}

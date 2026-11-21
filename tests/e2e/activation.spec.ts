@@ -424,6 +424,32 @@ test("logging positive manual activity completes activation and leaves a partici
   expect(await journeyEvents(page, "activation_completed")).toHaveLength(1);
 });
 
+test("Sync copy keeps technical guidance behind Learn more in both themes", async ({ page }) => {
+  const state = emptyActivationState({ hasMeaningfulActivity: true, activeTeammates: 1 });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  for (const theme of ["light", "dark"]) {
+    await page.addInitScript(value => localStorage.setItem("fayaflex_theme", value), theme);
+    await page.goto("/track?tab=devices");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const guidance = page.getByTestId("health-sync-guidance");
+    await expect(page.getByText("Bring your activity into FayaFlex—sync a supported source or log it manually.")).toBeVisible();
+    const caveat = guidance.getByText(/On the mobile app, native health data/);
+    await expect(caveat).toBeHidden();
+    const summary = guidance.locator("summary");
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(caveat).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(caveat).toBeHidden();
+    await page.getByTestId("button-health-log-manually").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.screenshot({ path: `/tmp/pulse-sync-${theme}.png`, fullPage: true });
+  }
+});
+
 test("Connect Health opens devices but a connection alone cannot complete activation", async ({ page }) => {
   const state = emptyActivationState({
     user: { id: "health-user", username: "health-user", firstName: "Health", townId: "test-town" },
