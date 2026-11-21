@@ -7,4 +7,8 @@ Implement the supplied Pulse design-system brief one numbered task at a time. Ne
 
 **Why:** The user explicitly requires small, reviewable changes rather than an autonomous full redesign.
 
-**How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in when accessed; obtain accessible source files before implementing tasks that rely on its contents.
+The user approved the supplied Edition 04 ZIP as authoritative when it differs from the original brief's counts: retain all 27 colour tokens and 17 type styles. Remove conflicting legacy font/shadow definitions and avoid duplicate Google Fonts CSS imports.
+
+**Why:** The export contains CSS rather than tokens.json, and its actual definitions take precedence over the brief's summary counts.
+
+**How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.
