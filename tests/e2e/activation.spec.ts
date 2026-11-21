@@ -338,13 +338,18 @@ test("a brand-new user completes tutorial and optional-profile setup before acti
 
   await expect.poll(() => state.profilePatches).toEqual([{ firstName: "Alex" }]);
   await expect(page.getByTestId("dialog-profile-completion-gate")).toBeHidden();
+  // Home uses the Pulse strip; exercise the legacy presentation elsewhere.
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   await expect.poll(() => journeyEvents(page, "activation_checklist_viewed")).toEqual([
     { name: "activation_checklist_viewed", data: { presentation: "expanded" } },
   ]);
 
+  // Keep the original Home reload coverage for the persisted profile gate.
+  await page.goto("/");
   await page.reload();
   await expect(page.getByTestId("dialog-profile-completion-gate")).toBeHidden();
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   expect(await journeyEvents(page, "activation_checklist_viewed")).toHaveLength(1);
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
@@ -357,7 +362,7 @@ test("a solo user keeps a compact activation prompt after deferring it", async (
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
 
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   await page.getByTestId("button-defer-activation").click();
   await expect(page.getByTestId("button-open-activation")).toBeVisible();
@@ -381,7 +386,7 @@ test("logging positive manual activity completes activation and leaves a partici
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
 
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   await page.getByTestId("button-activation-log-activity").click();
 
@@ -403,7 +408,7 @@ test("logging positive manual activity completes activation and leaves a partici
   await expect.poll(() => state.hasMeaningfulActivity).toBe(true);
   // Returning from the flow rechecks the dedicated progress endpoint; the
   // successful activity POST itself is not a client-side completion signal.
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
   await page.getByTestId("button-open-activation").click();
   await expect(page.getByTestId("activation-checklist")).toContainText("No active teammate is recorded yet");
@@ -422,6 +427,74 @@ test("logging positive manual activity completes activation and leaves a partici
   await expect(page.getByTestId("activation-checklist")).toBeHidden();
   await expect.poll(() => state.progressRequests).toBeGreaterThan(0);
   expect(await journeyEvents(page, "activation_completed")).toHaveLength(1);
+});
+
+test("Home setup verifies all combinations, persists dismissal and recovers safely", async ({ page }) => {
+  test.setTimeout(120_000);
+  const state = emptyActivationState();
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  for (let mask = 0; mask < 8; mask++) {
+    state.devices = mask & 1 ? [{ isConnected: true }] : [];
+    state.teams = mask & 2 ? [{ id: "setup-team", name: "Setup team" }] : [];
+    state.hasMeaningfulActivity = Boolean(mask & 4);
+    await page.goto("/");
+    const count = Number(Boolean(mask & 1)) + Number(Boolean(mask & 2)) + Number(Boolean(mask & 4));
+    await expect(page.getByTestId("pulse-setup-count")).toHaveText(`${count} of 3`);
+    await expect(page.getByTestId("activation-checklist")).toHaveCount(0);
+    for (const [index, step] of ["health", "team", "workout"].entries()) {
+      await expect(page.getByTestId(`pulse-setup-${step}`)).toHaveClass(mask & (1 << index) ? /--done/ : /pulse-setup__step(?!.*--done)/);
+    }
+    await expect(page.getByTestId("pulse-setup").getByRole("button", { name: /dismiss/i })).toHaveCount(mask === 7 ? 1 : 0);
+    if (mask === 0) {
+      await expect(page.getByTestId("pulse-setup-health")).toHaveAttribute("href", "/track?tab=devices");
+      await expect(page.getByTestId("pulse-setup-team")).toHaveAttribute("href", "/team-selection");
+      await expect(page.getByTestId("pulse-setup-workout")).toHaveAttribute("href", "/track?tab=manual");
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate(value => { document.documentElement.dataset.theme = value; document.documentElement.classList.toggle("dark", value === "dark"); }, theme);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.getByTestId("pulse-setup").screenshot({ path: `/tmp/pulse-setup-${theme}.png` });
+      }
+    }
+  }
+  await page.getByTestId("pulse-setup").getByRole("button", { name: /dismiss/i }).click();
+  await expect(page.getByTestId("pulse-setup")).toHaveCount(0);
+  await page.reload();
+  await expect.poll(() => state.progressRequests).toBeGreaterThan(8);
+  await expect(page.getByTestId("pulse-setup")).toHaveCount(0);
+  state.hasMeaningfulActivity = false;
+  await page.reload();
+  await expect(page.getByTestId("pulse-setup-count")).toHaveText("2 of 3");
+  state.queryFailures = ["activation/progress"];
+  await page.reload();
+  await expect(page.getByTestId("pulse-setup").getByText(/couldn't verify/)).toBeVisible();
+  await expect(page.getByTestId("pulse-setup-count")).toHaveCount(0);
+  state.queryFailures = [];
+  await page.getByRole("button", { name: "Check progress again" }).click();
+  await expect(page.getByTestId("pulse-setup-count")).toHaveText("2 of 3");
+});
+
+test("Home setup isolates account dismissal and handles unavailable storage", async ({ page }) => {
+  const state = emptyActivationState({
+    devices: [{ isConnected: true }],
+    teams: [{ id: "setup-team", name: "Setup team" }],
+    hasMeaningfulActivity: true,
+  });
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  await page.addInitScript(() => {
+    localStorage.setItem("fayaflex_pulse_setup_dismissed_other-user", "true");
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key.startsWith("fayaflex_pulse_setup_dismissed_")) throw new Error("Storage unavailable");
+      return original.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("pulse-setup-count")).toHaveText("3 of 3");
+  await page.getByTestId("pulse-setup-dismiss").click();
+  await expect(page.getByTestId("pulse-setup").getByRole("alert")).toContainText("could not be saved");
+  await expect(page.getByTestId("pulse-setup-dismiss")).toBeVisible();
 });
 
 test("Sync copy keeps technical guidance behind Learn more in both themes", async ({ page }) => {
@@ -457,7 +530,7 @@ test("Connect Health opens devices but a connection alone cannot complete activa
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
 
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   await page.getByTestId("button-activation-connect-health").click();
 
@@ -469,7 +542,7 @@ test("Connect Health opens devices but a connection alone cannot complete activa
   await page.getByTestId("button-defer-activation").click();
 
   state.devices = [{ provider: "health-connect", isConnected: true }];
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Resume setup");
   await page.getByTestId("button-open-activation").click();
   await expect(page.getByTestId("button-activation-connect-health")).toContainText("Health connected");
@@ -492,7 +565,7 @@ test("team creation preserves activation until meaningful activity, then offers 
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
 
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   await page.getByTestId("button-activation-join-team").click();
 
@@ -508,6 +581,7 @@ test("team creation preserves activation until meaningful activity, then offers 
   await expect.poll(() => state.teamPosts).toHaveLength(1);
   expect(state.teamPosts).toEqual([{ name: "Activation Test Team" }]);
   await expect(page).toHaveURL(/\/$/);
+  await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Resume setup");
   await page.getByTestId("button-open-activation").click();
   await expect(page.getByTestId("button-activation-join-team")).toContainText("Team joined");
@@ -547,6 +621,9 @@ test("skipping the tour preserves the first-name gate and a failed profile save 
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem("fayaflex_profile_gate_complete_retry-profile"))).toBeNull();
   await page.getByTestId("button-skip-city-gate").click();
+  await expect(page.getByTestId("dialog-profile-completion-gate")).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   expect(state.profilePatches).toEqual([{ firstName: "Alex" }, { firstName: "Alex" }]);
 });
@@ -571,7 +648,7 @@ test("failed progress queries remain recoverable and never falsely complete acti
   const state = emptyActivationState({ queryFailures: ["activation/progress"] });
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-status-unavailable")).toBeVisible();
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
   await page.getByTestId("button-retry-activation-status").click();
@@ -601,7 +678,7 @@ test("a failed activity save retains the resume prompt and completes only after 
   const state = emptyActivationState({ activityFailures: 1 });
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
-  await page.goto("/");
+  await page.goto("/feed");
   await page.getByTestId("button-activation-log-activity").click();
   await page.getByTestId("input-calories").fill("123");
   await page.getByTestId("button-submit-entry").click();
@@ -619,7 +696,7 @@ test("a failed activity save retains the resume prompt and completes only after 
   await page.getByTestId("button-submit-entry").click();
   await expect.poll(() => state.activityPosts.length).toBe(2);
   await expect.poll(() => state.hasMeaningfulActivity).toBe(true);
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
   await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
     { name: "activation_completed", data: { action: "log_activity", definition: "positive_activity_v2" } },
@@ -636,6 +713,7 @@ test("already active sessions do not emit a new checklist exposure or conversion
   await bypassTutorialAndProfile(page, String(state.user.id));
   await page.goto("/");
   await expect(page.getByTestId("button-log-activity")).toBeVisible();
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeHidden();
   expect(await journeyEvents(page, "activation_checklist_viewed")).toEqual([]);
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
@@ -666,12 +744,12 @@ test("a successful activity POST is not completion until the progress API confir
   const state = emptyActivationState({ activityQualifiesForProgress: false });
   await mockActivationApi(page, state);
   await bypassTutorialAndProfile(page, String(state.user.id));
-  await page.goto("/");
+  await page.goto("/feed");
   await page.getByTestId("button-activation-log-activity").click();
   await page.getByTestId("input-calories").fill("218");
   await page.getByTestId("button-submit-entry").click();
   await expect.poll(() => state.activities.length).toBe(1);
-  await page.goto("/");
+  await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Resume setup");
   expect(state.hasMeaningfulActivity).toBe(false);
   expect(await journeyEvents(page, "activation_completed")).toEqual([]);
@@ -700,6 +778,11 @@ test("a failed progress refetch never presents previously verified health or tea
   // Same React tree and query key: this exercises a failed refetch with
   // earlier successful query data still in the cache, not just a cold failure.
   await page.getByRole("link", { name: /home/i }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  // Client-side navigation retains that cache and the mounted legacy hooks,
+  // but exposes their presentation on Feed rather than Pulse's Home.
+  await page.evaluate(() => window.history.pushState(null, "", "/feed"));
+  await expect(page).toHaveURL(/\/feed$/);
   await expect(page.getByTestId("activation-status-unavailable")).toBeVisible();
   await expect(page.getByTestId("button-activation-connect-health")).toContainText("Connect Health");
   await expect(page.getByTestId("button-activation-join-team")).toContainText("Join a Team");
@@ -824,6 +907,8 @@ test("password login measures one failed attempt and one completed retry without
     { username: "private@example.test", password: "private-password" },
   ]);
   await page.reload();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/feed");
   await expect(page.getByTestId("activation-checklist")).toBeVisible();
   expect(await journeyEvents(page, "auth_completed")).toHaveLength(1);
 });

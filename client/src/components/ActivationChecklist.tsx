@@ -23,6 +23,7 @@ const nextSteps: Record<ActivationAction, string> = {
 
 export default function ActivationChecklist({ userId, blocked = false }: ActivationChecklistProps) {
   const [location, navigate] = useLocation();
+  const presentationHidden = location === "/";
   const deferKey = `fayaflex_activation_deferred_${userId}`;
   const [deferred, setDeferred] = useState(
     () => localStorage.getItem(deferKey) === "true",
@@ -72,6 +73,9 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
       }
       return;
     }
+    // Home presents the Pulse strip instead. Keep completion tracking above,
+    // but never record an impression for this hidden legacy presentation.
+    if (presentationHidden) return;
     const presentation = deferred ? "compact" : "expanded";
     const viewKey = `${exposedKey}_${presentation}`;
     if (!measuredViews.current.has(viewKey) && sessionStorage.getItem(viewKey) !== "true") {
@@ -80,9 +84,9 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
       sessionStorage.setItem(exposedKey, "true");
       trackEvent("activation_checklist_viewed", { presentation });
     }
-  }, [blocked, isLoading, statusUnavailable, completionAction, deferred, exposedKey, completedKey]);
+  }, [blocked, isLoading, statusUnavailable, completionAction, deferred, exposedKey, completedKey, presentationHidden]);
 
-  if (blocked || (activated && !needsTeamParticipation)) return null;
+  if (presentationHidden || blocked || (activated && !needsTeamParticipation)) return null;
   if (isLoading) return (
     <div className="fixed bottom-20 right-3 z-40 w-64 rounded-xl border bg-background p-4 shadow-lg" aria-busy="true" data-testid="activation-loading">
       <p className="mb-2 text-xs text-muted-foreground" role="status">Checking activity progress…</p>

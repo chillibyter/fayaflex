@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Flame, Target, Trophy, ChevronRight } from "lucide-react";
 import ForYou from "@/pages/ForYou";
+import SetupProgressStrip from "@/components/SetupProgressStrip";
+import { useAuth } from "@/hooks/use-auth";
 import type { Team, Stake, Activity } from "@shared/schema";
 
 type DashboardStats = {
@@ -161,8 +163,14 @@ function PulseStripSkeleton() {
 }
 
 export default function Home() {
+  const { user } = useAuth();
   return (
     <div className="min-h-screen bg-background pb-20">
+      {user?.id && (
+        <div className="mx-auto max-w-screen-lg px-4 py-4 empty:hidden">
+          <SetupProgressStrip key={user.id} userId={user.id} />
+        </div>
+      )}
       <PulseStrip />
       <div className="mx-auto max-w-screen-lg px-4 pt-4">
         <Link href="/global-challenges" className="block">

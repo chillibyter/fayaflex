@@ -430,3 +430,65 @@
   --pulse-intensity-preview-focus-width: 2px;
   --pulse-intensity-preview-focus-offset: 3px;
 }
+
+/* Pulse Setup Progress Strip · Edition 04, with 44px action targets. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-setup-fill: var(--brand-tint);
+  --pulse-setup-shadow: var(--shadow-sm);
+  --pulse-setup-title-ink: var(--brand-deep);
+  --pulse-setup-title-dark-ink: var(--brand);
+  --pulse-setup-count-ink: var(--brand-deep);
+  --pulse-setup-step-fill: var(--surface);
+  --pulse-setup-step-ink: var(--ink);
+  --pulse-setup-dot-fill: var(--surface-sunken);
+  --pulse-setup-dot-border: var(--line);
+  --pulse-setup-done-fill: var(--brand);
+  --pulse-setup-active-fill: var(--flame-start);
+  --pulse-setup-meta-ink: var(--ink-muted);
+  --pulse-setup-focus: var(--focus-ring);
+}
+:root {
+  --pulse-setup-gap: var(--space-3);
+  --pulse-setup-padding-y: var(--space-4);
+  --pulse-setup-padding-x: var(--space-5);
+  --pulse-setup-radius: var(--radius-md);
+  --pulse-setup-title-font: var(--font-display);
+  --pulse-setup-title-size: 15px;
+  --pulse-setup-title-weight: 800;
+  --pulse-setup-title-tracking: -0.01em;
+  --pulse-setup-count-font: var(--font-mono);
+  --pulse-setup-count-size: 12px;
+  --pulse-setup-count-weight: 600;
+  --pulse-setup-steps-gap: var(--space-2);
+  --pulse-setup-step-gap: 10px;
+  --pulse-setup-step-padding-y: 10px;
+  --pulse-setup-step-padding-x: var(--space-3);
+  --pulse-setup-step-radius: var(--radius-sm);
+  --pulse-setup-step-font: var(--font-sans);
+  --pulse-setup-step-size: 14px;
+  --pulse-setup-step-weight: 600;
+  --pulse-setup-duration: 150ms;
+  --pulse-setup-easing: ease;
+  --pulse-setup-hover-x: 2px;
+  --pulse-setup-touch-size: 44px;
+  --pulse-setup-dot-size: 20px;
+  --pulse-setup-dot-radius: var(--radius-full);
+  --pulse-setup-dot-border-width: 2px;
+  --pulse-setup-no-shrink: 0;
+  --pulse-setup-done-ink: #fff;
+  --pulse-setup-done-size: 11px;
+  --pulse-setup-done-weight: 900;
+  --pulse-setup-done-opacity: 0.6;
+  --pulse-setup-label-flex: 1;
+  --pulse-setup-meta-size: 11px;
+  --pulse-setup-meta-weight: 500;
+  --pulse-setup-meta-max-width: 32%;
+  --pulse-setup-zero: 0px;
+  --pulse-setup-focus-width: 2px;
+  --pulse-setup-focus-offset: 3px;
+  --pulse-setup-sr-size: 1px;
+  --pulse-setup-sr-margin: -1px;
+  --pulse-setup-sr-inset: 50%;
+}

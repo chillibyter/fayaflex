@@ -35,4 +35,8 @@ For IntensityBar, the user explicitly chose the supplied CSS behavior: gradient 
 
 **Why:** Both alternatives were explained; retain that choice while respecting reduced-motion preferences and clamping finite inputs.
 
+Setup-strip completion uses the existing server-backed health, team and meaningful-activity status, not clicks or new local milestone flags. Only its dismissal preference is device-local and account-scoped.
+
+**Why:** The three-step setup checklist is not a redefinition of the existing meaningful-activity activation metric. Keeping those separate avoids silently changing historical analytics or competing with durable milestone work.
+
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.
