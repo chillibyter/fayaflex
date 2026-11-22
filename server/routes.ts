@@ -7,6 +7,8 @@ import { registerOctoberCampaignRoutes } from "./octoberCampaignRoutes";
 import { registerTimelineAnnouncementRoutes } from "./timelineAnnouncementRoutes";
 import { registerBoxingCorrectionRoutes } from "./boxingCorrectionRoutes";
 import { registerGrowthReviewRoutes } from "./growthReviewRoutes";
+import { registerTeamEventRoutes } from "./teamEventRoutes";
+import { startTeamEventCollector } from "./teamEventCollector";
 import { observeSyncAttempt } from "./syncAttempt";
 import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
@@ -247,6 +249,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerTimelineAnnouncementRoutes(app);
   registerBoxingCorrectionRoutes(app);
   registerGrowthReviewRoutes(app);
+  registerTeamEventRoutes(app);
+  startTeamEventCollector();
   app.use(["/api/devices/sync", "/api/garmin/sync"], observeSyncAttempt);
   startOctoberCampaignScheduler();
   startOctoberPushCampaignScheduler();

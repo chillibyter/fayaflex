@@ -44,3 +44,9 @@ LogSheet has only Sync and Log manually. The user explicitly removed “Start a 
 **Why:** Do not imply that FayaFlex starts recording, or add watch-recording guidance or a new recorder without a separate request.
 
 **How to apply:** Touch at most ten files per task; ask before splitting larger work or adding any package. Report at most five bullets, name changed files, and verify the running surface in light and dark mode. Preserve user data; obtain written migration approval before destructive changes. Use the supplied Edition 04 design assets and tokens, not invented replacements. The linked Claude artifact required sign-in; use the user's uploaded design-system ZIP instead.
+
+Team-event rollout establishes a silent baseline, then announces observed changes rather than reconstructing historical rank movement. Collection must not send pushes or expose team events outside current membership.
+
+**Why:** Existing standings describe current rank, not when a team moved. Launching the new feed should not flood members with old joins and records or claim that one participant caused a team-wide ranking change.
+
+**How to apply:** Treat rank changes as observed standings changes, preserve existing scoring rules, and distinguish the event collector from notification delivery and member-authored posts.

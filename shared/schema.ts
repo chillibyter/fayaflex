@@ -857,6 +857,27 @@ export const insertTeamMessageSchema = createInsertSchema(teamMessages).omit({
 export type InsertTeamMessage = z.infer<typeof insertTeamMessageSchema>;
 
 // Feed posts table — user-created posts (text + optional image), shown in the "For You" feed
+// Append-only team events are separate from member-authored posts.
+export const teamFeedEvents = pgTable("team_feed_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventKey: text("event_key").notNull().unique(),
+  teamId: varchar("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  actorId: varchar("actor_id").references(() => users.id, { onDelete: "set null" }),
+  kind: varchar("kind", { length: 30 }).notNull(),
+  title: text("title").notNull(),
+  detail: text("detail").notNull(),
+  occurredAt: timestamp("occurred_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, table => [index("team_feed_events_page_idx").on(table.teamId, table.occurredAt, table.id)]);
+
+// Last observed source state, not a copy of user data or a database backup.
+export const teamEventObservations = pgTable("team_event_observations", {
+  key: text("key").primaryKey(),
+  value: integer("value").notNull(),
+  revision: integer("revision").notNull().default(0),
+  observedAt: timestamp("observed_at").notNull(),
+});
+
 export const feedPosts = pgTable("feed_posts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id")
