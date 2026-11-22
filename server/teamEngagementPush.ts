@@ -7,6 +7,7 @@ import { endCutoff, sastToday } from "./globalChallengeLogic";
 import { sendPushToUser } from "./pushService";
 import { engagementWindow } from "./pushCadence";
 import { deadlineMinutes, closeRankGap } from "./engagementRules";
+import { buildEngagementNotification } from "./engagementTemplates";
 
 let running = false;
 export async function runTeamEngagement(now = new Date()) {
@@ -22,22 +23,19 @@ export async function runTeamEngagement(now = new Date()) {
       const { scores } = await db.transaction(tx => standings(tx, challenge, now));
       for (let i = 0; i < scores.individuals.length; i++) {
         const member = scores.individuals[i];
-        const url = `/global-challenges/${challenge.id}`;
         const minutes = deadlineMinutes(remaining);
         if (minutes !== null) {
-          await sendPushToUser(member.userId, {
-            type: "challengeDeadline", title: "Your challenge is ending",
-            body: `${challenge.title} ends in about ${minutes} minutes. Check your final standings.`,
-            url, data: { engagementKey: `deadline:${challenge.id}` },
-          });
+          await sendPushToUser(member.userId, buildEngagementNotification({
+            type: "challengeDeadline", challengeId: challenge.id, challengeName: challenge.title,
+            minutes, key: `deadline:${challenge.id}`,
+          }));
         } else if (now.getUTCHours() + 2 >= 12 && remaining > 125*60000 && member.calories > 0) {
           const cue = closeRankGap(scores.individuals,i);
           if (cue) {
-            await sendPushToUser(member.userId, {
-              type: "closeRank", title: "A close challenge race",
-              body: `You're ${cue.gap} cal behind #${cue.rank} in ${challenge.title}. View the latest standings.`,
-              url, data: { engagementKey: `gap:${challenge.id}:${day}` },
-            });
+            await sendPushToUser(member.userId, buildEngagementNotification({
+              type: "closeRank", challengeId: challenge.id, challengeName: challenge.title,
+              gap: cue.gap, rank: cue.rank, key: `gap:${challenge.id}:${day}`,
+            }));
           }
         }
       }
@@ -55,12 +53,10 @@ export async function runTeamEngagement(now = new Date()) {
         AND a.created_at <= ${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'
       ORDER BY recipient,team,actor LIMIT 1000`);
     for (const p of peers.rows as any[]) {
-      await sendPushToUser(p.recipient, {
-        type: "teammateActivity", title: "Your team is moving",
-        body: `A teammate recorded activity today in ${p.team_name}. Check your team's progress.`,
-        url: `/teams/${p.team}`,
-        data: { engagementKey: `teammate:${p.team}:${p.actor}:${day}` },
-      });
+      await sendPushToUser(p.recipient, buildEngagementNotification({
+        type: "teammateActivity", teamId: p.team, teamName: p.team_name,
+        key: `teammate:${p.team}:${p.actor}:${day}`,
+      }));
     }
   } finally { running = false; }
 }

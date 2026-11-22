@@ -1,10 +1,13 @@
 import { sql } from "drizzle-orm";
 import { db } from "./db";
-import { appNotifications } from "../shared/schema";
+import { appNotifications, pushEngagementClaims } from "../shared/schema";
 
 export const engagementTypes = new Set(["dailyReminder", "rankChange", "teammateActivity", "closeRank", "challengeDeadline"]);
+export const ENGAGEMENT_DAILY_LIMIT = 2;
 export function cadenceBlocked(row: { today: unknown; recent: unknown; duplicate: unknown }) {
-  return Number(row.today) >= 3 || row.recent === true || row.duplicate === true;
+  const count = Number(row.today);
+  return !Number.isSafeInteger(count) || count < 0 ||
+    count >= ENGAGEMENT_DAILY_LIMIT || row.recent === true || row.duplicate === true;
 }
 export function engagementWindow(now = new Date()) {
   const local = new Date(now.getTime() + 2 * 3600000);
@@ -15,16 +18,24 @@ export function engagementWindow(now = new Date()) {
 
 /** Reserve before contacting providers. Failed/uncertain sends consume cadence
  * and are not retried. Advisory lock serializes concurrent scheduler instances.
- * Existing notification rows provide the durable claim; no schema required.
+ * Separate delivery claims survive inbox deletion. Existing inbox history is
+ * adopted under the same lock, so rollout does not reset known prior sends.
  */
 export async function reserveEngagement(userId: string, payload: {
   type: string; title: string; body: string; url?: string; data?: Record<string, string>;
 }, now = new Date(), database: Pick<typeof db, "transaction"> = db) {
   const window = engagementWindow(now);
-  if (!window.allowed) return false;
+  if (!window.allowed || !engagementTypes.has(payload.type)) return false;
   const key = payload.data?.engagementKey || `${payload.type}:${window.day}`;
   return database.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`engagement:${userId}`}))`);
+    await tx.execute(sql`
+      INSERT INTO push_engagement_claims (id,user_id,type,engagement_key,reserved_at)
+      SELECT id,user_id,type,coalesce(data->>'engagementKey',type || ':' ||
+        ((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Johannesburg')::date::text),created_at
+      FROM app_notifications WHERE user_id=${userId}
+        AND type IN ('dailyReminder','rankChange','teammateActivity','closeRank','challengeDeadline')
+      ON CONFLICT (id) DO NOTHING`);
     if (payload.type !== "challengeDeadline") {
       // Leave room for the final reminder instead of spending its cadence slot
       // on a routine nudge in the hours immediately before it.
@@ -39,16 +50,19 @@ export async function reserveEngagement(userId: string, payload: {
       if (due.rows.length) return false;
     }
     const result = await tx.execute(sql`
-      SELECT count(*) FILTER (WHERE created_at >= ${window.dayStart.toISOString()}::timestamptz AT TIME ZONE 'UTC')::int AS today,
-        bool_or(created_at > ${new Date(now.getTime()-4*3600000).toISOString()}::timestamptz AT TIME ZONE 'UTC') AS recent,
-        bool_or(data->>'engagementKey'=${key}) AS duplicate
-      FROM app_notifications WHERE user_id=${userId}
-        AND type IN ('dailyReminder','rankChange','teammateActivity','closeRank','challengeDeadline')`);
+      SELECT count(*) FILTER (WHERE reserved_at >= ${window.dayStart.toISOString()}::timestamptz AT TIME ZONE 'UTC')::int AS today,
+        bool_or(reserved_at > ${new Date(now.getTime()-4*3600000).toISOString()}::timestamptz AT TIME ZONE 'UTC') AS recent,
+        bool_or(engagement_key=${key}) AS duplicate
+      FROM push_engagement_claims WHERE user_id=${userId}`);
     const row = result.rows[0];
     if (cadenceBlocked(row as any)) return false;
+    const [claim] = await tx.insert(pushEngagementClaims).values({
+      userId, type: payload.type, engagementKey: key, reservedAt: now,
+    }).returning({ id: pushEngagementClaims.id });
     await tx.insert(appNotifications).values({
+      id: claim.id,
       userId, type: payload.type, title: payload.title, body: payload.body,
-      link: payload.url ?? null, data: { ...payload.data, engagementKey: key },
+      link: payload.url ?? null, data: { ...payload.data, engagementKey: key }, createdAt: now,
     });
     return true;
   });

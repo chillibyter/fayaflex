@@ -486,6 +486,18 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 // In-app notifications center — a persistent log of every alert sent to the user
 // (push notifications, reactions, comments, team activity, monthly winners, etc.).
 // Separate from `notifications` (which holds daily motivational messages).
+// Delivery reservations survive inbox deletion; never FK these to inbox rows.
+export const pushEngagementClaims = pgTable("push_engagement_claims", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: varchar("type", { length: 50 }).notNull(),
+  engagementKey: text("engagement_key").notNull(),
+  reservedAt: timestamp("reserved_at").notNull(),
+}, table => [
+  index("push_engagement_claims_user_time").on(table.userId, table.reservedAt),
+  index("push_engagement_claims_user_key").on(table.userId, table.engagementKey),
+]);
+
 export const appNotifications = pgTable("app_notifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id")

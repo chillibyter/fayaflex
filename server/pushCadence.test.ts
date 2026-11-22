@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cadenceBlocked, engagementWindow } from "./pushCadence";
+import { cadenceBlocked, engagementWindow, reserveEngagement, ENGAGEMENT_DAILY_LIMIT } from "./pushCadence";
 import { pushDestination } from "../client/src/lib/pushDestination";
 import { notificationPrefsSchema } from "../shared/schema";
 import { deadlineMinutes, closeRankGap } from "./engagementRules";
@@ -26,8 +26,19 @@ test("SAST quiet hours include midnight and stop at 22:00", () => {
   assert.equal(engagementWindow(new Date("2026-10-26T23:30:00Z")).day,"2026-10-27");
 });
 test("daily cap, cooldown and durable duplicates independently suppress", () => {
+  assert.equal(ENGAGEMENT_DAILY_LIMIT, 2);
   assert.equal(cadenceBlocked({today:0,recent:null,duplicate:null}),false);
-  for (const row of [{today:3,recent:false,duplicate:false},{today:1,recent:true,duplicate:false},{today:0,recent:false,duplicate:true}]) assert.equal(cadenceBlocked(row),true);
+  assert.equal(cadenceBlocked({today:1,recent:false,duplicate:false}),false);
+  for (const row of [{today:2,recent:false,duplicate:false},{today:3,recent:false,duplicate:false},
+    {today:1,recent:true,duplicate:false},{today:0,recent:false,duplicate:true},
+    {today:undefined,recent:false,duplicate:false},{today:-1,recent:false,duplicate:false}]) assert.equal(cadenceBlocked(row),true);
+});
+test("quiet hours and non-engagement types never reserve a delivery slot", async () => {
+  const database = { transaction: async () => { throw new Error("Unexpected database access"); } } as any;
+  assert.equal(await reserveEngagement("user", { type: "teammateActivity", title: "Hi", body: "Hi" },
+    new Date("2026-11-22T20:00:00Z"), database), false);
+  assert.equal(await reserveEngagement("user", { type: "teamMessage", title: "Hi", body: "Hi" },
+    new Date("2026-11-22T10:00:00Z"), database), false);
 });
 test("destinations preserve specific screens without accepting external links", () => {
   for (const path of ["/teams/abc","/global-challenges/xyz","/leaderboard","/track?tab=devices","/messages/abc"]) {
