@@ -73,7 +73,7 @@ export default function TeamCard({
 
   return (
     <article className="performance-card" data-testid={`card-team-${teamId}`}>
-      <Link href={`/teams/${teamId}`} className="performance-board" aria-label={`Open ${name} team`}>
+      <Link href={`/teams/${teamId}`} className="performance-board">
         <div className="performance-card-top">
           <div className="performance-team-button">
             <span className="performance-team-copy">
@@ -82,7 +82,7 @@ export default function TeamCard({
             </span>
             <ArrowUpRight size={17} aria-hidden="true" />
           </div>
-          <div className={`performance-rank performance-rank-${rank}`} aria-label={`Rank ${rank}`}>
+          <div className={`performance-rank performance-rank-${rank}`}>
             <span className="performance-rank-label">Rank</span>
             <span className="performance-rank-number"><span>#</span>{rank}</span>
           </div>
@@ -98,7 +98,7 @@ export default function TeamCard({
       <div className="performance-lower">
         <div className="performance-members">
           <span className="performance-members-label"><Users size={14} aria-hidden="true" /> {memberCount}/{MAX_TEAM_MEMBERS} members</span>
-          <div className="performance-avatars" aria-label={`${memberCount} team members`}>
+          <div className="performance-avatars" role="group" aria-label={`${memberCount} team members`}>
             {memberAvatars.slice(0, 4).map((member) => <MemberBubble key={member.id} member={member} />)}
             {extraMembers > 0 && <span className="performance-avatar performance-avatar-extra">+{extraMembers}</span>}
           </div>

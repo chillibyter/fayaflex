@@ -105,9 +105,9 @@ export default function TeamLeaderboardCard({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <h4 className="font-semibold truncate text-sm sm:text-base" data-testid={`text-team-name-${rank}`}>
+          <h3 className="font-semibold truncate text-sm sm:text-base" data-testid={`text-team-name-${rank}`}>
             {name}
-          </h4>
+          </h3>
           {getMedal3D(rank)}
         </div>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">

@@ -109,8 +109,8 @@ test("Teams pairs all four truthful monthly metrics and keeps existing team acti
   await expect(card.getByRole("group", { name: "Workout days", exact: true })).toContainText("Your workout days: 3");
   await expect(card.getByRole("group", { name: "Active member-days", exact: true })).toContainText("Your active days: 4");
   await expect(card).not.toContainText("Total workouts");
-  await expect(card.getByLabel("Rank 3", { exact: true })).toBeVisible();
-  await expect(card.getByRole("link", { name: "Open Morning Crew team" })).toHaveAttribute("href", "/teams/team-one");
+  await expect(card.locator(".performance-rank")).toHaveText("Rank#3");
+  await expect(card.getByRole("link", { name: /Team scorecard.*Morning Crew.*Rank/ })).toHaveAttribute("href", "/teams/team-one");
   await expect(card.getByTestId("link-team-chat-team-one")).toHaveAttribute("href", "/teams/team-one#chat");
   await expect(card.getByTestId("button-victory-wall")).toHaveAttribute("href", "/teams/team-one/victory-wall");
   await card.getByTestId("button-invite-members").focus();

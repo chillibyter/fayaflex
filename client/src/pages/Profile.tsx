@@ -478,7 +478,7 @@ export default function Profile() {
             </button>
           )}
 
-          <h2 className="text-2xl font-bold mt-4" data-testid="text-user-name">{getUserFullName()}</h2>
+          <h1 className="text-2xl font-bold mt-4" data-testid="text-user-name">{getUserFullName()}</h1>
           <p className="text-white/80 text-sm" data-testid="text-member-since">
             Member since {user?.createdAt ? format(new Date(user.createdAt), 'MMM yyyy') : 'Unknown'}
           </p>
@@ -553,10 +553,10 @@ export default function Profile() {
                         : <MapPin className="h-6 w-6 text-white" />}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-semibold flex items-center gap-2">
+                      <h2 className="font-semibold flex items-center gap-2">
                         <span className="truncate">{getScopeDisplayName()}</span>
                         <span className="text-xs text-muted-foreground">Ranking</span>
-                      </h3>
+                      </h2>
                       <p className="text-sm text-muted-foreground">
                         {(() => {
                           const total = scopedRankData?.total || dashboardStats?.totalActiveUsers;
@@ -624,10 +624,10 @@ export default function Profile() {
 
         {/* My Tracking — quick jump into manual logging or device sync. */}
         <div className="mb-6">
-          <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
+          <h2 className="text-base font-semibold mb-3 flex items-center gap-2">
             <ActivityIcon className="h-4 w-4 text-primary" />
             My Tracking
-          </h3>
+          </h2>
           <div className="grid grid-cols-2 gap-3">
             <Link href="/track">
               <Card className="hover-elevate cursor-pointer" data-testid="link-profile-track">
@@ -671,10 +671,10 @@ export default function Profile() {
         {challenges.length > 0 && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-semibold flex items-center gap-2">
+              <h2 className="text-base font-semibold flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-orange-500" />
                 My Challenges
-              </h3>
+              </h2>
               <Link href="/challenges">
                 <Button variant="ghost" size="sm" className="text-xs">
                   View All <ChevronRight className="h-3 w-3 ml-1" />
@@ -737,7 +737,7 @@ export default function Profile() {
 
         {teams.length > 0 && (
           <div className="mb-6">
-            <h3 className="text-base font-semibold mb-3">My Teams</h3>
+            <h2 className="text-base font-semibold mb-3">My Teams</h2>
             <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4">
               {teams.map((team) => (
                 <Link key={team.id} href={`/teams/${team.id}`}>

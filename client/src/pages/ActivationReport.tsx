@@ -60,7 +60,7 @@ export default function ActivationReport() {
   const status = report.error instanceof ProgressRequestError ? report.error.status : undefined;
 
   return (
-    <main
+    <div
       className="min-h-dvh"
       style={{
         background: "var(--bg)",
@@ -218,6 +218,6 @@ export default function ActivationReport() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

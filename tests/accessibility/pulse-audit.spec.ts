@@ -37,6 +37,13 @@ async function scan(page: Page, info: TestInfo, stage: string) {
       ["button-name", "link-name"].includes(rule.id)),
     "Icon controls and links must have accessible names").toEqual([]);
   }
+  if (process.env.PULSE_AUDIT_STRUCTURE === "1") {
+    expect(result.violations.filter((rule: { id: string }) =>
+      ["aria-prohibited-attr", "label-content-name-mismatch", "heading-order",
+        "landmark-main-is-top-level", "landmark-no-duplicate-main",
+        "landmark-unique", "page-has-heading-one"].includes(rule.id)),
+    "Page headings, landmarks and team labels must have valid structure").toEqual([]);
+  }
 }
 
 test.beforeEach(async ({ page }, info) => {
