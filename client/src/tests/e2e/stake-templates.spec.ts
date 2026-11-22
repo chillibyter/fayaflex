@@ -7,7 +7,9 @@ async function fixture(page: Page, team = false) {
   await page.addInitScript(id => {
     for (const key of ["onboarding_seen", "profile_gate_complete", "pulse_setup_dismissed"])
       localStorage.setItem(`fayaflex_${key}_${id}`, "true");
-    Object.defineProperty(window, "umami", { value: { track() {} } });
+    const events: unknown[] = [];
+    Object.assign(window, { stakeEvents: events });
+    Object.defineProperty(window, "umami", { value: { track(name: string, data: unknown) { events.push({ name, data }); } } });
   }, userId);
   await page.route("**/api/**", async route => {
     const req = route.request();
@@ -71,6 +73,29 @@ test("all seven noncash templates prefill only review fields and never POST", as
     expect(state.posts).toEqual([]);
   }
   expect(state.reads).toBe(0);
+});
+
+test("creation telemetry measures only a confirmed stake and prevents pending duplicate submission", async ({ page }) => {
+  const state = await fixture(page);
+  state.fail = true;
+  await host(page);
+  await title(page).fill("Private stake title");
+  const events = () => page.evaluate(() => (window as any).stakeEvents.filter((event: any) => event.name === "stake_set"));
+  await submit(page).click();
+  await expect.poll(() => state.posts.length).toBe(1);
+  await expect(submit(page)).toBeEnabled();
+  expect(await events()).toEqual([]);
+  state.fail = false;
+  state.hold = true;
+  await submit(page).click();
+  await expect.poll(() => state.posts.length).toBe(2);
+  await expect(submit(page)).toBeDisabled();
+  expect(await events()).toEqual([]);
+  state.releases.forEach(release => release());
+  await expect.poll(events).toEqual([{ name: "stake_set", data: { location: "stake" } }]);
+  await page.getByTestId("button-create-stake").click();
+  expect(await events()).toHaveLength(1);
+  expect(state.posts).toHaveLength(2);
 });
 
 test("custom, back, Escape and overwrite cancellation preserve edited draft and focus", async ({ page }) => {

@@ -9,6 +9,32 @@ test("all ten event names are defined, unique, and accepted", () => {
   assert.equal(safePulseEnvelope("$autocapture", {}, "production"), null);
 });
 
+test("the ten families map confirmed categorical outcomes without private values", () => {
+  const cases = [
+    ["auth_completed", { method: "password", intent: "signup" }, "signup"],
+    ["health_connected", { provider: "apple_health" }, "health_connect"],
+    ["activity_logged", { source: "manual" }, "activity_logged"],
+    ["post_created", { location: "team_feed" }, "post_created"],
+    ["reaction_added", { reaction: "fire" }, "reaction_added"],
+    ["health_sync_completed", { provider: "android_health" }, "sync_success"],
+    ["health_sync_failed", { reason: "upload_failed" }, "sync_fail"],
+    ["challenge_created", { role: "owner" }, "challenge_created"],
+    ["global_challenge_entry_succeeded", { entry_type: "individual" }, "challenge_joined"],
+    ["stake_set", { location: "stake" }, "stake_set"],
+  ] as const;
+  for (const [name, properties, expected] of cases) {
+    const mapped = pulseFromExistingEvent(name, { ...properties, email: "private@example.test", calories: 999, teamId: "private-id" });
+    assert.equal(mapped?.event, expected);
+    const envelope = safePulseEnvelope(mapped!.event, mapped!.properties, "production")!;
+    assert.equal(envelope.environment, "production");
+    for (const forbidden of ["email", "calories", "teamId"]) assert.equal(envelope[forbidden], undefined);
+  }
+  for (const event of ["auth_failed", "health_connect_started", "global_challenge_entry_started",
+    "global_challenge_entry_failed", "post_failed", "reaction_removed", "stake_failed", "challenge_failed"]) {
+    assert.equal(pulseFromExistingEvent(event), null);
+  }
+});
+
 test("only approved categorical properties survive", () => {
   assert.deepEqual(cleanPulseProperties({
     source: "manual", provider: "apple_health", calories: 1000, email: "private@example.test",

@@ -5,6 +5,12 @@ description: Interpretation and privacy constraints for activation, auth and hea
 
 Treat website journey events as website evidence, not a census of native usage. Keep payloads categorical and exclude member identifiers, free-form errors, invitation codes and raw health measurements.
 
+The user confirmed the brief's ten event families as the instrumentation checklist, in lieu of a separate measurement rubric. Verify source outcomes first, then compiled-build payloads as a separately approved part.
+
+**Why:** Existing browser journey helpers can filter to older event prefixes; checking those filtered arrays cannot establish delivery of newly named Pulse events.
+
+**How to apply:** Inspect the full capture stream for the requested event family. Keep source-call assertions distinct from SDK transport and stored ingestion evidence.
+
 The user approved adding PostHog alongside existing reporting for the Pulse rollout, with autocapture and session replay disabled and only categorical explicit events.
 
 **Why:** The new design-system brief explicitly calls for verified event ingestion; this permission supersedes the earlier warning against silently adding another tracker, not the privacy constraints.

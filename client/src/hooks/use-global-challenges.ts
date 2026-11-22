@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Challenge, GlobalChallengeDetails, GlobalChallengeInput, GlobalChallengesResponse } from "@shared/globalChallenge";
 import { useAuth } from "@/hooks/use-auth";
+import { trackEvent } from "@/lib/analytics";
 
 export type GlobalChallenge = Challenge;
 export type ChallengeInput = GlobalChallengeInput;
@@ -45,6 +46,11 @@ export function useGlobalChallengeAction() {
       return text ? JSON.parse(text) : null;
     },
     onSuccess: async (result, _variables, context) => {
+      // Creation is a confirmed saved draft, not publication, editing or entry.
+      if (_variables.method === "POST" && _variables.path === "" &&
+          typeof result?.challenge?.id === "string" && result.challenge.id) {
+        trackEvent("challenge_created", { location: "challenge", role: "owner" });
+      }
       // Patch only the initiating account's cache and cancel stale reads.
       if (context?.userId && result?.challenge?.id &&
           Object.prototype.hasOwnProperty.call(result, "entry") &&

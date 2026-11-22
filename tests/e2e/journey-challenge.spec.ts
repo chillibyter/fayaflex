@@ -16,6 +16,8 @@ function createState() {
       createdAt: "2026-01-01T12:00:00.000Z", finalizedAt: null,
     },
     owner: false,
+    createFailures: 0,
+    creations: 0,
     includeDraft: false,
     ownerReads: 0,
     entry: null as Entry | null,
@@ -48,6 +50,7 @@ async function installJourney(page: Page, state: State) {
   await page.addInitScript((id) => {
     localStorage.setItem(`fayaflex_onboarding_seen_${id}`, "true");
     localStorage.setItem(`fayaflex_profile_gate_complete_${id}`, "true");
+    localStorage.setItem(`fayaflex_activation_deferred_${id}`, "true");
     const events: Array<{ name: string; data: Record<string, string> }> = [];
     Object.assign(window, { journeyEvents: events, umami: { track: (name: string, data: Record<string, string>) => { events.push({ name, data }); } } });
   }, userId);
@@ -57,6 +60,11 @@ async function installJourney(page: Page, state: State) {
     if (path === "/api/auth/user") return json(route, { id: userId, username: "Journey member", firstName: "Journey", townId: "journey-town" });
     if (path === "/api/activities") return json(route, [{ id: "existing-activity", date: "2026-01-01", calories: 100 }]);
     if (path === "/api/global-challenges") {
+      if (request.method() === "POST") {
+        state.creations++;
+        if (state.createFailures-- > 0) return json(route, { message: "Could not save" }, 503);
+        return json(route, { challenge: state.challenge }, 201);
+      }
       if (state.listFailures-- > 0) return json(route, { message: "Private account error must not reach analytics" }, 503);
       return json(route, { challenges: [state.challenge, ...(state.includeDraft ? [{ ...state.challenge, id: "private-draft", title: "Private owner draft", status: "draft", phase: "draft" }] : [])], canManage: state.owner, currentUserId: userId });
     }
@@ -148,6 +156,38 @@ test("list to individual entry has one measured start/success, no duplicates, an
   expect(events[0].data.location).toBe("challenge_list");
   expect(events[1].data.location).toBe("challenge_detail");
   assertSafeEvents(events);
+});
+
+test("creation telemetry measures a saved challenge once, not failed saves or reloads", async ({ page }) => {
+  const state = createState();
+  state.owner = true;
+  state.createFailures = 1;
+  await installJourney(page, state);
+  await page.goto("/global-challenges");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Private test challenge");
+  await page.getByLabel("Starts (SAST)").fill("2099-10-01");
+  await page.getByLabel("Ends inclusive (SAST)").fill("2099-10-14");
+  const save = page.getByRole("button", { name: "Save challenge", exact: true });
+  await save.click();
+  await expect(page.getByText("Could not save challenge", { exact: true })).toBeVisible();
+  const creations = () => page.evaluate(() => (window as unknown as { journeyEvents: Event[] }).journeyEvents
+    .filter(event => event.name === "challenge_created"));
+  expect(await creations()).toEqual([]);
+  await save.click();
+  await expect.poll(creations).toEqual([{ name: "challenge_created", data: { location: "challenge", role: "owner" } }]);
+  expect(state.creations).toBe(2);
+  await expect(page).toHaveURL(new RegExp(`/global-challenges/${challengeId}$`));
+  await page.reload();
+  await expect(page.getByText("Journey challenge", { exact: true })).toBeVisible();
+  expect(await creations()).toEqual([]);
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(theme => {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    }, theme);
+    await page.screenshot({ path: `/tmp/event-challenge-${theme}.png` });
+  }
 });
 
 test("entry failure stays unentered, offers refresh and retry, and succeeds only after a new response", async ({ page }) => {

@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { trackEvent } from "@/lib/analytics";
 
 type TeamOption = { id: string; name: string };
 
@@ -83,7 +84,10 @@ export default function CreateStakeDialog({ teams, lockedHostTeamId, trigger }: 
       });
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
+      if (typeof created?.id === "string" && created.id) {
+        trackEvent("stake_set", { location: "stake" });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/stakes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stakes/active"] });
       toast({
