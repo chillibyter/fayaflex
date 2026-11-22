@@ -294,7 +294,7 @@ export interface IStorage {
     imageUrl?: string | null,
     extras?: { routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
   ): Promise<FeedPost>;
-  getFeed(userId: string, limit?: number, offset?: number): Promise<FeedPostWithMeta[]>;
+  getFeed(userId: string, limit?: number, offset?: number, postIds?: string[]): Promise<FeedPostWithMeta[]>;
   deleteFeedPost(postId: string, userId: string): Promise<void>;
   likeFeedPost(postId: string, userId: string): Promise<void>;
   unlikeFeedPost(postId: string, userId: string): Promise<void>;
@@ -2265,7 +2265,8 @@ export class DatabaseStorage implements IStorage {
     return post;
   }
 
-  async getFeed(userId: string, limit: number = 30, offset: number = 0): Promise<FeedPostWithMeta[]> {
+  async getFeed(userId: string, limit: number = 30, offset: number = 0, requestedPostIds?: string[]): Promise<FeedPostWithMeta[]> {
+    if (requestedPostIds?.length === 0) return [];
     // Get all team-mates (including self) so we can show their posts
     const userTeamRows = await db
       .select({ teamId: teamMembers.teamId })
@@ -2290,7 +2291,8 @@ export class DatabaseStorage implements IStorage {
       .select({ post: feedPosts, user: users })
       .from(feedPosts)
       .innerJoin(users, eq(feedPosts.userId, users.id))
-      .where(visibleFeedPosts(visibleUserIds))
+      .where(and(visibleFeedPosts(visibleUserIds),
+        requestedPostIds ? inArray(feedPosts.id, requestedPostIds) : undefined))
       .orderBy(desc(feedPosts.createdAt))
       .limit(limit)
       .offset(offset);

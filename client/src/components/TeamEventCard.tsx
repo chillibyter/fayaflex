@@ -4,9 +4,13 @@ import { PulseEventFlameIcon, PulseEventTrophyIcon, PulseEventJoinIcon } from "@
 import "@/styles/pulse-team-event.css";
 
 export type TeamEventCardVariant = "default" | "flame" | "rank" | "join";
+export type TeamEventParticipant = { name: string } & (
+  | { userId: string; teamId?: never }
+  | { teamId: string; userId?: never }
+);
 export interface TeamEventCardProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   variant?: TeamEventCardVariant;
-  participant: { name: string; userId: string };
+  participant: TeamEventParticipant;
   eventText: string;
   meta: string;
   occurredAtISO: string;
@@ -31,6 +35,9 @@ export default function TeamEventCard({
   const titleId = `pulse-team-event-${useId().replace(/:/g, "")}`;
   const validTimestamp = timestampSchema.safeParse(occurredAtISO).success
     && Number.isFinite(Date.parse(occurredAtISO));
+  const participantHref = participant.teamId !== undefined
+    ? `/teams/${encodeURIComponent(participant.teamId)}`
+    : `/users/${encodeURIComponent(participant.userId)}/profile`;
   return (
     <article
       {...props}
@@ -48,8 +55,8 @@ export default function TeamEventCard({
       <div className="pulse-team-event__body">
         <Heading id={titleId} className="pulse-team-event__title">
           <strong>
-            <a href={`/users/${encodeURIComponent(participant.userId)}/profile`} className="pulse-team-event__participant">
-              {participant.name.trim() || "Unnamed participant"}
+            <a href={participantHref} className="pulse-team-event__participant">
+              {participant.name.trim() || (participant.teamId !== undefined ? "Unnamed team" : "Unnamed participant")}
             </a>
           </strong>{" "}{eventText}
         </Heading>

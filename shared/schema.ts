@@ -11,6 +11,7 @@ import {
   boolean,
   uniqueIndex,
   bigint,
+  check,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -903,6 +904,19 @@ export const feedPostsRelations = relations(feedPosts, ({ one, many }) => ({
   likes: many(feedPostLikes),
   comments: many(feedPostComments),
 }));
+
+export const teamFeedReactions = pgTable("team_feed_reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  postId: varchar("post_id").references(() => feedPosts.id, { onDelete: "cascade" }),
+  eventId: varchar("event_id").references(() => teamFeedEvents.id, { onDelete: "cascade" }),
+  reaction: varchar("reaction", { length: 10 }).notNull(),
+}, table => [
+  uniqueIndex("team_feed_reactions_post_user_unique").on(table.postId, table.userId),
+  uniqueIndex("team_feed_reactions_event_user_unique").on(table.eventId, table.userId),
+  check("team_feed_reactions_one_target", sql`(${table.postId} IS NULL) <> (${table.eventId} IS NULL)`),
+  check("team_feed_reactions_valid_value", sql`${table.reaction} IN ('strong', 'fire', 'clap')`),
+]);
 
 export type FeedPost = typeof feedPosts.$inferSelect;
 export const insertFeedPostSchema = createInsertSchema(feedPosts).omit({

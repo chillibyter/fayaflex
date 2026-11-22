@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import { postFailureMessage } from "@/lib/post-feedback";
 import { APP_STORE_URL, workoutShareText } from "@/lib/workout-share";
 import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
@@ -12,12 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { WorkoutPostCard, isAutoWorkoutPost, getWorkoutSummary } from "@/components/WorkoutPostCard";
-import { HighFiveButton } from "@/components/HighFiveButton";
+import TeamFeed from "@/components/TeamFeed";
 import { TeamBadge } from "@/components/TeamBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Heart,
   MessageCircle,
   Trash2,
   ImagePlus,
@@ -81,7 +80,9 @@ function displayName(u: FeedUser) {
 
 // ── Individual post card ────────────────────────────────────────────────────
 
-function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; currentUserId: string; isTopBurner?: boolean }) {
+function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
+  post: FeedPost; currentUserId: string; isTopBurner?: boolean; reactions: ReactNode;
+}) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [showComments, setShowComments] = useState(false);
@@ -92,26 +93,6 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
     queryKey: ["/api/feed/posts", post.id, "comments"],
     queryFn: () => apiRequest("GET", `/api/feed/posts/${post.id}/comments`).then((r) => r.json()),
     enabled: showComments,
-  });
-
-  const likeMutation = useMutation({
-    mutationFn: () => apiRequest("POST", `/api/feed/posts/${post.id}/like`).then((r) => r.json()),
-    onMutate: async () => {
-      await qc.cancelQueries({ queryKey: ["/api/feed"] });
-      const prev = qc.getQueryData<FeedPost[]>(["/api/feed"]);
-      qc.setQueryData<FeedPost[]>(["/api/feed"], (old) =>
-        (old ?? []).map((p) =>
-          p.id === post.id
-            ? { ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) }
-            : p
-        )
-      );
-      return { prev };
-    },
-    onError: (_err, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(["/api/feed"], ctx.prev);
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["/api/feed"] }),
   });
 
   const deleteMutation = useMutation({
@@ -446,14 +427,9 @@ function FeedCard({ post, currentUserId, isTopBurner }: { post: FeedPost; curren
   const actions = (
     <>
       <Separator />
-      <div className="flex items-center gap-1 px-3 py-2">
-        <HighFiveButton
-          liked={post.likedByMe}
-          count={post.likeCount}
-          disabled={likeMutation.isPending}
-          onClick={() => likeMutation.mutate()}
-          testId={`button-like-${post.id}`}
-        />
+      <div className="flex flex-wrap items-center gap-1 px-3 py-2">
+        {reactions}
+        <span className="text-xs text-muted-foreground">Earlier likes</span>
         <LikersPopover postId={post.id} count={post.likeCount} />
 
         <Button
@@ -886,6 +862,7 @@ function LikersPopover({ postId, count }: { postId: string; count: number }) {
           variant="ghost"
           size="sm"
           disabled={count === 0}
+          aria-label={`Earlier likes, ${count}`}
           data-testid={`button-likers-${postId}`}
           className="px-2 -ml-1"
         >
@@ -894,7 +871,7 @@ function LikersPopover({ postId, count }: { postId: string; count: number }) {
       </PopoverTrigger>
       <PopoverContent className="w-64 p-2" align="start">
         <div className="text-xs font-semibold text-muted-foreground px-3 py-1">
-          Liked by
+          Earlier likes by
         </div>
         {isLoading ? (
           <div className="text-sm text-muted-foreground p-2">Loading…</div>
@@ -927,37 +904,15 @@ function LikersPopover({ postId, count }: { postId: string; count: number }) {
 export default function ForYou() {
   const { user } = useAuth();
 
-  const { data: posts = [], isLoading, isError: feedError, refetch: refreshFeed, isFetching: refreshingFeed } = useQuery<FeedPost[]>({
-    queryKey: ["/api/feed"],
-    queryFn: () => apiRequest("GET", "/api/feed").then((r) => r.json()),
-    refetchInterval: 30_000,
-  });
-
-  // Show the latest 6 posts by default and reveal older ones in batches of 6
-  // when the user taps "Show more" — keeps the initial feed light.
-  const [visibleCount, setVisibleCount] = useState(6);
-
   // Today's top calorie burner across the user's teams. The server figures
   // out who burned most today across everyone the user shares a team with;
   // we then highlight that user's most recent post on the feed (if any).
   const { data: topBurner } = useQuery<{ userId: string | null; calories: number }>({
-    queryKey: ["/api/feed/top-burner-today"],
+    queryKey: ["/api/feed/top-burner-today", user?.id],
     queryFn: () => apiRequest("GET", "/api/feed/top-burner-today").then((r) => r.json()),
     refetchInterval: 60_000,
+    enabled: !!user?.id,
   });
-
-  const topBurnerPostId = (() => {
-    const burnerId = topBurner?.userId;
-    if (!burnerId) return null;
-    // Find the most recent post by the top burner that was created today.
-    const today = new Date().toISOString().split("T")[0];
-    for (const p of posts) {
-      if (p.userId !== burnerId) continue;
-      if (p.createdAt && !p.createdAt.startsWith(today)) continue;
-      return p.id;
-    }
-    return null;
-  })();
 
   if (!user) return null;
 
@@ -974,58 +929,17 @@ export default function ForYou() {
         <ComposeBox currentUser={user} />
 
         {/* Feed */}
-        {isLoading ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} className="p-4 animate-pulse">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-full bg-muted" />
-                  <div className="space-y-1.5 flex-1">
-                    <div className="h-3 w-32 rounded bg-muted" />
-                    <div className="h-2.5 w-20 rounded bg-muted" />
-                  </div>
-                </div>
-                <div className="h-4 w-full rounded bg-muted mb-2" />
-                <div className="h-4 w-2/3 rounded bg-muted" />
-              </Card>
-            ))}
-          </div>
-        ) : feedError ? (
-          <Card className="p-6 space-y-3">
-            <p role="alert">Your timeline could not be loaded. A post you submitted may still have been saved.</p>
-            <Button variant="outline" disabled={refreshingFeed} onClick={() => void refreshFeed()}>{refreshingFeed ? "Refreshing…" : "Retry loading timeline"}</Button>
-          </Card>
-        ) : posts.length === 0 ? (
-          <Card className="p-8 text-center">
-            <p className="font-medium">Nothing here yet</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Be the first to share a workout update with your team!
-            </p>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {posts.slice(0, visibleCount).map((post) => (
-              <FeedCard
-                key={post.id}
-                post={post}
-                currentUserId={user.id}
-                isTopBurner={post.id === topBurnerPostId}
-              />
-            ))}
-            {posts.length > visibleCount && (
-              <div className="flex justify-center pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setVisibleCount((c) => c + 6)}
-                  data-testid="button-show-more-feed"
-                >
-                  Show more
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        <TeamFeed
+          currentUserId={user.id}
+          renderPost={(post, reactions, { isLatestPostToday }) => (
+            <FeedCard
+              post={post}
+              currentUserId={user.id}
+              isTopBurner={isLatestPostToday && post.userId === topBurner?.userId}
+              reactions={reactions}
+            />
+          )}
+        />
       </div>
     </div>
   );
