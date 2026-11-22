@@ -627,3 +627,41 @@
   --pulse-event-trophy-shine-stroke: 2;
   --pulse-event-join-plus-stroke: 1.5;
 }
+
+/* ReactionBar · supplied CSS, including white active text and emoji artwork. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --pulse-reaction-fill: var(--surface-sunken);
+  --pulse-reaction-ink: var(--ink-muted);
+  --pulse-reaction-hover-fill: var(--surface);
+  --pulse-reaction-active-fill: var(--brand);
+  --pulse-reaction-active-hover: var(--brand-deep);
+  --pulse-reaction-focus: var(--focus-ring);
+  --pulse-reaction-error-ink: var(--ink);
+}
+:root {
+  --pulse-reaction-active-ink: #fff;
+  --pulse-reaction-transparent: transparent;
+  --pulse-reaction-zero: 0px;
+  --pulse-reaction-gap: var(--space-1);
+  --pulse-reaction-padding: var(--space-1);
+  --pulse-reaction-radius: var(--radius-full);
+  --pulse-reaction-button-gap: 6px;
+  --pulse-reaction-button-padding-y: 6px;
+  --pulse-reaction-button-padding-x: var(--space-3);
+  --pulse-reaction-font: var(--font-sans);
+  --pulse-reaction-size: 13px;
+  --pulse-reaction-weight: 600;
+  --pulse-reaction-duration: 120ms;
+  --pulse-reaction-easing: ease;
+  --pulse-reaction-hover-scale: 1.05;
+  --pulse-reaction-emoji-size: 16px;
+  --pulse-reaction-emoji-leading: 1;
+  --pulse-reaction-focus-width: 2px;
+  --pulse-reaction-focus-offset: 3px;
+  --pulse-reaction-message-gap: var(--space-2);
+  --pulse-reaction-max-width: 100%;
+  --pulse-reaction-preview-height: 100dvh;
+  --pulse-reaction-preview-width: 560px;
+}
