@@ -35,6 +35,12 @@ Report sync transport success separately from source-data completeness.
 
 **How to apply:** Do not use sync-completed counts as evidence of calorie accuracy. Label individual discrepancy investigations separately from population analytics and distinguish historical checks from fresh production queries.
 
+Treat connection timestamps as connection metadata, not proof of a successful health sync. The home sync indicator only confirms outcomes observed for the current account and provider in the current session.
+
+**Why:** Connecting a source can initialize its timestamp before a verified health read. Reusing that timestamp as a green success signal would hide unknown or incomplete data.
+
+**How to apply:** Keep no-data, failed, interrupted and acknowledged outcomes distinct; a successful provider must not conceal another provider's failed attempt. Clear transient outcomes on account changes.
+
 Treat activation as positive recorded activity dated on or after signup, not merely connecting health or joining a team.
 
 **Why:** The growth review exposed that setup actions were being treated as first value. Earlier activation events used a different definition and must not be blended with the meaningful-activity definition.

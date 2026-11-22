@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Flame, Target, Trophy, ChevronRight } from "lucide-react";
 import ForYou from "@/pages/ForYou";
 import SetupProgressStrip from "@/components/SetupProgressStrip";
+import SyncStatusChip from "@/components/SyncStatusChip";
 import { useAuth } from "@/hooks/use-auth";
 import type { Team, Stake, Activity } from "@shared/schema";
 
@@ -35,7 +36,7 @@ type TeamRank = { rank: number; total: number };
  * Sits above the existing For-You feed so opening the app collapses the
  * "where do I stand right now" question into one screen.
  */
-function PulseStrip() {
+function PulseStrip({ currentUserId }: { currentUserId?: string }) {
   const { data: teams } = useQuery<TeamWithMembers[]>({
     queryKey: ["/api/teams"],
   });
@@ -74,6 +75,7 @@ function PulseStrip() {
   return (
     <div className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-b border-border">
       <div className="px-4 py-3 space-y-3 max-w-screen-lg mx-auto">
+        {currentUserId && <SyncStatusChip currentUserId={currentUserId} />}
         {/* Top row: team rank + today calorie ring */}
         <div className="flex items-center gap-3">
           <Link href="/leaderboard" className="flex-1">
@@ -171,7 +173,7 @@ export default function Home() {
           <SetupProgressStrip key={user.id} userId={user.id} />
         </div>
       )}
-      <PulseStrip />
+      <PulseStrip currentUserId={user?.id} />
       <div className="mx-auto max-w-screen-lg px-4 pt-4">
         <Link href="/global-challenges" className="block">
           <Card className="border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary">

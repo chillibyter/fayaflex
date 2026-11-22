@@ -16,6 +16,7 @@ import { Capacitor } from '@capacitor/core';
 import { Link } from 'wouter';
 import LogActivityDialog from '@/components/LogActivityDialog';
 import { formatHealthLastSync, healthFailureReason, HealthJourneyError, readHealthSyncOutcome, trackHealthSyncOutcome } from '@/lib/health-journey';
+import { beginSyncStatus } from '@/lib/sync-status';
 
 interface DeviceConnection {
   provider: string;
@@ -32,10 +33,12 @@ function GarminCard({
   devices,
   isNative,
   nativeProviderName,
+  userId,
 }: {
   devices: DeviceConnection[] | undefined;
   isNative: boolean;
   nativeProviderName: string;
+  userId?: string;
 }) {
   const { toast } = useToast();
 
@@ -49,6 +52,7 @@ function GarminCard({
   const isEnabled = garminStatus?.enabled ?? false;
 
   const syncMutation = useMutation({
+    onMutate: () => beginSyncStatus(userId, 'garmin_connect'),
     mutationFn: async () => {
       trackEvent('health_sync_started', { provider: 'garmin_connect', location: 'health_devices' });
       try {
@@ -59,7 +63,8 @@ function GarminCard({
         throw new HealthJourneyError('upload_failed', 'Garmin could not sync. Check your connection, then retry or reconnect Garmin.');
       }
     },
-    onSuccess: (outcome) => {
+    onSuccess: (outcome, _variables, finishStatus) => {
+      finishStatus?.(outcome);
       trackHealthSyncOutcome('garmin_connect', 'health_devices', outcome);
       toast(outcome === 'data_synced'
         ? { title: 'Synced!', description: 'Garmin data updated successfully.' }
@@ -70,7 +75,8 @@ function GarminCard({
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
     },
-    onError: (error) => {
+    onError: (error, _variables, finishStatus) => {
+      finishStatus?.('failed');
       trackEvent('health_sync_failed', { provider: 'garmin_connect', location: 'health_devices', reason: healthFailureReason(error), outcome: 'failed' });
       toast({ title: 'Sync failed', description: 'Could not confirm a Garmin sync. Check your connection and retry, or log activity manually.', variant: 'destructive' });
     },
@@ -298,6 +304,7 @@ export function HealthDevices() {
   const isConnected = getDeviceConnection()?.isConnected ?? false;
 
   const connectNativeMutation = useMutation({
+    onMutate: () => beginSyncStatus(currentUser?.id, providerName),
     mutationFn: async () => {
       trackEvent('health_connect_started', { provider: providerName, location: 'health_devices' });
       const provider = await healthService.getProviderName();
@@ -343,8 +350,9 @@ export function HealthDevices() {
         throw new HealthJourneyError('upload_failed', 'Could not finish connecting. Check your internet connection and retry, or log activity manually.');
       }
     },
-    onSuccess: (result) => {
+    onSuccess: (result, _variables, finishStatus) => {
       const { provider, outcome } = result;
+      finishStatus?.(outcome);
       trackEvent('health_connected', { provider, location: 'health_devices' });
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
@@ -360,7 +368,8 @@ export function HealthDevices() {
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
     },
-    onError: (error) => {
+    onError: (error, _variables, finishStatus) => {
+      finishStatus?.('failed');
       trackEvent('health_connect_failed', { provider: providerName, location: 'health_devices', reason: healthFailureReason(error) });
       toast({
         title: 'Connection failed',
@@ -371,6 +380,7 @@ export function HealthDevices() {
   });
 
   const syncMutation = useMutation({
+    onMutate: () => beginSyncStatus(currentUser?.id, providerName),
     mutationFn: async () => {
       trackEvent('health_sync_started', { provider: providerName, location: 'health_devices' });
       const provider = await healthService.getProviderName();
@@ -410,8 +420,9 @@ export function HealthDevices() {
         throw new HealthJourneyError('upload_failed', 'Could not upload health data. Check your internet connection and retry, or log activity manually.');
       }
     },
-    onSuccess: (result) => {
+    onSuccess: (result, _variables, finishStatus) => {
       const { provider, outcome } = result;
+      finishStatus?.(outcome);
       trackHealthSyncOutcome(provider, 'health_devices', outcome);
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
@@ -426,7 +437,8 @@ export function HealthDevices() {
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
     },
-    onError: (error) => {
+    onError: (error, _variables, finishStatus) => {
+      finishStatus?.('failed');
       trackEvent('health_sync_failed', { provider: providerName, location: 'health_devices', reason: healthFailureReason(error), outcome: 'failed' });
       toast({ title: 'Sync failed', description: error instanceof HealthJourneyError ? error.message : 'Could not confirm a sync. Retry or log activity manually.', variant: 'destructive' });
     },
@@ -692,6 +704,7 @@ export function HealthDevices() {
 
       {/* Garmin Connect card — always visible on all platforms */}
       <GarminCard
+        userId={currentUser?.id}
         devices={devices}
         isNative={isNativePlatform}
         nativeProviderName={providerName}

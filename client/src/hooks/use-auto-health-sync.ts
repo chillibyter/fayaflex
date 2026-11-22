@@ -6,6 +6,7 @@ import { apiRequest, queryClient } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/use-auth';
 import { createAutoHealthReporter, healthFailureReason, HealthJourneyError, readHealthSyncOutcome } from '@/lib/health-journey';
 import type { HealthProvider } from '@/lib/health-journey';
+import { beginSyncStatus, clearSyncStatus, type SyncOutcome } from '@/lib/sync-status';
 
 const FULL_SYNC_COOLDOWN_MS  = 5 * 60 * 1000; // 5 min between full 7-day syncs
 const TODAY_POLL_INTERVAL_MS = 60 * 1000;      // poll today's data every 60 seconds
@@ -18,6 +19,10 @@ export function useAutoHealthSync() {
   const todayIntervalRef  = useRef<ReturnType<typeof setInterval> | null>(null);
   const appActiveRef      = useRef(true);
   const reportOutcomeRef  = useRef(createAutoHealthReporter());
+  useEffect(() => {
+    const account = user?.id;
+    return () => { if (account) clearSyncStatus(account); };
+  }, [user?.id]);
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -44,12 +49,14 @@ export function useAutoHealthSync() {
 
     let attemptedProvider: HealthProvider | null = null;
     let stage: 'read_failed' | 'upload_failed' = 'read_failed';
+    let finishStatus: (outcome: SyncOutcome) => void = () => {};
     try {
       isTodaySyncingRef.current = true;
 
       const provider = await getProvider();
       if (!provider) return;
       attemptedProvider = provider;
+      finishStatus = beginSyncStatus(user.id, provider);
       if (provider === 'android_health' && !(await healthService.checkPermissions())) {
         throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed.');
       }
@@ -66,6 +73,7 @@ export function useAutoHealthSync() {
 
       if (!appActiveRef.current) return;
       if (healthData.length === 0 && detailedWorkouts.length === 0) {
+        finishStatus('no_new_data');
         reportOutcomeRef.current(provider, 'no_new_data');
         return;
       }
@@ -78,13 +86,16 @@ export function useAutoHealthSync() {
       });
 
       const outcome = await readHealthSyncOutcome(syncResponse);
+      finishStatus(outcome);
       reportOutcomeRef.current(provider, outcome);
       invalidateTodayQueries();
     } catch (error) {
+      finishStatus('failed');
       if (attemptedProvider) {
         reportOutcomeRef.current(attemptedProvider, 'failed', error instanceof HealthJourneyError ? healthFailureReason(error) : stage);
       }
     } finally {
+      finishStatus('interrupted');
       isTodaySyncingRef.current = false;
     }
   }, [user, getProvider, invalidateTodayQueries]);
@@ -106,6 +117,7 @@ export function useAutoHealthSync() {
 
     let attemptedProvider: HealthProvider | null = null;
     let stage: 'read_failed' | 'upload_failed' = 'read_failed';
+    let finishStatus: (outcome: SyncOutcome) => void = () => {};
     const rememberFullSync = () => {
       try { localStorage.setItem(LAST_FULL_SYNC_KEY, Date.now().toString()); } catch { /* Storage is optional. */ }
     };
@@ -115,6 +127,7 @@ export function useAutoHealthSync() {
       const provider = await getProvider();
       if (!provider) return;
       attemptedProvider = provider;
+      finishStatus = beginSyncStatus(user.id, provider);
       if (provider === 'android_health' && !(await healthService.checkPermissions())) {
         throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed.');
       }
@@ -130,6 +143,7 @@ export function useAutoHealthSync() {
 
       if (!appActiveRef.current) return;
       if (healthData.length === 0 && detailedWorkouts.length === 0) {
+        finishStatus('no_new_data');
         reportOutcomeRef.current(provider, 'no_new_data');
         rememberFullSync();
         return;
@@ -143,15 +157,18 @@ export function useAutoHealthSync() {
       });
 
       const outcome = await readHealthSyncOutcome(syncResponse);
+      finishStatus(outcome);
       reportOutcomeRef.current(provider, outcome);
       rememberFullSync();
       invalidateTodayQueries();
 
     } catch (error) {
+      finishStatus('failed');
       if (attemptedProvider) {
         reportOutcomeRef.current(attemptedProvider, 'failed', error instanceof HealthJourneyError ? healthFailureReason(error) : stage);
       }
     } finally {
+      finishStatus('interrupted');
       isFullSyncingRef.current = false;
     }
   }, [user, getProvider, invalidateTodayQueries]);

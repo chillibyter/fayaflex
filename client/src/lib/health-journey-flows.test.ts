@@ -254,7 +254,7 @@ test('auto skips web/unavailable/background and uses a bounded Android permissio
   const h = fixture();
   const { module } = await load('client/src/hooks/use-auto-health-sync.ts', h);
   const hook = module.useAutoHealthSync();
-  h.effects[0]();
+  h.effects.forEach(effect => effect());
   await flush();
   h.listener!({ isActive: false });
   await hook.syncNow(); await hook.syncToday();
@@ -367,7 +367,7 @@ test('auto full cooldown skips attempts and transitioning to background during a
   await hook.syncNow(); await hook.syncNow();
   assert.equal(h.calls.length, 1);
   assert.deepEqual(eventNames(h), ['health_sync_no_data']);
-  h.effects[0]();
+  h.effects.forEach(effect => effect());
   await flush();
   let finish!: (value: any[]) => void;
   h.health.getHealthData = async () => new Promise<any[]>(resolve => { finish = resolve; });
