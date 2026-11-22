@@ -66,9 +66,9 @@ function GarminCard({
     onSuccess: (outcome, _variables, finishStatus) => {
       finishStatus?.(outcome);
       trackHealthSyncOutcome('garmin_connect', 'health_devices', outcome);
-      toast(outcome === 'data_synced'
-        ? { title: 'Synced!', description: 'Garmin data updated successfully.' }
-        : { title: 'No new Garmin data', description: 'Data may already be synced. Sync your watch with Garmin Connect, then retry.' });
+      if (outcome === 'no_new_data') {
+        toast({ title: 'No new Garmin data', description: 'Data may already be synced. Sync your watch with Garmin Connect, then retry.' });
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
@@ -359,8 +359,6 @@ export function HealthDevices() {
       if (outcome === 'no_new_data') {
         trackEvent('health_sync_no_data', { provider, location: 'health_devices', outcome, operation: 'connect' });
         toast({ title: 'Connected — no new data', description: `No new data was returned from ${displayName}. Check sharing permissions and sync your device with its health app, then retry.` });
-      } else {
-        toast({ title: 'Connected!', description: `Successfully connected to ${displayName} and synced your fitness data` });
       }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
@@ -428,8 +426,6 @@ export function HealthDevices() {
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
       if (outcome === 'no_new_data') {
         toast({ title: 'No new data', description: `Data may already be synced. Check ${displayName} sharing permissions, sync your device with its health app, then retry.` });
-      } else {
-        toast({ title: 'Synced!', description: `Successfully synced data from ${displayName}` });
       }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
