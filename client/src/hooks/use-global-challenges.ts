@@ -14,7 +14,8 @@ export function useGlobalChallenges() {
   return useQuery<ChallengeList>({
     queryKey: [base, user?.id],
     queryFn: async () => (await apiRequest("GET", base)).json(),
-    enabled: !!user?.id, staleTime: 15000, refetchInterval: 30000,
+    // Re-verify even a recently cached account when switching back to it.
+    enabled: !!user?.id, staleTime: 0, refetchInterval: 30000,
   });
 }
 export function useGlobalChallenge(id: string) {
@@ -22,7 +23,7 @@ export function useGlobalChallenge(id: string) {
   return useQuery<ChallengeDetails>({
     queryKey: [`${base}/${id}`, user?.id],
     queryFn: async () => (await apiRequest("GET", `${base}/${encodeURIComponent(id)}`)).json(),
-    enabled: !!id && !!user?.id, staleTime: 15000, refetchInterval: 30000,
+    enabled: !!id && !!user?.id, staleTime: 0, refetchInterval: 30000,
   });
 }
 export function useMyTeams(enabled = true) {
@@ -44,9 +45,7 @@ export function useGlobalChallengeAction() {
       return text ? JSON.parse(text) : null;
     },
     onSuccess: async (result, _variables, context) => {
-      // The entry screen still writes its legacy unscoped cache key. Patch
-      // this hook's actual account key too, preserving immediate confirmation
-      // and cancelling stale pre-entry reads without touching that screen.
+      // Patch only the initiating account's cache and cancel stale reads.
       if (context?.userId && result?.challenge?.id &&
           Object.prototype.hasOwnProperty.call(result, "entry") &&
           (result.entry === null || result.entry?.userId === context.userId)) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { challengeEntryCutoff } from "@shared/globalChallenge";
 import { Link, useParams, useLocation } from "wouter";
 import { Flag, Footprints, Users } from "lucide-react";
@@ -11,10 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useGlobalChallenges, useGlobalChallenge, useGlobalChallengeAction, useMyTeams, type ChallengeInput, type ChallengeDetails } from "@/hooks/use-global-challenges";
-import GlobalChallengeForm, { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
+import GlobalChallengeForm, { formatChallengeDate } from "@/components/GlobalChallengeForm";
 import ChallengePrizeEligibility from "@/components/ChallengePrizeEligibility";
 import ChallengeExperience from "@/components/ChallengeExperience";
 import ChallengeViewToggle from "@/components/ChallengeViewToggle";
+import ChallengeResultScreen from "@/components/ChallengeResultScreen";
+import { useAuth } from "@/hooks/use-auth";
 import { useChallengeView } from "@/hooks/use-challenge-view";
 import { trackEvent } from "@/lib/analytics";
 
@@ -55,6 +57,9 @@ export default function GlobalChallengeDetail() {
   const [now, setNow] = useState(() => Date.now());
   const [pendingEntry, setPendingEntry] = useState<EntryOperation | null>(null);
   const [entryFeedback, setEntryFeedback] = useState<EntryFeedback | null>(null);
+  const [resultTab, setResultTab] = useState("individuals");
+  const { user, error: authError, isLoading: authLoading } = useAuth();
+  const authFetching = useIsFetching({ queryKey: ["/api/auth/user"], exact: true }) > 0;
   const entryLock = useRef(false);
   const viewedChallenge = useRef<string | null>(null);
   const queryClient = useQueryClient();
@@ -69,7 +74,10 @@ export default function GlobalChallengeDetail() {
   useEffect(() => {
     setEntryFeedback(null);
     setNow(Date.now());
-  }, [id]);
+    setResultTab("individuals");
+    setEditing(false);
+    setConfirm(null);
+  }, [id, user?.id]);
   useEffect(() => {
     if (!challenge || challenge.status !== "published") return;
     const remaining = challengeEntryCutoff(challenge).getTime() - Date.now();
@@ -132,8 +140,9 @@ export default function GlobalChallengeDetail() {
         (operation === "withdraw" ? result.entry !== null : !result.entry)) {
         throw new Error("Entry confirmation unavailable");
       }
-      await queryClient.cancelQueries({ queryKey: [`/api/global-challenges/${id}`] });
-      queryClient.setQueryData([`/api/global-challenges/${id}`], result);
+      const queryKey = [`/api/global-challenges/${id}`, user?.id];
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, result);
       const message = operation === "enter"
         ? "You're entered. Next, log an activity or connect a health device to build your score."
         : operation === "update" ? "Team choice updated. Your individual entry is still active."
@@ -174,8 +183,10 @@ export default function GlobalChallengeDetail() {
   };
   const save = (data: ChallengeInput) => send("PATCH", "", data, "Challenge updated", () => setEditing(false));
 
-  if (detail.isLoading || list.isLoading) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-6" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading challenge and entry status…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-52 w-full" /><Skeleton className="h-64 w-full" /></div>;
-  if (detail.isError || list.isError || !detail.data) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-8"><Link href="/global-challenges" className="text-sm text-primary">Back to global challenges</Link><Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Could not load this challenge or confirm your entry status.</p><p className="text-sm text-muted-foreground">Entry actions are unavailable until the challenge loads. Your existing entry has not been changed.</p><Button variant="outline" disabled={detail.isFetching || list.isFetching} onClick={() => { detail.refetch(); list.refetch(); }}>{detail.isFetching || list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card></div>;
+  if (authLoading || authFetching || detail.isLoading || list.isLoading ||
+    (challenge?.status === "finalized" && (detail.isFetching || list.isFetching))) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-6" aria-busy="true"><p role="status" className="text-sm text-muted-foreground">Loading challenge and entry status…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-52 w-full" /><Skeleton className="h-64 w-full" /></div>;
+  if (authError || !user?.id || detail.isError || list.isError || !detail.data ||
+    list.data?.currentUserId !== user.id || challenge?.id !== id) return <div className="mx-auto max-w-screen-lg space-y-4 px-4 py-8"><Link href="/global-challenges" className="text-sm text-primary">Back to global challenges</Link><Card><CardContent className="space-y-3 py-8 text-center"><p role="alert">Could not load this challenge or confirm your entry status.</p><p className="text-sm text-muted-foreground">Entry actions are unavailable until the challenge loads. Your existing entry has not been changed.</p><Button variant="outline" disabled={detail.isFetching || list.isFetching} onClick={() => { if (authError || !user?.id) void queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }); detail.refetch(); list.refetch(); }}>{detail.isFetching || list.isFetching ? "Retrying…" : "Try again"}</Button></CardContent></Card></div>;
   if (!challenge) return null;
   if (canManage && !ownerView && challenge.status === "draft") return <div className="faya-intuitive"><div className="fi-container py-6">
     <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} />
@@ -185,34 +196,29 @@ export default function GlobalChallengeDetail() {
   const registrationText = challenge.registrationCutoffDate
     ? `through 6 October 2026 (closes 00:00 on ${formatChallengeDate(challenge.registrationCutoffDate)} SAST)`
     : `before ${formatChallengeDate(challenge.startDate)} SAST`;
-  const finished = challenge.phase === "finalized";
   const blockedText = challenge.status === "draft" ? "This challenge is a draft. Entry opens only after the owner publishes it."
     : challenge.status === "cancelled" ? "This challenge was cancelled. Entry, team changes and withdrawal are unavailable."
     : challenge.status === "finalized" ? "Results are finalized. Entry, team changes and withdrawal are closed."
     : "Registration is closed. Entry, team changes and withdrawal are no longer available.";
-  const individuals = finished && challenge.results ? challenge.results.individuals : detail.data.individuals;
-  const standings = finished && challenge.results ? challenge.results.teams : detail.data.teams;
-  const prizeSummary = (kind: "teamPrize" | "individualPrize") => {
-    const split = challenge.results?.[kind];
-    if (!split) return "Final prize allocation pending.";
-    if (!split.winnerIds.length) return "No eligible winner with a positive score.";
-    const names = split.winnerIds.map(id => kind === "teamPrize" ? standings.find(row => row.teamId === id)?.name ?? id : individuals.find(row => row.userId === id)?.name ?? id);
-    return `${names.join(", ")} · ${formatRand(split.shareCents)} each${split.remainderCents ? ` · ${formatRand(split.remainderCents)} rounding remainder` : ""}`;
-  };
-  return (
-    <>
-    <ChallengeExperience detail={detail.data}
-      viewToggle={canManage && <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} disabled={busy || editing || !!confirm} />}
-      eligibility={<ChallengePrizeEligibility detail={detail.data} canManage={ownerView} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />}
-      allocation={finished && challenge.results && <Card><CardHeader><CardTitle className="text-lg">Prize allocation</CardTitle></CardHeader><CardContent className="space-y-4 pt-0 text-sm"><div><p className="font-semibold">Team prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("teamPrize")}</p></div><div><p className="font-semibold">Individual prize</p><p className="mt-1 text-muted-foreground">{prizeSummary("individualPrize")}</p></div><p className="text-xs text-muted-foreground">Ties split the prize equally. Cash payout is arranged manually after owner review.</p></CardContent></Card>}
-      owner={ownerView && <Card><CardHeader><span className="fi-kicker">Only you can see this</span><CardTitle className="text-base">Owner controls</CardTitle></CardHeader><CardContent className="flex flex-wrap gap-2 pt-0">
+  const viewToggle = canManage && <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} disabled={busy || editing || !!confirm} />;
+  const eligibility = <ChallengePrizeEligibility detail={detail.data} canManage={ownerView} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />;
+  const owner = ownerView && <Card><CardHeader><span className="fi-kicker">Only you can see this</span><CardTitle className="text-base">Owner controls</CardTitle></CardHeader><CardContent className="flex flex-wrap gap-2 pt-0">
         {canEdit && <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>Edit</Button>}
         {challenge.status === "draft" && <><Button disabled={busy || challenge.teamPrizeCents <= 0 || challenge.individualPrizeCents <= 0} onClick={() => setConfirm("publish")}>Publish</Button><Button variant="destructive" disabled={busy} onClick={() => setConfirm("delete")}>Delete draft</Button></>}
         {challenge.status === "published" && challenge.phase !== "ended" && <Button variant="destructive" disabled={busy} onClick={() => setConfirm("cancel")}>Cancel challenge</Button>}
         {challenge.status === "published" && challenge.phase === "ended" && <><Button disabled={busy || detail.data.prizeEligibility?.eligible === false} onClick={() => setConfirm("finalize")}>Finalize results</Button><Button variant="destructive" disabled={busy} onClick={() => setConfirm("cancel")}>Cancel challenge</Button></>}
         {challenge.status === "draft" && (challenge.teamPrizeCents <= 0 || challenge.individualPrizeCents <= 0) && <p className="w-full text-xs text-muted-foreground">Set positive team and individual prizes to publish.</p>}
         {challenge.status === "published" && challenge.phase === "upcoming" && entriesCount > 0 && <p className="w-full text-xs text-muted-foreground">Editing is locked because participants have entered.</p>}
-      </CardContent></Card>}>
+        {challenge.status === "finalized" && <p className="text-sm text-muted-foreground">Results are locked. Cash payout is arranged manually after owner review.</p>}
+      </CardContent></Card>;
+  if (challenge.status === "finalized") return <ChallengeResultScreen
+    detail={detail.data} userId={user.id} viewToggle={viewToggle} owner={owner}
+    tab={resultTab} onTabChange={setResultTab} retrying={detail.isFetching || list.isFetching}
+    retry={() => { void detail.refetch(); void list.refetch(); }} />;
+  return (
+    <>
+    <ChallengeExperience detail={detail.data}
+      viewToggle={viewToggle} eligibility={eligibility} allocation={null} owner={owner}>
       <Card className="fi-card fi-action fi-entry-card" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
         {entry && <p className="text-sm">You're entered{entry.teamId ? ` with ${teams.data?.find(t => t.id === entry.teamId)?.name ?? "your team"}` : " as an individual"}. {canEnter ? `You can change your team or withdraw ${registrationText}.` : "Your registered choice is locked."}</p>}
         {entryFeedback && <p role={entryFeedback.kind === "error" ? "alert" : "status"} className={`text-sm ${entryFeedback.kind === "error" ? "text-destructive" : "font-medium"}`}>{entryFeedback.message}</p>}
