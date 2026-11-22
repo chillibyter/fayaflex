@@ -1,8 +1,8 @@
-# Pulse event coverage — Task 30A
+# Pulse event coverage — Tasks 30A and 30B
 
 The approved checklist is the ten event families in the implementation brief.
-This is source/outcome coverage, **not yet production-build transport or live
-PostHog ingestion verification**. Those checks belong to Task 30B.
+Source/outcome coverage and compiled-build transport verification are complete.
+**Live PostHog ingestion and the published/native releases were not tested.**
 
 | Family | Confirmed outcome / meaning | Boundaries |
 | --- | --- | --- |
@@ -31,7 +31,45 @@ PLAYWRIGHT_BASE_URL="https://$REPLIT_DEV_DOMAIN" npx playwright test -c tests/in
 ```
 
 Browser scenarios use synthetic accounts and intercepted application APIs.
-Task 30A observes the application analytics calls; Task 30B must separately
-verify the final PostHog envelope from compiled assets with analytics requests
-intercepted, so synthetic production-mode events do not enter real reports.
-Do not weaken production bot filtering or expose a production smoke-test hook.
+Task 30A observes application analytics calls. Task 30B inspects the final SDK
+requests from a Vite production build. A synthetic project token replaces the
+real token, and every external browser request is intercepted. These test
+events do not enter real reports.
+
+## Production-build verification
+
+```sh
+npx vite build --config tests/instrumentation/production.vite.config.ts
+npx playwright test -c tests/instrumentation/production.config.ts
+```
+
+The test build lives in `/tmp/pulse-production-verification`, separate from the
+normal publishable build. Playwright starts and stops its static server; no
+production backend or database is used. The test-only probe is a separate
+Rollup entry, not imported by the normal application or included in its build.
+
+Thirteen scenarios cover:
+
+- All ten families through the real compiled analytics adapter and PostHog SDK,
+  with exact event counts, production labels, allowlisted dimensions and no
+  SDK-added personal, URL or referrer properties.
+- Compiled UI outcomes: signup, manual save/retry, global challenge creation
+  and entry/retry, stake creation, sharing/retry and confirmed reactions.
+  Their outgoing SDK requests are checked too, not just the old analytics calls.
+- The compiled device screen's Garmin connection callback and failed,
+  data-synced and no-new-data sync outcomes, using simulated backend responses.
+  No live Garmin account, wearable or native permission dialog is exercised.
+- Unapproved SDK events are dropped, development-only smoke calls are blocked,
+  and production telemetry cannot be relabelled by caller-supplied test flags.
+
+The probe changes bot filtering, batching and compression **only on the SDK
+instance inside the isolated test browser**. Those settings are reapplied after
+reloads. Production SDK defaults remain unchanged. Tests synchronize confirmed
+callbacks and transport before deliberate reloads; this is not proof of delivery
+when a real browser closes, loses connectivity or blocks analytics.
+
+The synthetic token verifies payload construction, not the published project's
+credentials, region, ingestion, retention or dashboards. Anonymous browser
+identity is not a member-level journey, social sign-in is not verified signup,
+and transport success does not establish calorie accuracy. Light/dark challenge
+screens are exercised by the reused UI scenario.

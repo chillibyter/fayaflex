@@ -25,6 +25,12 @@ Use the exact app-loaded SDK instance for smoke tests and check the installed SD
 
 **Why:** SDK API differences and delayed event indexing can otherwise make working capture appear broken; do not change production filtering to accommodate test tooling.
 
+For compiled-build verification, use a synthetic project token and intercept all external browser traffic. Reapply test-only SDK bot/batching settings after reload, and wait for confirmed callbacks before deliberate test navigation.
+
+**Why:** Reload creates a fresh SDK singleton with production bot filtering restored; otherwise headless tests can observe an application event but no outbound request. A mock server receiving a write also precedes the UI success callback.
+
+**How to apply:** Keep verification entries out of the normal build. Captured SDK requests prove construction and attempted transport, not live PostHog ingestion or delivery after a real browser closes.
+
 **Why:** The initial journey report had sparse custom events and incomplete native coverage. Missing events could reflect missing collection rather than abandonment. Provider-labelled events alone cannot establish native coverage.
 
 **How to apply:** Verify collection in each shipped client before comparing conversion. Do not silently add another browser tracker. Separate native collection work from website instrumentation and test it on devices.

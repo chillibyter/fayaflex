@@ -842,6 +842,9 @@ test("a failed activity save retains the resume prompt and completes only after 
   await page.getByTestId("button-submit-entry").click();
   await expect.poll(() => state.activityPosts.length).toBe(2);
   await expect.poll(() => state.hasMeaningfulActivity).toBe(true);
+  // The mocked API receiving a write is earlier than the UI's confirmed
+  // success callback. Do not reload the page before that callback runs.
+  await expect.poll(() => journeyEvents(page, "activity_logged")).toHaveLength(1);
   await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
   await expect.poll(() => journeyEvents(page, "activation_completed")).toEqual([
