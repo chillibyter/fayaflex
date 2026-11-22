@@ -580,3 +580,17 @@ mtime_ms = 1794766501076
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/7fe0bce5-62dd-4e28-9f00-7dd3ce5ef7b1/c0543ce5-f386-49fa-a957-7f4cfccc4c7e"
 storage_version_token = "1794766511440302"
 content_type = "text/html"
+
+[[outputs]]
+id = "j6H4lCxVrJ6ofrBhsahyJ"
+uri = "file://reports/pulse-accessibility-audit.html"
+type = "html"
+title = "FayaFlex accessibility audit"
+description = "Findings, evidence and coverage from 137 scans across 39 scenarios, including manual gradient contrast checks."
+logical_id = "9d7ba014-0e7a-4709-8c0d-cb4676e8d992"
+content_hash = "sha256:4d2257d5fc2e8d3f05b29d67bd550f4d8e190a7608861766c18a5ac12d124c4b"
+size = 344591
+mtime_ms = 1795346025329
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9d7ba014-0e7a-4709-8c0d-cb4676e8d992/b53ba7f3-ebc2-4ad3-90a0-87320b2860aa"
+storage_version_token = "1795346062782442"
+content_type = "text/html"
