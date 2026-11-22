@@ -107,15 +107,16 @@ export default function Notifications() {
           variant="ghost"
           onClick={() => setLocation("/")}
           data-testid="button-back"
+          aria-label="Back to home"
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-lg font-semibold flex-1">Notifications</h1>
-        <Link href="/notifications/settings">
-          <Button size="icon" variant="ghost" data-testid="button-notification-settings">
+          <Button size="icon" variant="ghost" asChild data-testid="button-notification-settings">
+            <Link href="/notifications/settings" aria-label="Notification settings">
             <Settings className="h-5 w-5" />
+            </Link>
           </Button>
-        </Link>
       </header>
 
       <div className="p-4 space-y-3 max-w-xl mx-auto">

@@ -32,6 +32,11 @@ async function scan(page: Page, info: TestInfo, stage: string) {
   const key = createHash("sha256").update(info.titlePath.join(" / ")).digest("hex").slice(0, 12);
   await writeFile(`${directory}/${key}-${++sequence}.json`,
     JSON.stringify({ test: info.titlePath, stage, ...result }, null, 2));
+  if (process.env.PULSE_AUDIT_CONTROL_NAMES === "1") {
+    expect(result.violations.filter((rule: { id: string }) =>
+      ["button-name", "link-name"].includes(rule.id)),
+    "Icon controls and links must have accessible names").toEqual([]);
+  }
 }
 
 test.beforeEach(async ({ page }, info) => {

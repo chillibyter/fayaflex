@@ -160,6 +160,7 @@ export function TeamChat({ teamId, teamName }: TeamChatProps) {
             size="icon"
             disabled={!message.trim() || sendMessageMutation.isPending}
             data-testid="button-send-message"
+            aria-label={sendMessageMutation.isPending ? "Sending message" : "Send message"}
           >
             {sendMessageMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />

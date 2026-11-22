@@ -19,6 +19,12 @@ For Chips, the user instead explicitly chose exact ZIP CSS: six brief variants, 
 
 **Why:** This was a separate choice from the accessible Button decision; do not generalize the Button exception to other components or claim the Chips are contrast-remediated.
 
+The user subsequently approved accessibility repairs in three separately reviewed parts: control names, page structure, then contrast. Contrast repairs may override previously approved exact ZIP colours where necessary while retaining FayaFlex branding.
+
+**Why:** The accessibility audit found unnamed controls, structural issues and failed text contrast, including the flame hero. The original two-part repair proposal exceeded the ten-file limit.
+
+**How to apply:** Keep each repair part within ten files and wait for approval between parts. The contrast approval supersedes exact-colour requirements only where needed for accessibility; it does not authorize unrelated redesign.
+
 For Avatars, the user chose CSS/preview appearance (four circular sizes and four variants) plus README behavior (member/team initials, unnamed fallback, three visible identities plus overflow).
 
 **Why:** The README disagrees with the CSS about sizes and team shape; this explicitly resolves those differences without redesigning existing avatars.

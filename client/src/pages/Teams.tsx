@@ -214,6 +214,7 @@ export default function Teams() {
               size="icon" 
               onClick={() => setWouterLocation("/")}
               data-testid="button-back"
+              aria-label="Back to home"
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>

@@ -430,6 +430,7 @@ export default function Profile() {
           onClick={() => setWouterLocation("/")}
           className="absolute top-3 left-3 p-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors"
           data-testid="button-back"
+          aria-label="Back to home"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -455,6 +456,7 @@ export default function Profile() {
             onClick={() => setIsSettingsOpen(true)}
             className="p-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors"
             data-testid="button-settings"
+            aria-label="Profile settings"
           >
             <Settings className="h-5 w-5" />
           </button>

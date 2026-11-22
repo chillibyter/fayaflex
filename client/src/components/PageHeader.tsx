@@ -37,6 +37,7 @@ export default function PageHeader({
               size="icon" 
               onClick={handleBack}
               data-testid="button-back"
+              aria-label="Go back"
               className="shrink-0"
             >
               <ArrowLeft className="h-5 w-5" />

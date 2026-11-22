@@ -149,6 +149,7 @@ export default function Leaderboard() {
               onClick={() => setLocation("/")}
               className="text-white"
               data-testid="button-back"
+              aria-label="Back to home"
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
