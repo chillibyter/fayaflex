@@ -13,6 +13,7 @@ import { registerWorkoutSharingRoutes, rememberWorkout, shareWorkout } from "./w
 import { startTeamEventCollector } from "./teamEventCollector";
 import { observeSyncAttempt } from "./syncAttempt";
 import { aggregateMonthlyContribution } from "@shared/contribution";
+import { getActivityStreaks } from "@shared/activity-streak";
 import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
@@ -1028,35 +1029,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       const totalWorkouts = uniqueDates.size;
       
-      // Calculate current streak
-      let currentStreak = 0;
-      if (activities.length > 0) {
-        const sortedActivities = [...activities].sort((a, b) => 
-          parseLocalDate(b.date) - parseLocalDate(a.date)
-        );
-        
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-        
-        // Check if there's an activity today or yesterday
-        const latestActivityDate = parseLocalDate(sortedActivities[0].date);
-        
-        if (latestActivityDate >= yesterday.getTime()) {
-          // Start counting streak
-          let streakDate = new Date(latestActivityDate);
-          const activityDates = new Set(
-            activities.map(a => parseLocalDate(a.date))
-          );
-          
-          while (activityDates.has(streakDate.getTime())) {
-            currentStreak++;
-            streakDate.setDate(streakDate.getDate() - 1);
-          }
-        }
-      }
+      // Recalculate all historical activity using the shared SAST definition.
+      const currentStreak = getActivityStreaks(activities).current;
       
       // Calculate monthly totals
       const currentMonth = new Date().getMonth() + 1;
@@ -1124,35 +1098,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       const totalWorkouts = uniqueDates.size;
       
-      // Calculate current streak
-      let currentStreak = 0;
-      if (activities.length > 0) {
-        const sortedActivities = [...activities].sort((a, b) => 
-          parseLocalDate(b.date) - parseLocalDate(a.date)
-        );
-        
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-        
-        // Check if there's an activity today or yesterday
-        const latestActivityDate = parseLocalDate(sortedActivities[0].date);
-        
-        if (latestActivityDate >= yesterday.getTime()) {
-          // Start counting streak
-          let streakDate = new Date(latestActivityDate);
-          const activityDates = new Set(
-            activities.map(a => parseLocalDate(a.date))
-          );
-          
-          while (activityDates.has(streakDate.getTime())) {
-            currentStreak++;
-            streakDate.setDate(streakDate.getDate() - 1);
-          }
-        }
-      }
+      // Recalculate all historical activity using the shared SAST definition.
+      const currentStreak = getActivityStreaks(activities).current;
       
       // Calculate monthly totals (sum all activities, take max per day to avoid double counting)
       const currentMonth = new Date().getMonth() + 1;
@@ -3775,24 +3722,9 @@ IMPORTANT RULES:
         newBadges.push('first_activity');
       }
       
-      // Check for streak badges (consecutive days)
-      const sortedDates = [...new Set(activities.map(a => a.date))].sort();
-      let maxStreak = 0;
-      let currentStreak = 1;
-      
-      for (let i = 1; i < sortedDates.length; i++) {
-        const prev = new Date(sortedDates[i - 1]);
-        const curr = new Date(sortedDates[i]);
-        const diffDays = Math.round((curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24));
-        
-        if (diffDays === 1) {
-          currentStreak++;
-          maxStreak = Math.max(maxStreak, currentStreak);
-        } else {
-          currentStreak = 1;
-        }
-      }
-      maxStreak = Math.max(maxStreak, currentStreak);
+      // Future awards use the same historical definition as the profile.
+      // Previously earned badges remain intact.
+      const maxStreak = getActivityStreaks(activities, now).longest;
       
       if (maxStreak >= 3 && !(await storage.hasBadge(userId, 'streak_3'))) {
         await storage.awardBadge({ userId, badgeType: 'streak_3', metadata: { streak: maxStreak } });

@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ActivityStreak from "@/components/ActivityStreak";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Settings, AlertCircle, User, Camera, Upload, Loader2, X, Flame, Footprints, Dumbbell, ArrowLeft, Check, Bell, Globe, MapPin, Users, Heart, Sun, Moon, Monitor } from "lucide-react";
@@ -90,12 +91,17 @@ export default function Profile() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: user, isLoading: isLoadingUser, isError: isErrorUser, refetch: refetchUser } = useQuery<UserType>({
+  const { data: user, isLoading: isLoadingUser, isFetching: isFetchingUser, isError: isErrorUser, refetch: refetchUser } = useQuery<UserType>({
     queryKey: ['/api/auth/user'],
   });
 
-  const { data: stats, isLoading: isLoadingStats } = useQuery<UserStats>({
-    queryKey: ['/api/profile/stats'],
+  const { data: stats, isLoading: isLoadingStats, isFetching: isFetchingStats, isError: isErrorStats } = useQuery<UserStats>({
+    queryKey: ['/api/profile/stats', user?.id],
+    queryFn: async () => (await apiRequest("GET", "/api/profile/stats")).json(),
+    enabled: !!user?.id && !isFetchingUser && !isErrorUser,
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: undefined,
   });
 
   const { data: unreadData } = useQuery<{ count: number }>({
@@ -475,12 +481,12 @@ export default function Profile() {
             Member since {user?.createdAt ? format(new Date(user.createdAt), 'MMM yyyy') : 'Unknown'}
           </p>
 
-          {!isLoadingStats && (stats?.currentStreak || 0) > 0 && (
-            <div className="flex items-center gap-2 mt-3 pl-2 pr-4 py-1 bg-black/20 rounded-full">
-              <Icon3D name="fire-streak" size={32} alt="Streak" />
-              <span className="font-semibold">{stats?.currentStreak} Day Streak</span>
-            </div>
-          )}
+          <ActivityStreak
+            key={user?.id ?? "loading"}
+            count={stats?.currentStreak}
+            loading={isLoadingUser || isFetchingUser || isLoadingStats || isFetchingStats}
+            error={isErrorStats}
+          />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import { useParams } from "wouter";
+import ActivityStreak from "@/components/ActivityStreak";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Flame, Footprints, Dumbbell, Trophy, MessageCircle, ChevronRight, AlertCircle } from "lucide-react";
@@ -39,17 +40,21 @@ export default function UserProfile() {
     queryKey: [`/api/users/${userId}/profile`],
   });
 
-  const { data: stats, isLoading: isLoadingStats } = useQuery<UserStats>({
-    queryKey: [`/api/users/${userId}/stats`],
-    enabled: !!userId,
+  const { data: currentUser, isFetching: isFetchingCurrentUser } = useQuery<UserType>({
+    queryKey: ['/api/auth/user'],
+  });
+
+  const { data: stats, isLoading: isLoadingStats, isFetching: isFetchingStats, isError: isErrorStats } = useQuery<UserStats>({
+    queryKey: [`/api/users/${userId}/stats`, currentUser?.id],
+    queryFn: async () => (await apiRequest("GET", `/api/users/${userId}/stats`)).json(),
+    enabled: !!userId && !!currentUser?.id && !isFetchingCurrentUser,
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: undefined,
   });
 
   const { data: activities = [], isLoading: isLoadingActivities } = useQuery<Activity[]>({
     queryKey: [`/api/users/${userId}/activities`],
-  });
-
-  const { data: currentUser } = useQuery<UserType>({
-    queryKey: ['/api/auth/user'],
   });
 
   const createChallengeMutation = useMutation({
@@ -124,7 +129,7 @@ export default function UserProfile() {
   }
 
   // Error state for unauthorized access
-  if (stats === undefined && !isLoadingStats && !isOwnProfile) {
+  if ((isErrorStats || (stats === undefined && !isLoadingStats && !isFetchingCurrentUser)) && !isOwnProfile) {
     return (
       <div className="min-h-screen bg-background p-4">
         <button
@@ -186,12 +191,13 @@ export default function UserProfile() {
             Member since {user?.createdAt ? format(new Date(user.createdAt), 'MMMM yyyy') : 'Unknown'}
           </p>
 
-          {!isLoadingStats && (stats?.currentStreak || 0) > 0 && (
-            <div className="flex items-center gap-2 mt-3 px-4 py-2 bg-black/20 rounded-full">
-              <Flame className="h-5 w-5 text-orange-400" />
-              <span className="font-semibold">{stats?.currentStreak} Day Streak</span>
-            </div>
-          )}
+          <ActivityStreak
+            key={`${currentUser.id}:${userId}`}
+            count={stats?.currentStreak}
+            loading={isLoadingStats || isFetchingStats || isFetchingCurrentUser}
+            error={isErrorStats}
+            teammate
+          />
 
           {!isOwnProfile && userId && (
             <div className="flex gap-3 mt-4">
