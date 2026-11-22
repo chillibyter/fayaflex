@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   bigint,
   check,
+  doublePrecision,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -904,6 +905,30 @@ export const feedPostsRelations = relations(feedPosts, ({ one, many }) => ({
   likes: many(feedPostLikes),
   comments: many(feedPostComments),
 }));
+
+// Captured only as workouts arrive after rollout; never infer historic sharing
+// from matching captions. postedId remains a tombstone when a post is deleted.
+export const workoutShareCandidates = pgTable("workout_share_candidates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  source: varchar("source", { length: 50 }).notNull(),
+  externalId: varchar("external_id", { length: 255 }).notNull(),
+  activityId: varchar("activity_id").references(() => activities.id, { onDelete: "cascade" }),
+  activityVersion: timestamp("activity_version"),
+  workoutType: varchar("workout_type", { length: 100 }).notNull(),
+  durationMinutes: doublePrecision("duration_minutes"),
+  calories: doublePrecision("calories"),
+  content: text("content").notNull(),
+  imageUrl: text("image_url"),
+  routePolyline: text("route_polyline"),
+  routePrivacy: varchar("route_privacy", { length: 16 }),
+  occurredAt: timestamp("occurred_at").notNull(),
+  postedId: varchar("posted_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, table => [
+  uniqueIndex("workout_share_candidates_identity").on(table.userId, table.source, table.externalId),
+  index("workout_share_candidates_recent").on(table.userId, table.occurredAt),
+]);
 
 export const teamFeedReactions = pgTable("team_feed_reactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

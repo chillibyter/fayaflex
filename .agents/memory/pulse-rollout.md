@@ -50,3 +50,9 @@ Team-event rollout establishes a silent baseline, then announces observed change
 **Why:** Existing standings describe current rank, not when a team moved. Launching the new feed should not flood members with old joins and records or claim that one participant caused a team-wide ranking change.
 
 **How to apply:** Treat rank changes as observed standings changes, preserve existing scoring rules, and distinguish the event collector from notification delivery and member-authored posts.
+
+Keep automatic workout posting enabled. The workout-first composer is for recorded, unshared sessions, not health data still awaiting device sync.
+
+**Why:** The user explicitly chose to preserve automatic posts rather than require confirmation for every workout. Guessing that historical manual rows are unshared from their captions could duplicate existing posts.
+
+**How to apply:** Only suggest workouts with a reliable sharing identity, preserve drafts, serialize automatic and confirmed posting, and never resurrect an intentionally deleted or excluded post as a suggestion.

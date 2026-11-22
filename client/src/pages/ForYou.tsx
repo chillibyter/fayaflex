@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import { postFailureMessage } from "@/lib/post-feedback";
+import { trackEvent } from "@/lib/analytics";
+import { workoutShareSuggestionSchema, workoutShareResultSchema, workoutSharePrompt, type WorkoutShareCandidate } from "@shared/workoutSharing";
 import { APP_STORE_URL, workoutShareText } from "@/lib/workout-share";
 import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -649,20 +651,108 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "success" | "error" | "notice"; message: string } | null>(null);
+  const [selectedWorkout, setSelectedWorkout] = useState<WorkoutShareCandidate | null>(null);
+  const [dismissedWorkouts, setDismissedWorkouts] = useState<Set<string>>(() => new Set());
+  const [needsNormalChoice, setNeedsNormalChoice] = useState(false);
+  const draftTouched = useRef(false);
+  const activeComposer = useRef(true);
   const [checkingTimeline, setCheckingTimeline] = useState(false);
   const postLock = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const composeRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    activeComposer.current = true;
+    return () => { activeComposer.current = false; };
+  }, []);
+  const suggestions = useQuery({
+    queryKey: ["/api/workout-share-candidates", currentUser.id],
+    queryFn: async () => workoutShareSuggestionSchema.parse(
+      await (await apiRequest("GET", "/api/workout-share-candidates")).json(),
+    ),
+    retry: false,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+  });
+  const { refetch: refetchSuggestions } = suggestions;
+  const availableWorkout = !suggestions.isError && suggestions.data?.candidate &&
+    !dismissedWorkouts.has(suggestions.data.candidate.id) ? suggestions.data.candidate : null;
+  const suggestedWorkout = selectedWorkout ?? availableWorkout;
+
+  useEffect(() => {
+    if (availableWorkout && !suggestions.isFetching && !draftTouched.current && !content && !imageFile &&
+        !selectedWorkout && !needsNormalChoice && !postLock.current) {
+      // Only an untouched, empty draft may be filled by an asynchronous result.
+      draftTouched.current = true;
+      setSelectedWorkout(availableWorkout);
+      setContent(availableWorkout.content);
+    }
+  }, [availableWorkout, suggestions.isFetching, content, imageFile, selectedWorkout, needsNormalChoice]);
+
+  useEffect(() => {
+    const onFocus = () => { if (!postLock.current) void refetchSuggestions(); };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refetchSuggestions]);
+
+  const dismissSuggestion = (writeNormal: boolean) => {
+    if (postLock.current) return;
+    draftTouched.current = true;
+    if (suggestedWorkout) setDismissedWorkouts(previous => new Set(previous).add(suggestedWorkout.id));
+    const editedWorkoutDraft = !!selectedWorkout && (content !== selectedWorkout.content || !!imageFile);
+    // An untouched prefill had an empty generic draft before it arrived.
+    if (selectedWorkout && content === selectedWorkout.content) setContent("");
+    setSelectedWorkout(null);
+    setNeedsNormalChoice(!writeNormal && editedWorkoutDraft);
+    setFeedback(editedWorkoutDraft && !writeNormal
+      ? { kind: "notice", message: "Workout suggestion dismissed. Your edited draft is kept. Choose Write a normal update to post it separately." }
+      : null);
+  };
+
+  const clearDraft = () => {
+    if (postLock.current) return;
+    draftTouched.current = true;
+    if (selectedWorkout) setDismissedWorkouts(previous => new Set(previous).add(selectedWorkout.id));
+    setSelectedWorkout(null);
+    setNeedsNormalChoice(false);
+    setContent("");
+    setImageFile(null);
+    setImagePreview(null);
+    setFeedback(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    composeRef.current?.focus();
+  };
 
   const createMutation = useMutation({
-    mutationFn: async ({ content, imageUrl }: { content: string; imageUrl?: string | null }) => {
-      const result = await (await apiRequest("POST", "/api/feed/posts", { content, imageUrl })).json();
+    mutationFn: async ({ content, imageUrl, candidateId }: { content: string; imageUrl?: string | null; candidateId: string | null }) => {
+      if (!activeComposer.current) throw new Error("Composer changed");
+      const endpoint = candidateId !== null
+        ? `/api/workout-share-candidates/${encodeURIComponent(candidateId)}/share`
+        : "/api/feed/posts";
+      const result = await (await apiRequest("POST", endpoint, { content, imageUrl })).json();
+      if (candidateId !== null) return workoutShareResultSchema.parse(result);
       if (typeof result?.id !== "string" || !result.id) throw new Error("Post confirmation unavailable");
-      return result;
+      return { id: result.id as string, created: true };
     },
     retry: false,
-    onSuccess: () => {
+    onSuccess: (result, variables) => {
+      if (!activeComposer.current) return;
+      draftTouched.current = true;
+      const candidateId = variables.candidateId;
+      if (candidateId !== null) {
+        setDismissedWorkouts(previous => new Set(previous).add(candidateId));
+      }
+      setSelectedWorkout(null);
+      void qc.invalidateQueries({ queryKey: ["/api/feed"] });
+      void refetchSuggestions();
+      if (!result.created) {
+        // Never silently turn an already-shared workout into a generic repost.
+        setNeedsNormalChoice(true);
+        setFeedback({ kind: "notice", message: "This workout is already shared. Your draft is still here. Check the timeline, clear the draft, or choose Write a normal update to post separately." });
+        return;
+      }
+      setNeedsNormalChoice(false);
+      trackEvent("post_created", { location: "team_feed" });
       setContent("");
       setImageFile(null);
       setImagePreview(null);
@@ -671,9 +761,9 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
       toast({ title: "Posted successfully" });
       // Dismiss the keyboard on mobile so the viewport restores correctly
       composeRef.current?.blur();
-      qc.invalidateQueries({ queryKey: ["/api/feed"] });
     },
     onError: error => {
+      if (!activeComposer.current) return;
       const message = postFailureMessage(error, "post");
       setFeedback({ kind: "error", message });
       toast({ title: "Post not confirmed", description: message, variant: "destructive" });
@@ -692,6 +782,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
       return;
     }
     setFeedback(null);
+    draftTouched.current = true;
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
   };
@@ -704,7 +795,8 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
   };
 
   const handlePost = async () => {
-    if (postLock.current) return;
+    if (postLock.current || needsNormalChoice) return;
+    draftTouched.current = true;
     const trimmed = content.trim();
     if (!trimmed && !imageFile) {
       setFeedback({ kind: "error", message: "Write a caption or attach a photo before posting." });
@@ -746,6 +838,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
         if (typeof data.url !== "string" || !data.url) throw new Error("Upload confirmation unavailable");
         imageUrl = data.url;
       } catch (err: any) {
+        if (!activeComposer.current) return;
         const message = postFailureMessage(err, "upload");
         setFeedback({ kind: "error", message });
         toast({ title: "Image upload failed", description: message, variant: "destructive" });
@@ -753,16 +846,46 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
         postLock.current = false;
         return;
       }
+      if (!activeComposer.current) return;
       setUploading(false);
     }
 
-    createMutation.mutate({ content: trimmed, imageUrl });
+    createMutation.mutate({ content: trimmed, imageUrl, candidateId: selectedWorkout?.id ?? null });
   };
 
   const isBusy = uploading || createMutation.isPending;
 
   return (
     <Card className="p-4 space-y-3" aria-busy={isBusy} data-testid="compose-box">
+      <h2 className="text-sm font-semibold">Share with your team</h2>
+      <div id="compose-suggestion" className="space-y-2">
+        {suggestions.isPending && <p role="status" className="text-sm text-muted-foreground">Checking for a recorded workout to share… You can write an update now.</p>}
+        {suggestions.isError && (
+          <div className="space-y-2">
+            <p role="status" className="text-sm text-muted-foreground">Workout suggestions couldn't be loaded. You can still write a normal update.</p>
+            <Button size="sm" variant="outline" disabled={suggestions.isFetching || isBusy} onClick={() => void refetchSuggestions()}>Retry workout suggestions</Button>
+          </div>
+        )}
+        {suggestedWorkout && (
+          <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2" data-testid="workout-suggestion">
+            <p className="text-sm font-semibold">{workoutSharePrompt(suggestedWorkout)}</p>
+            <p className="text-xs text-muted-foreground">From activity already saved in FayaFlex.</p>
+            {!selectedWorkout && (content.trim() || imageFile) && <p className="text-xs text-muted-foreground">Clear your current draft to use this workout. Your draft won't be replaced.</p>}
+            <div className="flex flex-wrap gap-2">
+              {!selectedWorkout && <Button size="sm" variant="outline" disabled={isBusy || !!content.trim() || !!imageFile || needsNormalChoice} onClick={() => {
+                if (postLock.current || content.trim() || imageFile) return;
+                draftTouched.current = true;
+                setSelectedWorkout(suggestedWorkout);
+                setContent(suggestedWorkout.content);
+                setFeedback(null);
+              }}>Use workout</Button>}
+              <Button size="sm" variant="ghost" disabled={isBusy} onClick={() => dismissSuggestion(false)}>Not now</Button>
+              <Button size="sm" variant="ghost" disabled={isBusy} onClick={() => dismissSuggestion(true)}>Write a normal update</Button>
+            </div>
+          </div>
+        )}
+        {needsNormalChoice && !suggestedWorkout && <Button size="sm" variant="outline" disabled={isBusy} onClick={() => dismissSuggestion(true)}>Write a normal update</Button>}
+      </div>
       <div className="flex items-start gap-3">
         <UserAvatar user={currentUser} className="h-10 w-10" />
         <div className="flex-1 min-w-0">
@@ -770,10 +893,10 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
             ref={composeRef}
             placeholder="Share an achievement, workout, or update…"
             value={content}
-            onChange={(e) => { setContent(e.target.value); setFeedback(null); }}
+            onChange={(e) => { draftTouched.current = true; setContent(e.target.value); setFeedback(null); }}
             disabled={isBusy}
             aria-label="Post caption"
-            aria-describedby="compose-help compose-feedback"
+            aria-describedby="compose-help compose-feedback compose-suggestion"
             rows={3}
             className="resize-none text-sm"
             data-testid="input-compose"
@@ -788,7 +911,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
       {!isBusy && feedback?.kind === "error" && <Button variant="outline" size="sm" disabled={checkingTimeline} onClick={async () => {
         setCheckingTimeline(true);
         try {
-          await qc.refetchQueries({ queryKey: ["/api/feed"], exact: true }, { throwOnError: true });
+          await qc.refetchQueries({ queryKey: ["/api/feed"] }, { throwOnError: true });
           setFeedback({ kind: "error", message: "Timeline refreshed. Check below for your post before trying again. Your draft is still here." });
         } catch {
           setFeedback({ kind: "error", message: "The timeline could not be refreshed. Check your connection or sign in again. Your draft is still here." });
@@ -804,6 +927,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
             className="absolute top-2 right-2 h-7 w-7"
             onClick={removeImage}
             disabled={isBusy}
+            aria-label="Remove attached photo"
             data-testid="button-remove-image"
           >
             <X className="h-4 w-4" />
@@ -811,7 +935,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
           variant="ghost"
           size="sm"
@@ -832,13 +956,14 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
           disabled={isBusy}
           data-testid="input-file-feed"
         />
+        <Button variant="ghost" size="sm" onClick={clearDraft} disabled={isBusy || (!content && !imageFile && !needsNormalChoice)}>Clear draft</Button>
         <Button
           onClick={handlePost}
-          disabled={isBusy}
+          disabled={isBusy || needsNormalChoice}
           data-testid="button-post"
           size="sm"
         >
-          {uploading ? "Uploading…" : createMutation.isPending ? "Posting…" : "Post"}
+          {uploading ? "Uploading…" : createMutation.isPending ? "Posting…" : selectedWorkout ? "Share workout" : "Post"}
         </Button>
       </div>
     </Card>
@@ -926,7 +1051,7 @@ export default function ForYou() {
 
       <div className="max-w-xl mx-auto px-4 py-4 space-y-4">
         {/* Compose */}
-        <ComposeBox currentUser={user} />
+        <ComposeBox key={user.id} currentUser={user} />
 
         {/* Feed */}
         <TeamFeed

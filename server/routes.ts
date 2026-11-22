@@ -9,6 +9,7 @@ import { registerBoxingCorrectionRoutes } from "./boxingCorrectionRoutes";
 import { registerGrowthReviewRoutes } from "./growthReviewRoutes";
 import { registerTeamEventRoutes } from "./teamEventRoutes";
 import { registerTeamFeedRoutes } from "./teamFeedRoutes";
+import { registerWorkoutSharingRoutes, rememberWorkout, shareWorkout } from "./workoutSharing";
 import { startTeamEventCollector } from "./teamEventCollector";
 import { observeSyncAttempt } from "./syncAttempt";
 import { sastToday } from "./globalChallengeLogic";
@@ -136,6 +137,23 @@ async function autoPostSyncedWorkouts(
       skipped++;
       continue;
     }
+    // Capture only newly received, recent discrete sessions. Historical manual
+    // rows cannot safely be classified as unshared by comparing caption text.
+    const storedPolyline = w.routePolyline
+      ? applyRoutePrivacy(w.routePolyline, routePrivacy as RoutePrivacy) : null;
+    let candidate;
+    try {
+      candidate = await rememberWorkout({
+        userId, source: w.source, externalId: w.externalId,
+        workoutType: w.workoutType, durationMinutes: w.durationMinutes ?? null, calories: w.calories ?? null,
+        content: formatWorkoutFeedPost(w), occurredAt: new Date(Math.min(startedAtMs, Date.now())),
+        routePolyline: storedPolyline, routePrivacy: storedPolyline ? routePrivacy : null,
+      });
+    } catch {
+      console.error("[Feed] Workout sharing could not be recorded; next sync can retry");
+      skipped++;
+      continue;
+    }
     const minDur = isGeneric ? GENERIC_MIN_DURATION_MIN : MIN_DURATION_MIN;
     const minCal = isGeneric ? GENERIC_MIN_CALORIES : MIN_CALORIES;
     const minDist = isGeneric ? GENERIC_MIN_DISTANCE_M : MIN_DISTANCE_M;
@@ -149,51 +167,13 @@ async function autoPostSyncedWorkouts(
       skipped++;
       continue;
     }
-    // Reserve the externalId first; if already posted, skip.
-    let reserved = false;
     try {
-      const { alreadyExisted } = await storage.recordSyncedWorkout(userId, w.source, w.externalId, null);
-      if (alreadyExisted) {
-        console.log(`[Feed] skip (already posted) ${dbg} externalId=${w.externalId}`);
-        skipped++;
-        continue;
-      }
-      reserved = true;
-      const content = formatWorkoutFeedPost(w);
-      // Snapshot the user's current privacy preference onto the post so a
-      // later toggle change doesn't retroactively expose old start points.
-      // Apply the privacy transform here, server-side, so the raw GPS trace
-      // never leaves the server when the user has fuzzing or hidden enabled
-      // — the /api/feed response can then return routePolyline as-is.
-      const storedPolyline = w.routePolyline
-        ? applyRoutePrivacy(w.routePolyline, routePrivacy as RoutePrivacy)
-        : null;
-      const post = await storage.createFeedPost(userId, content, null, {
-        routePolyline: storedPolyline,
-        routePrivacy: storedPolyline ? routePrivacy : null,
-        // Backdate to the workout's real start time so a batch of older
-        // (up to 7-day) workouts lands in the feed chronologically rather
-        // than piling up at the top as if they all just happened now.
-        // Clamp to now so a device with a fast clock (future startedAt)
-        // can't pin a post above everyone else's permanently.
-        createdAt: new Date(Math.min(startedAtMs, Date.now())),
-      });
-      const postId = (post as any)?.id;
-      if (postId) {
-        await storage.setSyncedWorkoutFeedPost(userId, w.source, w.externalId, postId);
-      }
-      posted++;
-    } catch (e) {
-      console.error("[Feed] Auto-post for synced workout failed:", e);
+      const result = await shareWorkout(userId, candidate.id, { automatic: true });
+      if (result.created) posted++;
+      else skipped++;
+    } catch {
+      console.error("[Feed] Auto-post could not be confirmed; recorded workout remains retryable");
       skipped++;
-      // Compensating delete so a future sync can retry posting this workout.
-      if (reserved) {
-        try {
-          await storage.deleteSyncedWorkout(userId, w.source, w.externalId);
-        } catch (cleanupErr) {
-          console.error("[Feed] Failed to roll back syncedWorkout reservation:", cleanupErr);
-        }
-      }
     }
   }
   return { posted, skipped };
@@ -252,6 +232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerGrowthReviewRoutes(app);
   registerTeamEventRoutes(app);
   registerTeamFeedRoutes(app);
+  registerWorkoutSharingRoutes(app);
   startTeamEventCollector();
   app.use(["/api/devices/sync", "/api/garmin/sync"], observeSyncAttempt);
   startOctoberCampaignScheduler();
@@ -2258,7 +2239,14 @@ IMPORTANT RULES:
         (async () => {
           try {
             const content = formatWorkoutFeedPost(activity);
-            await storage.createFeedPost(userId, content, activity.attachmentUrl ?? null);
+            const candidate = await rememberWorkout({
+              userId, source: "manual_entry", externalId: activity.id, activityId: activity.id,
+              activityVersion: activity.updatedAt ?? activity.createdAt,
+              workoutType: activity.workoutType!, durationMinutes: activity.durationMinutes,
+              calories: activity.calories, content, imageUrl: activity.attachmentUrl,
+              occurredAt: new Date(`${activity.date}T00:00:00+02:00`),
+            });
+            await shareWorkout(userId, candidate.id, { automatic: true });
           } catch (e) {
             console.error("[Feed] Auto-post failed:", e);
           }
