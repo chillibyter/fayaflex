@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Flame, Target, Trophy, ChevronRight } from "lucide-react";
 import ForYou from "@/pages/ForYou";
 import SetupProgressStrip from "@/components/SetupProgressStrip";
+import GlobalChallengeHeroCard from "@/components/GlobalChallengeHeroCard";
 import SyncStatusChip from "@/components/SyncStatusChip";
 import { useAuth } from "@/hooks/use-auth";
 import type { Team, Stake, Activity } from "@shared/schema";
@@ -175,17 +175,8 @@ export default function Home() {
       )}
       <PulseStrip currentUserId={user?.id} />
       <div className="mx-auto max-w-screen-lg px-4 pt-4">
-        <Link href="/global-challenges" className="block">
-          <Card className="border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10"><Trophy className="h-5 w-5 text-primary" /></div>
-              <div className="min-w-0 flex-1"><p className="font-semibold">Global challenges</p><p className="text-xs text-muted-foreground">Compete together for team and individual prizes</p></div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </div>
-          </Card>
-        </Link>
+        <GlobalChallengeHeroCard />
       </div>
-      {/* Team feed lives directly under the pulse strip */}
       <ForYou />
     </div>
   );

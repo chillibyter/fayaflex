@@ -5,8 +5,7 @@ import { useChallengeHeroClock } from "@/hooks/use-challenge-hero-clock";
 import { heroPhase, selectHeroChallenge } from "@/lib/challenge-hero";
 import { ChallengeHeroCard } from "@/components/ChallengeHeroCard";
 
-/** Ready for Home placement in Task26; intentionally not mounted there yet.
- * Remount on account changes; hooks themselves also use account-keyed caches. */
+/** Remount on account changes; hooks themselves also use account-keyed caches. */
 export function GlobalChallengeHeroCard() {
   const auth = useAuth();
   const client = useQueryClient();
