@@ -5,6 +5,12 @@ description: Interpretation and privacy constraints for activation, auth and hea
 
 Treat website journey events as website evidence, not a census of native usage. Keep payloads categorical and exclude member identifiers, free-form errors, invitation codes and raw health measurements.
 
+The user approved five weekly KPIs: 24-hour activation, team participation, weekly active members, sync acknowledgement rate and distinct challenge entrants, comparing the last two complete Monday–Sunday SAST weeks.
+
+**Why:** The brief named five KPIs but specified only two. The user accepted clear estimates and unavailable values rather than mixing anonymous analytics with member identities.
+
+**How to apply:** Use positive recorded calories/steps for activity, separate no-data sync acknowledgements, and do not infer historical team participation from current membership or automatic posts.
+
 The user confirmed the brief's ten event families as the instrumentation checklist, in lieu of a separate measurement rubric. Verify source outcomes first, then compiled-build payloads as a separately approved part.
 
 **Why:** Existing browser journey helpers can filter to older event prefixes; checking those filtered arrays cannot establish delivery of newly named Pulse events.

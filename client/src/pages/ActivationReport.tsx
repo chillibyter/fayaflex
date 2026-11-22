@@ -73,6 +73,7 @@ export default function ActivationReport() {
       <div className="mx-auto max-w-screen-lg" style={{ ...stackStyle, gap: "var(--space-6)" }}>
         <nav aria-label="Activation report navigation" className="flex flex-wrap justify-between" style={{ gap: "var(--space-4)" }}>
           <Link href="/growth-review" className="underline">Growth review</Link>
+          <Link href="/admin/funnel" className="underline">Weekly funnel</Link>
           <Link href="/" className="underline">Home</Link>
         </nav>
         <header style={stackStyle}>

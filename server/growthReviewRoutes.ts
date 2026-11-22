@@ -6,8 +6,21 @@ import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner } from "./globalChallengeLogic";
 import { activationProgressQuery, growthLimitations, growthReviewQuery } from "./growthReview";
 import { activationReportHandler } from "./activationReport";
+import { buildFunnelReport, funnelDatabaseQuery, funnelHandler, loadSyncCounts } from "./funnelReport";
 
 export function registerGrowthReviewRoutes(app: Express) {
+  app.get("/api/admin/funnel", isAuthenticated, funnelHandler(async userId => {
+    const [actor] = await db.select({ owner: users.isPlatformOwner }).from(users).where(eq(users.id, userId));
+    return !!actor && (actor.owner === true || isConfiguredPlatformOwner(userId));
+  }, async () => {
+    const asOf = new Date();
+    const [database, analytics] = await Promise.allSettled([
+      db.execute(funnelDatabaseQuery(process.env.FAYAFLEX_OWNER_USER_ID?.trim() || "", asOf)),
+      loadSyncCounts(asOf),
+    ]);
+    return buildFunnelReport(asOf, database.status === "fulfilled" ? database.value.rows : null,
+      analytics.status === "fulfilled" ? analytics.value : null);
+  }));
   app.get("/api/admin/activation", isAuthenticated, activationReportHandler(async userId => {
     const [actor] = await db.select({ owner: users.isPlatformOwner }).from(users).where(eq(users.id, userId));
     return !!actor && (actor.owner === true || isConfiguredPlatformOwner(userId));

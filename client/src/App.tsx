@@ -35,6 +35,7 @@ import Challenges from "@/pages/Challenges";
 import GlobalChallenges from "@/pages/GlobalChallenges";
 import GrowthReview from "@/pages/GrowthReview";
 import ActivationReport from "@/pages/ActivationReport";
+import FunnelReport from "@/pages/FunnelReport";
 import GlobalChallengeDetail from "@/pages/GlobalChallengeDetail";
 import Messages from "@/pages/Messages";
 import ChallengeArchive from "@/pages/ChallengeArchive";
@@ -95,6 +96,7 @@ function Router() {
       <Route path="/global-challenges" component={GlobalChallenges} />
       <Route path="/growth-review" component={GrowthReview} />
       <Route path="/admin/activation" component={ActivationReport} />
+      <Route path="/admin/funnel" component={FunnelReport} />
       <Route path="/global-challenges/:id" component={GlobalChallengeDetail} />
       <Route path="/challenge-archive" component={ChallengeArchive} />
       <Route path="/messages/:partnerId" component={Messages} />
