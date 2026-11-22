@@ -207,8 +207,8 @@
   --pulse-preview-border-width: 1px;
 }
 
-/* Pulse Chip · Edition 04. Source CSS wins over Chip.md by explicit decision:
-   preserve white coloured-fill text, nowrap, 18px line-height and pulse timing. */
+/* Pulse Chip · Edition 04. Accessible ink overrides approved after the audit;
+   preserve nowrap, 18px line-height and pulse timing. */
 :root,
 [data-theme="light"],
 [data-theme="dark"] {
@@ -216,7 +216,7 @@
   --pulse-chip-ink: var(--ink);
   --pulse-chip-brand-fill: var(--brand-tint);
   --pulse-chip-brand-ink: var(--brand-deep);
-  --pulse-chip-brand-dark-ink: var(--brand);
+  --pulse-chip-brand-dark-ink: var(--brand-deep);
   --pulse-chip-flame-fill: linear-gradient(90deg, var(--flame-start), var(--flame-mid));
   --pulse-chip-outline-shadow: inset 0 0 0 1.5px var(--line);
   --pulse-chip-outline-ink: var(--ink-muted);
@@ -228,7 +228,7 @@
 }
 
 :root {
-  --pulse-chip-coloured-ink: #fff;
+  --pulse-chip-coloured-ink: #0a2317;
   --pulse-chip-transparent: transparent;
   --pulse-chip-gap: 6px;
   --pulse-chip-padding-y: 5px;
@@ -260,7 +260,7 @@
 [data-theme="dark"] {
   --pulse-avatar-fill: var(--brand-tint);
   --pulse-avatar-ink: var(--brand-deep);
-  --pulse-avatar-dark-ink: var(--brand);
+  --pulse-avatar-dark-ink: var(--brand-deep);
   --pulse-avatar-brand-fill: var(--brand);
   --pulse-avatar-flame-fill: linear-gradient(135deg, var(--flame-start), var(--flame-mid));
   --pulse-avatar-outline-fill: var(--surface);
@@ -270,7 +270,7 @@
 }
 
 :root {
-  --pulse-avatar-coloured-ink: #fff;
+  --pulse-avatar-coloured-ink: #0a2317;
   --pulse-avatar-dark-coloured-ink: #0a2317;
   --pulse-avatar-size-sm: 30px;
   --pulse-avatar-size-md: 44px;
@@ -480,7 +480,7 @@
   --pulse-setup-done-ink: #fff;
   --pulse-setup-done-size: 11px;
   --pulse-setup-done-weight: 900;
-  --pulse-setup-done-opacity: 0.6;
+  --pulse-setup-done-opacity: 1;
   --pulse-setup-label-flex: 1;
   --pulse-setup-meta-size: 11px;
   --pulse-setup-meta-weight: 500;
@@ -570,9 +570,9 @@
   --pulse-event-join-tile: color-mix(in srgb, var(--workout-mobility) 16%, transparent);
   --pulse-event-ink: var(--ink);
   --pulse-event-participant-ink: var(--brand-deep);
-  --pulse-event-participant-dark-ink: var(--brand);
+  --pulse-event-participant-dark-ink: var(--brand-deep);
   --pulse-event-muted-ink: var(--ink-muted);
-  --pulse-event-time-ink: var(--ink-soft);
+  --pulse-event-time-ink: var(--ink-muted);
   --pulse-event-focus: var(--focus-ring);
 }
 :root {
@@ -636,12 +636,12 @@
   --pulse-reaction-ink: var(--ink-muted);
   --pulse-reaction-hover-fill: var(--surface);
   --pulse-reaction-active-fill: var(--brand);
-  --pulse-reaction-active-hover: var(--brand-deep);
+  --pulse-reaction-active-hover: var(--brand);
   --pulse-reaction-focus: var(--focus-ring);
   --pulse-reaction-error-ink: var(--ink);
 }
 :root {
-  --pulse-reaction-active-ink: #fff;
+  --pulse-reaction-active-ink: #0a2317;
   --pulse-reaction-transparent: transparent;
   --pulse-reaction-zero: 0px;
   --pulse-reaction-gap: var(--space-1);

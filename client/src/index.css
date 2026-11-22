@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Primary-filled tabs share the theme's foreground pair, not fixed white ink.
+   Covers the legacy tracking and leaderboard tabs in both themes. */
+[role="tab"][data-state="active"][class~="data-[state=active]:bg-primary"] {
+  color: hsl(var(--primary-foreground));
+}
+
 /* LIGHT MODE */
 :root {
   --button-outline: rgba(0,0,0, .10);

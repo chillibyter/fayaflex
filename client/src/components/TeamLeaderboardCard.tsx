@@ -141,7 +141,7 @@ export default function TeamLeaderboardCard({
         </p>
         <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{unit}</p>
         {typeof daysElapsed === "number" && daysElapsed > 0 && (
-          <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">
+          <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
             over {daysElapsed} {daysElapsed === 1 ? "day" : "days"}
           </p>
         )}

@@ -13,13 +13,38 @@ let sequence = 0;
 
 async function scan(page: Page, info: TestInfo, stage: string) {
   if (page.isClosed() || !page.url().startsWith("http")) return;
+  // Theme transitions must settle before measuring final-state contrast.
+  await page.waitForTimeout(400);
   await page.evaluate(axe.source);
   const result = await page.evaluate(async () => {
     const engine = (window as any).axe;
     const results = await engine.run(document, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
     });
+    // axe cannot resolve gradients. Check the hero's actual computed ink
+    // against 101 samples between each stop; its white highlight only lightens
+    // this background, improving contrast with the approved opaque dark ink.
+    const rgb = (value: string) => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const luminance = (values: number[]) => values.reduce((sum, value, i) => {
+      const channel = value / 255;
+      return sum + (channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722][i];
+    }, 0);
+    const ratio = (a: number[], b: number[]) => {
+      const x = luminance(a), y = luminance(b);
+      return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+    };
+    const gradientContrast = [...document.querySelectorAll(".ff-challenge")].flatMap(hero => {
+      const stops = (getComputedStyle(hero).backgroundImage.match(/rgb\([^)]+\)/g) || []).map(rgb);
+      return [...hero.querySelectorAll(".ff-challenge__eyebrow,.ff-challenge__title,.ff-challenge__stat-label,.ff-challenge__stat-value,.ff-challenge__gap,.ff-challenge__cta")].map(element => {
+        const ink = rgb(getComputedStyle(element).color);
+        const samples = stops.slice(1).flatMap((stop, i) => Array.from({length: 101}, (_, j) =>
+          stops[i].map((channel, c) => channel + (stop[c] - channel) * j / 100)));
+        const backgrounds = element.matches(".ff-challenge__cta") ? [rgb(getComputedStyle(element).backgroundColor)] : samples;
+        return { selector: element.className, minimumRatio: Math.min(...backgrounds.map(background => ratio(ink, background))) };
+      });
+    });
     return {
+      gradientContrast,
       url: location.pathname + location.search,
       theme: document.documentElement.dataset.theme,
       width: innerWidth,
@@ -32,6 +57,16 @@ async function scan(page: Page, info: TestInfo, stage: string) {
   const key = createHash("sha256").update(info.titlePath.join(" / ")).digest("hex").slice(0, 12);
   await writeFile(`${directory}/${key}-${++sequence}.json`,
     JSON.stringify({ test: info.titlePath, stage, ...result }, null, 2));
+  for (const measurement of result.gradientContrast) {
+    expect(Number.isFinite(measurement.minimumRatio), measurement.selector).toBe(true);
+    expect(measurement.minimumRatio, measurement.selector).toBeGreaterThanOrEqual(4.5);
+  }
+  if (process.env.PULSE_AUDIT_CONTRAST === "1") {
+    expect(result.violations.filter((rule: any) => rule.id === "color-contrast")
+      .flatMap((rule: any) => rule.nodes)
+      .filter((node: any) => !node.target.join(" ").includes(".banner-text")),
+    "Product text must meet contrast requirements").toEqual([]);
+  }
   if (process.env.PULSE_AUDIT_CONTROL_NAMES === "1") {
     expect(result.violations.filter((rule: { id: string }) =>
       ["button-name", "link-name"].includes(rule.id)),

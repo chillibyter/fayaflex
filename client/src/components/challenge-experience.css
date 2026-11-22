@@ -7,6 +7,7 @@
   --card: 51 100% 99%;
   --card-foreground: 154 40% 15%;
   --muted-foreground: 135 12% 36%;
+  --muted: 100 23% 92%;
   --primary: 149 66% 29%;
   --primary-foreground: 60 33% 98%;
   --border: 100 23% 87%;
@@ -121,6 +122,17 @@
 .fi-row-name small { display:block; color:#788879; margin-top:2px; font-size:11px; }
 .fi-score { text-align:right; font-size:15px; font-weight:800; font-family:"Outfit",sans-serif; white-space:nowrap; }
 .fi-score small { display:block; color:#819080; font:500 10px "DM Sans",sans-serif; }
+
+/* Keep this deliberately light-paper experience legible under either app
+   theme, including small labels and inactive tabs. */
+.faya-intuitive .fi-top-right,
+.faya-intuitive .fi-option small,
+.faya-intuitive .fi-section-heading p,
+.faya-intuitive .fi-score small,
+.faya-intuitive .fi-row-name small,
+.faya-intuitive .fi-prize-grid small {
+  color: #4e6655;
+}
 .fi-empty { display:flex; align-items:center; gap:13px; padding:20px 3px 5px; color:#607564; font-size:13px; line-height:1.5; }
 .fi-empty svg { color:var(--fi-green); flex:none; }
 .fi-rule-summary { display:grid; gap:10px; padding:0; margin:17px 0; list-style:none; }

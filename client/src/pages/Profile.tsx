@@ -471,7 +471,7 @@ export default function Profile() {
               className="relative cursor-pointer group"
               data-testid="button-profile-photo"
             >
-              <UserAvatar user={user} className="h-24 w-24 border-4 border-white/30 group-hover:border-white/50 transition-colors" iconClassName="h-12 w-12" />
+              <UserAvatar user={user} className="h-24 w-24 border-4 border-white/30 group-hover:border-white/50 transition-colors" fallbackClassName="text-foreground" iconClassName="h-12 w-12" />
               <div className="absolute -bottom-1 -right-1 p-2 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full bg-white text-gray-700 shadow-md group-hover:bg-gray-100 transition-colors">
                 <User className="h-4 w-4" />
               </div>
@@ -867,7 +867,7 @@ export default function Profile() {
             </details>
             <div className="border-t my-2" />
             <Link href="/delete-account" onClick={() => setIsSettingsOpen(false)}>
-              <button className="w-full flex items-center gap-3 py-3 px-2 hover:bg-destructive/10 rounded-md transition-colors text-destructive" data-testid="link-delete-account">
+              <button className="w-full flex items-center gap-3 py-3 px-2 hover:bg-destructive/10 rounded-md transition-colors text-destructive dark:text-red-400" data-testid="link-delete-account">
                 <span className="font-medium">Delete Account</span>
               </button>
             </Link>
@@ -876,7 +876,7 @@ export default function Profile() {
                 setIsSettingsOpen(false);
                 setIsLogoutConfirmOpen(true);
               }}
-              className="w-full flex items-center gap-3 py-3 px-2 hover:bg-destructive/10 rounded-md transition-colors text-destructive"
+              className="w-full flex items-center gap-3 py-3 px-2 hover:bg-destructive/10 rounded-md transition-colors text-destructive dark:text-red-400"
               data-testid="button-logout"
             >
               <span className="font-medium">Log Out</span>

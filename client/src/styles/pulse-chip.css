@@ -69,7 +69,7 @@
 
 .pulse-chip--workout-strength {
   background: var(--pulse-chip-strength-fill);
-  color: var(--pulse-chip-coloured-ink);
+  color: var(--pulse-chip-strong-ink);
 }
 
 .pulse-chip--workout-cardio {
@@ -79,12 +79,19 @@
 
 .pulse-chip--workout-mobility {
   background: var(--pulse-chip-mobility-fill);
-  color: var(--pulse-chip-coloured-ink);
+  color: var(--pulse-chip-strong-ink);
 }
 
 .pulse-chip--workout-sport {
   background: var(--pulse-chip-sport-fill);
-  color: var(--pulse-chip-coloured-ink);
+  color: #07140d;
+}
+
+:root, [data-theme="light"] {
+  --pulse-chip-strong-ink: #fff;
+}
+[data-theme="dark"] {
+  --pulse-chip-strong-ink: #07140d;
 }
 
 /* Development preview styles only. */
