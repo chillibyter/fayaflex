@@ -1,3 +1,5 @@
+import type { GlobalChallengeDetails } from "./globalChallenge";
+
 export interface ContributionMetric {
   total: number;
   you: number;
@@ -18,6 +20,40 @@ export function contributionPercent(total: unknown, you: unknown): number | null
       !Number.isFinite(total) || !Number.isFinite(you) ||
       total < 0 || you < 0 || you > total) return null;
   return total === 0 ? 0 : (you / total) * 100;
+}
+
+/** Use registered team identity and the exact displayed scoring snapshot.
+ * Average calories rank teams, but are never the denominator of a share.
+ */
+export function challengeTeamContribution(
+  detail: GlobalChallengeDetails, userId: string | undefined, teamId: string,
+): ContributionMetric | null {
+  if (!userId || detail.entry?.userId !== userId || detail.entry.teamId !== teamId) return null;
+  const scores = detail.challenge.phase === "finalized" ? detail.challenge.results : detail;
+  if (!scores) return null;
+  const team = scores.teams.find(row => row.teamId === teamId);
+  const individual = scores.individuals.find(row => row.userId === userId);
+  if (!team || !individual || contributionPercent(team.calories, individual.calories) === null) return null;
+  return { total: team.calories, you: individual.calories };
+}
+
+interface StakeContributionScores {
+  participants: Array<{ userId: string; teamId: string }>;
+  individualScores: Array<{ userId: string; teamId: string; score: number }>;
+  teamTotals: Record<string, number>;
+}
+
+/** The server owns date-window, metric and participation rules. Do not
+ * reconstruct stake scores from monthly statistics or current team membership.
+ */
+export function stakeTeamContribution(
+  detail: StakeContributionScores, userId: string | undefined, teamId: string,
+): ContributionMetric | null {
+  if (!userId || !detail.participants.some(row => row.userId === userId && row.teamId === teamId)) return null;
+  const individual = detail.individualScores.find(row => row.userId === userId && row.teamId === teamId);
+  const total = detail.teamTotals[teamId];
+  if (!individual || contributionPercent(total, individual.score) === null) return null;
+  return { total, you: individual.score };
 }
 
 type ContributionActivity = {

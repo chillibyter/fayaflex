@@ -7,10 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/UserAvatar";
 import PageHeader from "@/components/PageHeader";
-import { Target, Flame, Trophy, Clock, Users } from "lucide-react";
+import { Target, Flame, Trophy, Clock, Users, Footprints, Dumbbell } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import type { Stake, Team } from "@shared/schema";
+import ContributionPair from "@/components/ContributionPair";
+import { stakeTeamContribution } from "@shared/contribution";
+import { formatChallengeDate } from "@/components/GlobalChallengeForm";
 
 interface DetailResponse {
   stake: Stake;
@@ -34,6 +37,8 @@ function name(p: { firstName: string | null; lastName: string | null; username: 
   const full = [p.firstName, p.lastName].filter(Boolean).join(" ").trim();
   return full || p.username;
 }
+const scoreText = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0
+  ? value.toLocaleString() : "Unavailable";
 
 export default function StakeDetail() {
   const [, params] = useRoute("/stakes/:id");
@@ -41,9 +46,13 @@ export default function StakeDetail() {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  const { data, isLoading } = useQuery<DetailResponse>({
-    queryKey: ["/api/stakes", id],
-    enabled: !!id,
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery<DetailResponse>({
+    queryKey: ["/api/stakes", id, user?.id],
+    queryFn: async () => (await apiRequest("GET", `/api/stakes/${encodeURIComponent(id!)}`)).json(),
+    enabled: !!id && !!user?.id,
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: false,
   });
 
   const joinMutation = useMutation({
@@ -72,11 +81,26 @@ export default function StakeDetail() {
     onError: (e: any) => toast({ title: "Error", description: e?.message || "Failed", variant: "destructive" }),
   });
 
+  if (isError) {
+    const status = error instanceof Error ? /^(\d{3}):/.exec(error.message)?.[1] : undefined;
+    return <div className="min-h-screen bg-background pb-20">
+      <PageHeader title="Stake" backPath="/stakes" />
+      <div className="px-4 py-4 max-w-screen-lg mx-auto space-y-3">
+        <p role="alert">{status === "403" ? "This stake is only available to authorized team members." :
+          status === "401" ? "Sign in again to view this stake." : "This stake could not be loaded. No personal contribution is shown."}</p>
+        <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+          {isFetching ? "Checking stake…" : "Retry stake"}
+        </Button>
+      </div>
+    </div>;
+  }
+
   if (isLoading || !data) {
     return (
       <div className="min-h-screen bg-background pb-20">
         <PageHeader title="Stake" backPath="/stakes" />
         <div className="px-4 py-4 max-w-screen-lg mx-auto space-y-3">
+          <p role="status" className="text-sm text-muted-foreground">Loading stake and contribution…</p>
           <Skeleton className="h-24 w-full rounded-md" />
           <Skeleton className="h-48 w-full rounded-md" />
         </div>
@@ -89,6 +113,17 @@ export default function StakeDetail() {
   const myParticipant = participants.find(p => p.userId === user?.id);
   const isPending = stake.status === "pending";
   const isActive = stake.status === "active";
+  const metricLabel = stake.metric === "calories" ? "calories" : stake.metric === "steps" ? "steps" :
+    stake.metric === "workouts" ? "workout days" : "score";
+  const metricUnit = stake.metric === "calories" ? "cal" : metricLabel;
+  const MetricIcon = stake.metric === "steps" ? Footprints : stake.metric === "workouts" ? Dumbbell :
+    stake.metric === "calories" ? Flame : Target;
+  const myTeamId = myParticipant && (myParticipant.teamId === stake.teamId || myParticipant.teamId === stake.opponentTeamId)
+    ? myParticipant.teamId : null;
+  const contribution = myTeamId && user?.id ? stakeTeamContribution(data, user.id, myTeamId) : null;
+  const today = new Date().toISOString().slice(0, 10);
+  const loggingOpen = isActive && today >= stake.startDate.slice(0, 10) && today <= stake.endDate.slice(0, 10);
+  const contributionWindow = `${formatChallengeDate(stake.startDate)} through ${formatChallengeDate(stake.endDate)}`;
 
   // Only members of the opposing team see Accept/Decline. The backend
   // enforces this too, but the UI shouldn't invite an avoidable 403.
@@ -134,6 +169,7 @@ export default function StakeDetail() {
               {stake.description && (
                 <p className="text-sm mt-2">{stake.description}</p>
               )}
+              <p className="text-xs text-muted-foreground mt-2">{contributionWindow} · {metricLabel}</p>
             </div>
           </div>
         </Card>
@@ -143,24 +179,31 @@ export default function StakeDetail() {
           <Card className="p-4">
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-3">Team score</p>
             <div className="flex items-center justify-between gap-3">
-              <div className="flex-1 text-center">
+              <div className="flex-1 min-w-0 text-center">
                 <p className="font-semibold truncate">{hostTeam.name}</p>
-                <p className="text-2xl font-bold text-primary mt-1" data-testid="text-host-total">
-                  {(teamTotals[hostTeam.id] || 0).toLocaleString()}
+                <p className="text-2xl font-bold text-primary mt-1 break-words" data-testid="text-host-total">
+                  {scoreText(teamTotals?.[hostTeam.id])}
                 </p>
-                <p className="text-[10px] text-muted-foreground">cal</p>
+                <p className="text-[10px] text-muted-foreground">{metricUnit}</p>
               </div>
               <div className="text-xs text-muted-foreground font-bold">vs</div>
-              <div className="flex-1 text-center">
+              <div className="flex-1 min-w-0 text-center">
                 <p className="font-semibold truncate">{opponentTeam.name}</p>
-                <p className="text-2xl font-bold text-primary mt-1" data-testid="text-opp-total">
-                  {(teamTotals[opponentTeam.id] || 0).toLocaleString()}
+                <p className="text-2xl font-bold text-primary mt-1 break-words" data-testid="text-opp-total">
+                  {scoreText(teamTotals?.[opponentTeam.id])}
                 </p>
-                <p className="text-[10px] text-muted-foreground">cal</p>
+                <p className="text-[10px] text-muted-foreground">{metricUnit}</p>
               </div>
             </div>
           </Card>
         )}
+
+        {myTeamId && isFetching && <p role="status" className="text-sm text-muted-foreground">Checking stake contribution…</p>}
+        {myTeamId && !isFetching && <div data-testid="stake-contribution">
+          <ContributionPair label={`Team ${metricLabel}`} yourLabel={`Your ${metricLabel}`}
+            total={contribution?.total ?? teamTotals?.[myTeamId]} you={contribution?.you}
+            scopeLabel="stake total" periodLabel={contributionWindow} loggingPrompt={loggingOpen} />
+        </div>}
 
         {/* Action buttons */}
         <div className="flex gap-2">
@@ -209,7 +252,9 @@ export default function StakeDetail() {
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Leaderboard</p>
           </div>
           {individualScores.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No participants yet.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">
+              {participants.length ? "Participant scores are not available yet." : "No participants yet."}
+            </p>
           ) : (
             <div className="space-y-2">
               {individualScores.map((s, idx) => {
@@ -227,8 +272,8 @@ export default function StakeDetail() {
                     <UserAvatar user={p} className="h-8 w-8" />
                     <span className="flex-1 text-sm font-medium truncate">{name(p)}</span>
                     <span className="text-sm font-bold flex items-center gap-1">
-                      <Flame className="h-3 w-3 text-primary" />
-                      {s.score.toLocaleString()}
+                      <MetricIcon className="h-3 w-3 text-primary" aria-hidden="true" />
+                      {scoreText(s.score)} <span className="text-xs font-normal">{metricUnit}</span>
                     </span>
                   </div>
                 );

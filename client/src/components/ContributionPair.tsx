@@ -9,6 +9,10 @@ export interface ContributionPairProps {
   you?: number | null;
   compact?: boolean;
   period?: string;
+  /** Non-monthly scopes use an explicit, already-formatted date window. */
+  periodLabel?: string;
+  scopeLabel?: string;
+  loggingPrompt?: boolean;
   totalTestId?: string;
 }
 
@@ -29,6 +33,7 @@ const validNumber = (value: unknown): value is number =>
 /** Unknown or inconsistent inputs deliberately have no determinate share. */
 export default function ContributionPair({
   label, yourLabel = "You", total, you, compact = false, period, totalTestId,
+  scopeLabel = "monthly total", periodLabel, loggingPrompt = true,
 }: ContributionPairProps) {
   const labelId = useId();
   const percent = validNumber(total) && validNumber(you) ? contributionPercent(total, you) : null;
@@ -47,27 +52,28 @@ export default function ContributionPair({
         <dt id={labelId} className="ff-contribution__label">{label}</dt>
         <dd className="ff-contribution__total" data-testid={totalTestId}>{totalText}</dd>
       </dl>
-      {period && <p className="ff-contribution__caption">{contributionPeriodLabel(period)}</p>}
+      {(periodLabel || period) && <p className="ff-contribution__caption">{periodLabel || contributionPeriodLabel(period)}</p>}
       {percent !== null ? (
         <>
           <div
             className="ff-contribution__bar"
             role="progressbar"
-            aria-label={`${label}: your share of monthly total`}
+            aria-label={`${label}: your share of ${scopeLabel}`}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
-            aria-valuetext={`${yourLabel}: ${youText} of ${totalText}. Your share of monthly total: ${percentage}%`}
+            aria-valuetext={`${yourLabel}: ${youText} of ${totalText}. Your share of ${scopeLabel}: ${percentage}%`}
           >
             <div className="ff-contribution__fill" style={{ width: `${percent}%` }} />
           </div>
           <dl className="ff-contribution__share">
             <div><dt>{yourLabel}: </dt><dd>{youText}{compact && ` of ${totalText}`}</dd></div>
-            <div><dt className="sr-only">Your share of monthly total: </dt><dd className="ff-contribution__share-pct">{percentage}%</dd></div>
+            <div><dt className="sr-only">Your share of {scopeLabel}: </dt><dd className="ff-contribution__share-pct">{percentage}%</dd></div>
           </dl>
           <p className="ff-contribution__caption">
-            {compact ? "Share of monthly total" : ""}
-            {compact ? (percent === 0 ? " · Start logging to contribute." : "") :
+            {compact ? `Share of ${scopeLabel}` : ""}
+            {!loggingPrompt ? (compact ? "" : `Share of ${scopeLabel}`) :
+              compact ? (percent === 0 ? " · Start logging to contribute." : "") :
               percent === 0 ? "Start logging to contribute." :
               percent < 25 ? "Keep logging to close the gap." :
               percent <= 50 ? "Every contribution counts." : "You're making a strong contribution."}

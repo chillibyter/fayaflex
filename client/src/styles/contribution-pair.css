@@ -80,3 +80,13 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ChallengeExperience is an existing explicit light colour-scheme island,
+   even inside dark app chrome. Use that island's tokens for its compact pair. */
+.faya-intuitive .ff-contribution {
+  --ink: hsl(var(--foreground));
+  --ink-muted: hsl(var(--muted-foreground));
+  --brand: var(--fi-green);
+  --brand-deep: var(--fi-green);
+  --surface-sunken: var(--fi-paper);
+}

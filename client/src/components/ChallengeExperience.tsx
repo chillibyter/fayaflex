@@ -4,8 +4,14 @@ import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CircleHelp, Footpri
 import type { ChallengeDetails } from "@/hooks/use-global-challenges";
 import { formatChallengeDate, formatRand } from "@/components/GlobalChallengeForm";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import ContributionPair from "@/components/ContributionPair";
+import { challengeTeamContribution } from "@shared/contribution";
+import { useAuth } from "@/hooks/use-auth";
 import "./challenge-experience.css";
 import "./challenge-experience-hero.css";
+
+const standingScore = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0
+  ? value.toLocaleString() : "Unavailable";
 
 export default function ChallengeExperience({ detail, children, owner, eligibility, allocation, viewToggle }: {
   detail: ChallengeDetails;
@@ -16,10 +22,16 @@ export default function ChallengeExperience({ detail, children, owner, eligibili
   viewToggle?: ReactNode;
 }) {
   const [tab, setTab] = useState("individuals");
+  const { user } = useAuth();
   const { challenge, rules, prizeEligibility } = detail;
   const finished = challenge.phase === "finalized";
-  const standings = finished && challenge.results ? challenge.results.teams : detail.teams;
-  const individuals = finished && challenge.results ? challenge.results.individuals : detail.individuals;
+  const standingsSource = finished && challenge.results ? challenge.results.teams : detail.teams;
+  const individualSource = finished && challenge.results ? challenge.results.individuals : detail.individuals;
+  const standings = Array.isArray(standingsSource) ? standingsSource : [];
+  const individuals = Array.isArray(individualSource) ? individualSource : [];
+  const contributionSource = finished ? challenge.results : detail;
+  const hasContributionSnapshot = Array.isArray(contributionSource?.teams) && Array.isArray(contributionSource?.individuals);
+  const contributionWindow = `${finished ? challenge.results ? "Final result · " : "Final result unavailable · " : ""}${formatChallengeDate(challenge.startDate)} through ${formatChallengeDate(challenge.endDate)} · SAST`;
   const days = Math.max(1, Math.round((Date.parse(challenge.endDate.slice(0, 10)) - Date.parse(challenge.startDate.slice(0, 10))) / 86400000) + 1);
   const statusText = { draft: "Draft", upcoming: "Upcoming challenge", active: "Challenge in progress", ended: "Awaiting results", finalized: "Results final", cancelled: "Cancelled" };
   return <div className="faya-intuitive">
@@ -53,8 +65,20 @@ export default function ChallengeExperience({ detail, children, owner, eligibili
             <div className="fi-section-heading"><div><span className="fi-kicker">The community</span><h2 id="standings-title">{finished ? "Final results" : "Standings"}</h2><p>{challenge.phase === "ended" ? "Provisional until the owner finalizes results." : finished ? "Locked after owner review." : "Scores may change until reviewed."}</p></div><span className="fi-pill">{finished ? "Final" : challenge.phase === "ended" ? "In review" : challenge.phase === "active" ? "Live board" : statusText[challenge.phase]}</span></div>
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList className="fi-tabs w-full" aria-label="Standings category"><TabsTrigger value="teams">Teams</TabsTrigger><TabsTrigger value="individuals">Individuals</TabsTrigger></TabsList>
-              <TabsContent value="teams">{standings.length ? standings.map(row => <div className="fi-row" key={row.teamId}><span className="fi-rank">{row.rank}</span><div className="fi-row-name"><strong>{row.name}</strong><small>{row.memberCount} registered {row.memberCount === 1 ? "entrant" : "entrants"} · {row.calories.toLocaleString()} total cal</small></div><span className="fi-score">{row.averageCalories.toLocaleString()}<small>avg cal / entrant</small></span></div>) : <div className="fi-empty"><Users size={24} /><span>No team scores yet.</span></div>}</TabsContent>
-              <TabsContent value="individuals">{individuals.length ? individuals.map(row => <div className="fi-row" key={row.userId}><span className="fi-rank">{row.rank}</span><div className="fi-row-name"><strong>{row.name}</strong></div><span className="fi-score">{row.calories.toLocaleString()}<small>eligible cal</small></span></div>) : <div className="fi-empty"><Footprints size={24} /><span>No individual scores yet.</span></div>}</TabsContent>
+              <TabsContent value="teams">{standings.length ? standings.map(row => {
+                const ownTeam = !!user?.id && detail.entry?.userId === user.id &&
+                  detail.entry.teamId === row.teamId;
+                const contribution = ownTeam && hasContributionSnapshot ? challengeTeamContribution(detail, user!.id, row.teamId) : null;
+                return <div key={row.teamId} data-testid={`challenge-team-${row.teamId}`}>
+                  <div className="fi-row"><span className="fi-rank">{row.rank}</span><div className="fi-row-name"><strong>{row.name}</strong><small>{row.memberCount} registered {row.memberCount === 1 ? "entrant" : "entrants"} · {standingScore(row.calories)} total cal</small></div><span className="fi-score">{standingScore(row.averageCalories)}<small>avg cal / entrant</small></span></div>
+                  {ownTeam && <div className="py-3"><ContributionPair compact
+                    label="Team calories" yourLabel="Your calories"
+                    total={contribution?.total ?? row.calories} you={contribution?.you}
+                    scopeLabel="challenge total" periodLabel={contributionWindow}
+                    loggingPrompt={challenge.phase === "active"} /></div>}
+                </div>;
+              }) : <div className="fi-empty"><Users size={24} /><span>No team scores yet.</span></div>}</TabsContent>
+              <TabsContent value="individuals">{individuals.length ? individuals.map(row => <div className="fi-row" key={row.userId}><span className="fi-rank">{row.rank}</span><div className="fi-row-name"><strong>{row.name}</strong></div><span className="fi-score">{standingScore(row.calories)}<small>eligible cal</small></span></div>) : <div className="fi-empty"><Footprints size={24} /><span>No individual scores yet.</span></div>}</TabsContent>
             </Tabs>
             <p className="fi-hint">{tab === "teams" ? "Teams rank by average calories per registered entrant, including anyone with zero." : "Individuals rank by eligible calories. Team entrants appear here too."}</p>
           </section>
