@@ -12,6 +12,7 @@ import { registerTeamFeedRoutes } from "./teamFeedRoutes";
 import { registerWorkoutSharingRoutes, rememberWorkout, shareWorkout } from "./workoutSharing";
 import { startTeamEventCollector } from "./teamEventCollector";
 import { observeSyncAttempt } from "./syncAttempt";
+import { aggregateMonthlyContribution } from "@shared/contribution";
 import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
@@ -1400,9 +1401,14 @@ IMPORTANT RULES:
   app.get("/api/teams", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
+      const now = new Date();
+      const month = req.query.month === undefined ? now.getMonth() + 1 : Number(req.query.month);
+      const year = req.query.year === undefined ? now.getFullYear() : Number(req.query.year);
+      if (!Number.isInteger(month) || month < 1 || month > 12 ||
+          !Number.isInteger(year) || year < 1 || year > 9999) {
+        return res.status(400).json({ message: "Invalid team statistics period" });
+      }
       const teams = await storage.getUserTeams(userId);
-      const month = new Date().getMonth() + 1;
-      const year = new Date().getFullYear();
       
       // Get all teams for ranking calculation
       const allTeams = await storage.getAllTeams();
@@ -1444,7 +1450,7 @@ IMPORTANT RULES:
             const calKey = `${act.userId}:${act.date}`;
             calByUserDate.set(calKey, Math.max(calByUserDate.get(calKey) || 0, act.calories));
             stepsByUserDate.set(calKey, Math.max(stepsByUserDate.get(calKey) || 0, act.steps || 0));
-            if (act.workoutCompleted) {
+            if (act.workoutType?.trim()) {
               workoutDates.add(`${act.userId}:${act.date}`);
             }
           }
@@ -1474,6 +1480,7 @@ IMPORTANT RULES:
             totalCalories,
             totalSteps,
             totalWorkouts: workoutDates.size,
+            contribution: aggregateMonthlyContribution(activities, userId, year, month),
             rank: rankMap.get(team.id) || 0,
             memberAvatars,
             lastMessage: lm
@@ -2754,6 +2761,9 @@ IMPORTANT RULES:
           unit: 'cal/day per member',
           trend,
           isMember: myTeamIds.has(team.id),
+          contribution: myTeamIds.has(team.id)
+            ? aggregateMonthlyContribution(activities, req.user.id, year, month)
+            : undefined,
         });
       }
 

@@ -3,6 +3,11 @@ import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Minus, Users, Lock } from "lucide-react";
 import { Link } from "wouter";
 import { Icon3D } from "@/components/Icon3D";
+import ContributionPair, { currentContributionPeriod } from "@/components/ContributionPair";
+import type { MonthlyContribution } from "@shared/contribution";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
 
 export interface TeamLeaderboardEntry {
   rank: number;
@@ -15,6 +20,7 @@ export interface TeamLeaderboardEntry {
   trend?: "up" | "down" | "flat" | null;
   caloriesToOvertake?: number;
   isMember?: boolean;
+  contribution?: MonthlyContribution | null;
 }
 
 function getMedal3D(rank: number) {
@@ -61,7 +67,33 @@ export default function TeamLeaderboardCard({
   trend,
   caloriesToOvertake,
   isMember,
+  contribution,
 }: TeamLeaderboardEntry) {
+  const { user } = useAuth();
+  const period = currentContributionPeriod();
+  // The global leaderboard's legacy cache is not account-keyed. Verify the
+  // personal amount against this account's own teams, never cached row props.
+  const ownTeams = useQuery<Array<{ id: string; contribution?: MonthlyContribution | null }>>({
+    queryKey: ["/api/teams", "monthly-contribution", user?.id, period],
+    queryFn: async () => {
+      const rows = await (await apiRequest("GET", `/api/teams?month=${period.slice(5)}&year=${period.slice(0, 4)}`)).json();
+      if (!Array.isArray(rows)) throw new Error("Team contributions unavailable");
+      return rows;
+    },
+    enabled: !!user?.id && !!teamId && isMember === true && !!contribution,
+    refetchOnMount: "always",
+    staleTime: 0,
+    retry: false,
+  });
+  const ownTeam = ownTeams.isSuccess && !ownTeams.isFetching && !ownTeams.isError
+    ? ownTeams.data.find(team => team.id === teamId) : undefined;
+  const monthly = ownTeam?.contribution?.period === period ? ownTeam.contribution : null;
+  const personal = !!user?.id && isMember === true && (ownTeam || !contribution) ? (
+    <div className="mt-3">
+      <ContributionPair compact label="Team calories" yourLabel="Your calories"
+        total={monthly?.calories?.total} you={monthly?.calories?.you} period={period} />
+    </div>
+  ) : null;
   const content = (
     <div className="flex items-center gap-3 sm:gap-4">
       <Badge
@@ -126,6 +158,7 @@ export default function TeamLeaderboardCard({
       <Link href={`/teams/${teamId}`}>
         <Card className="p-3 sm:p-4 hover-elevate cursor-pointer" data-testid={`card-team-${rank}`}>
           {content}
+          {personal}
         </Card>
       </Link>
     );
@@ -134,6 +167,7 @@ export default function TeamLeaderboardCard({
   return (
     <Card className="p-3 sm:p-4" data-testid={`card-team-${rank}`}>
       {content}
+      {personal}
     </Card>
   );
 }

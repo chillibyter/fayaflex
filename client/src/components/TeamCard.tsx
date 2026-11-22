@@ -1,5 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowUpRight, Dumbbell, Flame, Footprints, MessageCircle, Trophy, UserPlus, Users } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Trophy, UserPlus, Users } from "lucide-react";
+import ContributionPair, { currentContributionPeriod, contributionPeriodLabel } from "@/components/ContributionPair";
+import type { MonthlyContribution } from "@shared/contribution";
 import { Link } from "wouter";
 import { FITNESS_AVATARS } from "@/lib/avatars";
 import { MAX_TEAM_MEMBERS } from "@shared/schema";
@@ -20,6 +22,7 @@ interface TeamCardProps {
   totalCalories: number;
   totalSteps: number;
   totalWorkouts: number;
+  contribution?: MonthlyContribution | null;
   rank: number;
   memberAvatars: MemberAvatar[];
   isOwner?: boolean;
@@ -53,8 +56,10 @@ function MemberBubble({ member }: { member: MemberAvatar }) {
 
 export default function TeamCard({
   teamId, name, memberCount, totalCalories, totalSteps, totalWorkouts,
-  rank, memberAvatars, onInvite, lastMessage,
+  rank, memberAvatars, onInvite, lastMessage, contribution,
 }: TeamCardProps) {
+  const period = currentContributionPeriod();
+  const monthly = contribution?.period === period ? contribution : null;
   const extraMembers = Math.max(0, memberCount - 4);
   // The team detail page owns the last-seen timestamp. Keep the existing
   // unread contract here rather than marking a message read on preview.
@@ -82,23 +87,14 @@ export default function TeamCard({
             <span className="performance-rank-number"><span>#</span>{rank}</span>
           </div>
         </div>
-        <hr className="performance-rule" />
-        <div className="performance-primary-label"><Flame size={15} strokeWidth={2.5} aria-hidden="true" /> Total calories</div>
-        <div className="performance-calorie-line">
-          <strong className="performance-calories" data-testid="text-team-calories">{totalCalories.toLocaleString()}</strong>
-          <span className="performance-calorie-unit">calories</span>
-        </div>
-        <div className="performance-secondary">
-          <div className="performance-secondary-item">
-            <span><Footprints size={13} aria-hidden="true" /> Total steps</span>
-            <strong data-testid="text-team-steps">{totalSteps.toLocaleString()}</strong>
-          </div>
-          <div className="performance-secondary-item">
-            <span><Dumbbell size={13} aria-hidden="true" /> Total workouts</span>
-            <strong data-testid="text-team-workouts">{totalWorkouts.toLocaleString()}</strong>
-          </div>
-        </div>
       </Link>
+      <div className="p-4 space-y-3">
+        <p className="ff-contribution-period">{contributionPeriodLabel(period)}</p>
+        <ContributionPair label="Team calories" yourLabel="Your calories" total={monthly ? monthly.calories?.total : totalCalories} you={monthly?.calories?.you} totalTestId="text-team-calories" />
+        <ContributionPair label="Team steps" yourLabel="Your steps" total={monthly ? monthly.steps?.total : totalSteps} you={monthly?.steps?.you} totalTestId="text-team-steps" />
+        <ContributionPair label="Workout days" yourLabel="Your workout days" total={monthly ? monthly.workoutDays?.total : totalWorkouts} you={monthly?.workoutDays?.you} totalTestId="text-team-workouts" />
+        <ContributionPair label="Active member-days" yourLabel="Your active days" total={monthly?.activeDays?.total} you={monthly?.activeDays?.you} />
+      </div>
       <div className="performance-lower">
         <div className="performance-members">
           <span className="performance-members-label"><Users size={14} aria-hidden="true" /> {memberCount}/{MAX_TEAM_MEMBERS} members</span>

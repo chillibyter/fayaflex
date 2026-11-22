@@ -30,6 +30,8 @@ import { Link } from "wouter";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Team } from "@shared/schema";
+import type { MonthlyContribution } from "@shared/contribution";
+import { currentContributionPeriod } from "@/components/ContributionPair";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +46,7 @@ type MemberAvatar = {
 };
 
 type EnrichedTeam = Team & {
+  contribution?: MonthlyContribution | null;
   memberCount: number;
   totalCalories: number;
   totalSteps: number;
@@ -67,9 +70,18 @@ export default function Teams() {
   const [selectedTeam, setSelectedTeam] = useState<EnrichedTeam | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+  const contributionPeriod = currentContributionPeriod();
 
-  const { data: teams = [], isLoading, isError, error } = useQuery<EnrichedTeam[]>({
-    queryKey: ["/api/teams"],
+  const { data: teams = [], isLoading, isError, error, isFetching } = useQuery<EnrichedTeam[]>({
+    queryKey: ["/api/teams", "monthly-contribution", user?.id, contributionPeriod],
+    queryFn: async () => {
+      const rows = await (await apiRequest("GET", `/api/teams?month=${contributionPeriod.slice(5)}&year=${contributionPeriod.slice(0, 4)}`)).json();
+      if (!Array.isArray(rows)) throw new Error("Team contributions unavailable");
+      return rows;
+    },
+    enabled: !!user?.id,
+    refetchOnMount: "always",
+    staleTime: 0,
   });
 
   // Show error state if query failed
@@ -310,6 +322,7 @@ export default function Teams() {
                 totalCalories={team.totalCalories}
                 totalSteps={team.totalSteps}
                 totalWorkouts={team.totalWorkouts}
+                contribution={isFetching ? null : team.contribution}
                 rank={team.rank}
                 memberAvatars={team.memberAvatars}
                 isOwner={Boolean(user && typeof user === 'object' && 'id' in user && team.ownerId === (user as any).id)}

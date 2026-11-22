@@ -30,6 +30,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useState } from "react";
+import ContributionPair, { contributionPeriodLabel } from "@/components/ContributionPair";
+import type { MonthlyContribution } from "@shared/contribution";
 
 type LeaderboardEntry = {
   rank: number;
@@ -57,19 +59,24 @@ export default function TeamLeaderboard() {
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
   const monthName = format(new Date(currentYear, currentMonth - 1), "MMMM yyyy");
+  const contributionPeriod = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
 
   const { 
     data: leaderboard = [], 
     isLoading,
     isError,
     error,
+    isFetching: checkingMembership,
+    isSuccess: membershipSuccess,
     refetch 
   } = useQuery<LeaderboardEntry[]>({
-    queryKey: ['/api/leaderboard/team', teamId, { month: currentMonth, year: currentYear }],
+    queryKey: ['/api/leaderboard/team', teamId, { month: currentMonth, year: currentYear }, user?.id],
     queryFn: async () => {
       try {
         const res = await apiRequest("GET", `/api/leaderboard/team/${teamId}?month=${currentMonth}&year=${currentYear}`);
-        return res.json();
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid team leaderboard");
+        return rows;
       } catch (e: any) {
         // apiRequest throws errors with format "STATUS: message"
         const statusMatch = e.message?.match(/^(\d+):/);
@@ -80,21 +87,40 @@ export default function TeamLeaderboard() {
       }
     },
     retry: false,
+    enabled: !!teamId && !!user?.id,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
+
+  const membershipConfirmed = membershipSuccess && !checkingMembership && !isError && !!user?.id;
+  const contributions = useQuery<Array<{ id: string; contribution?: MonthlyContribution | null }>>({
+    queryKey: ["/api/teams", "monthly-contribution", user?.id, contributionPeriod],
+    queryFn: async () => {
+      const rows = await (await apiRequest("GET", `/api/teams?month=${currentMonth}&year=${currentYear}`)).json();
+      if (!Array.isArray(rows)) throw new Error("Team contributions unavailable");
+      return rows;
+    },
+    enabled: membershipConfirmed,
+    staleTime: 0,
+    retry: false,
+    refetchOnMount: "always",
+  });
+  const ownTeam = contributions.data?.find(team => team.id === teamId);
+  const monthly = ownTeam?.contribution?.period === contributionPeriod ? ownTeam.contribution : null;
 
   // Fetch the specific team directly so we always have fresh ownerId data —
   // relying on the cached /api/teams listing was unreliable on direct page
   // loads or right after creating/joining a team, which left the dropdown
   // menu hidden because teamData was undefined.
   const { data: teamData } = useQuery<{ id: string; name?: string; ownerId?: string } | null>({
-    queryKey: ['/api/teams', teamId],
+    queryKey: ['/api/teams', teamId, user?.id],
     queryFn: async () => {
       if (!teamId) return null;
       const res = await apiRequest("GET", `/api/teams/${teamId}`);
       if (!res.ok) return null;
       return res.json();
     },
-    enabled: !!teamId,
+    enabled: !!teamId && !!user?.id,
   });
 
   const isOwner = !!(teamData?.ownerId && user?.id && teamData.ownerId === user.id);
@@ -216,6 +242,32 @@ export default function TeamLeaderboard() {
           )}
         </div>
       </div>
+
+      {membershipConfirmed && (
+        <section aria-label="Your monthly team contribution" className="space-y-3" data-testid="team-detail-contributions">
+          <h2 className="text-base font-semibold">Your contribution · {contributionPeriodLabel(contributionPeriod)}</h2>
+          {contributions.isError ? (
+            <div role="status" className="space-y-2">
+              <p>Your contribution could not be loaded. No personal share is shown.</p>
+              <Button variant="outline" disabled={contributions.isFetching} onClick={() => void contributions.refetch()}>
+                {contributions.isFetching ? "Checking contribution…" : "Retry contribution"}
+              </Button>
+            </div>
+          ) : contributions.isPending || contributions.isFetching ? (
+            <div role="status" className="space-y-2">
+              <p>Checking your monthly contribution…</p>
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : monthly ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <ContributionPair label="Team calories" yourLabel="Your calories" total={monthly.calories?.total} you={monthly.calories?.you} />
+              <ContributionPair label="Team steps" yourLabel="Your steps" total={monthly.steps?.total} you={monthly.steps?.you} />
+              <ContributionPair label="Workout days" yourLabel="Your workout days" total={monthly.workoutDays?.total} you={monthly.workoutDays?.you} />
+              <ContributionPair label="Active member-days" yourLabel="Your active days" total={monthly.activeDays?.total} you={monthly.activeDays?.you} />
+            </div>
+          ) : <p role="status">Your contribution unavailable for this month.</p>}
+        </section>
+      )}
 
       {/* Stakes shortcut — only shown to confirmed members (leaderboard fetch
           resolved without a 403). Gated on `!isLoading && !isError` so the
