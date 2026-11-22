@@ -1,0 +1,78 @@
+.stake-template-sheet.stake-template-sheet {
+  z-index: 54;
+  max-height: 90dvh;
+  max-width: 36rem;
+  margin-inline: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  border-color: var(--line);
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.stake-template-sheet h2 { font-family: var(--font-display); }
+.stake-template-sheet p { color: var(--ink-muted); }
+.stake-template-options { display: grid; gap: .625rem; margin-block: 1rem; }
+.stake-template-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  width: 100%;
+  min-height: 72px;
+  padding: .875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.stake-template-option:hover { background: var(--brand-tint); }
+.stake-template-option strong { display: block; font-size: .875rem; }
+.stake-template-option small { display: block; margin-top: .25rem; color: var(--ink-muted); }
+.stake-template-option > span + span {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  color: var(--ink-muted);
+}
+.stake-template-sheet button, .stake-create-dialog button, .stake-template-confirm button,
+.stake-create-dialog input { min-height: 44px; }
+.stake-template-sheet > button:last-child, .stake-create-dialog > button:last-child {
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stake-template-option:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.stake-create-dialog.stake-create-dialog {
+  width: calc(100% - 1rem);
+  max-height: 90dvh;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.stake-template-confirm.stake-template-confirm { width: calc(100% - 1rem); z-index: 56; }
+.stake-create-dialog.stake-create-dialog { z-index: 52; }
+/* Radix portals place each overlay immediately before its content. Keep each
+   modal pair above the fixed app navigation and the preceding review layer. */
+.fixed.inset-0:has(+ .stake-create-dialog) { z-index: 51; }
+.fixed.inset-0:has(+ .stake-template-sheet) { z-index: 53; }
+.fixed.inset-0:has(+ .stake-template-confirm) { z-index: 55; }
+body:has(.stake-create-dialog) [data-radix-popper-content-wrapper] { z-index: 57 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .stake-template-sheet, .stake-create-dialog, .stake-template-confirm {
+    animation: none !important;
+    transition: none !important;
+  }
+  body:has(.stake-template-sheet) [data-state],
+  body:has(.stake-create-dialog) [data-state] {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
