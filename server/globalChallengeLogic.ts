@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DECEMBER_RULES, isDecemberChallenge } from "../shared/decemberChallenge";
 import { challengeEntryCutoff, registrationCutoffDate, type ChallengePhase, type ChallengeStatus, type IndividualStanding, type TeamStanding, type PrizeSplit, type PrizeEligibility } from "../shared/globalChallenge";
 
 export class ChallengeError extends Error {
@@ -122,6 +123,7 @@ export function splitPrize(winnerIds: string[], prizeCents: number): PrizeSplit 
   return { winnerIds, prizeCents, shareCents, remainderCents: prizeCents - shareCents * winnerIds.length };
 }
 export function globalChallengeRules(c: { id: string; startDate: string; endDate: string }): string[] {
+  if (isDecemberChallenge(c)) return [...DECEMBER_RULES];
   return [
   registrationCutoffDate(c)
     ? "Dates are inclusive in Africa/Johannesburg (SAST, UTC+02:00). For the 1–14 October 2026 challenge, entry, withdrawal and team choice are allowed through 6 October; they freeze at 00:00 on 7 October SAST. Submissions close at midnight immediately after 14 October."

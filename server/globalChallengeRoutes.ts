@@ -1,6 +1,8 @@
 import { Router, type Express, type Request, type Response, type NextFunction } from "express";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { ZodError } from "zod";
+import { isDecemberChallenge } from "../shared/decemberChallenge";
+import { decemberTeamWinners, requireDecemberVerification } from "./decemberChallengePrizes";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { globalChallenges, globalChallengeEntries, globalChallengeActivityReviews, users, teams, teamMembers } from "../shared/schema";
@@ -172,14 +174,18 @@ export function registerGlobalChallengeRoutes(app: Express) {
         if (action === "finalize") {
           if (row.status === "finalized") return { challenge: serialize(row), results: row.results };
           if (phase(row) !== "ended") throw new ChallengeError(409, "Only an ended published challenge can be finalized");
+          if (isDecemberChallenge(row)) requireDecemberVerification(req.body);
           const { scores, prizeEligibility: eligibility } = await standings(tx, row);
           if (eligibility) requirePrizeEligibility(eligibility);
+          const teamWinnerIds = isDecemberChallenge(row)
+            ? decemberTeamWinners(await tx.select().from(globalChallengeEntries).where(eq(globalChallengeEntries.challengeId, row.id)), scores)
+            : scores.teams.filter(v => v.rank === 1 && v.calories > 0).map(v => v.teamId);
           const finalizedAt = new Date();
           const results: ChallengeResults = {
             ...scores, finalizedAt: finalizedAt.toISOString(),
             ...(eligibility ? { prizeEligibility: eligibility } : {}),
             individualPrize: splitPrize(scores.individuals.filter(v => v.rank === 1 && v.calories > 0).map(v => v.userId), row.individualPrizeCents),
-            teamPrize: splitPrize(scores.teams.filter(v => v.rank === 1 && v.calories > 0).map(v => v.teamId), row.teamPrizeCents),
+            teamPrize: splitPrize(teamWinnerIds, row.teamPrizeCents),
           };
           const [saved] = await tx.update(globalChallenges).set({ status: "finalized", finalizedAt, results }).where(where).returning();
           return { challenge: serialize(saved), results };
@@ -190,6 +196,8 @@ export function registerGlobalChallengeRoutes(app: Express) {
           changes = { status: "cancelled" };
         } else if (action === "publish") {
           if (row.status !== "draft") throw new ChallengeError(409, "Only drafts can be published");
+          if (isDecemberChallenge(row) && (row.startDate !== "2026-12-01" || row.endDate !== "2026-12-21"))
+            throw new ChallengeError(400, "The approved December rules require dates 1–21 December 2026.");
           validatePublish(fields(row));
           changes = { status: "published" };
         } else {
@@ -200,6 +208,8 @@ export function registerGlobalChallengeRoutes(app: Express) {
             if (entry) throw new ChallengeError(409, "A published challenge with entries cannot be edited");
           }
           changes = challengeInput.parse({ ...fields(row), ...challengePatch.parse(req.body) });
+          if (isDecemberChallenge(row) && (changes.startDate !== "2026-12-01" || changes.endDate !== "2026-12-21"))
+            throw new ChallengeError(400, "The approved December rules require dates 1–21 December 2026.");
           if (row.status === "published") validatePublish(changes as ReturnType<typeof fields>);
         }
         const [saved] = await tx.update(globalChallenges).set(changes).where(where).returning();

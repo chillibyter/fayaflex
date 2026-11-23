@@ -10,6 +10,12 @@ For December 2026, the owner approved a 1–21 December inclusive SAST window, a
 
 **How to apply:** Scope these terms to the December challenge. Distinguish the minimum participating-member requirement from the frozen registered-entrant scoring denominator, which includes zero scorers. Define participation and align prize selection with the approved eligibility before publishing.
 
+For December, the owner confirmed that a participating team member is a registered entrant with positive, verified qualifying calories on at least one challenge day. Zero scorers neither satisfy the two-participant minimum nor receive a prize share, but remain in the team-average denominator.
+
+**Why:** The owner explicitly approved this definition to make participation and prize distribution unambiguous.
+
+**How to apply:** Keep verification an explicit owner responsibility before finalization; do not describe ordinary health syncs as independently verified.
+
 **Why:** The owner explicitly chose average calories per member over team totals to avoid favouring larger teams. Frozen opt-in entries prevent mid-competition membership changes from manipulating the denominator.
 
 **How to apply:** Keep the registration denominator visible in challenge rules. Do not switch to total team calories or dynamic team membership without agreement.

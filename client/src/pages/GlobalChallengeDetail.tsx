@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { challengeEntryCutoff } from "@shared/globalChallenge";
+import { isDecemberChallenge, DECEMBER_VERIFICATION_CONFIRMATION } from "@shared/decemberChallenge";
 import { Link, useParams, useLocation } from "wouter";
 import { Flag, Footprints, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -179,7 +180,9 @@ export default function GlobalChallengeDetail() {
       finalize: ["POST", "/finalize", "Results finalized"],
     };
     const [method, path, message] = requests[current];
-    send(method, path, undefined, message, () => { setConfirm(null); if (current === "delete") navigate("/global-challenges"); });
+    const data = current === "finalize" && challenge && isDecemberChallenge(challenge)
+      ? { healthSourcesVerified: true } : undefined;
+    send(method, path, data, message, () => { setConfirm(null); if (current === "delete") navigate("/global-challenges"); });
   };
   const save = (data: ChallengeInput) => send("PATCH", "", data, "Challenge updated", () => setEditing(false));
 
@@ -251,7 +254,7 @@ export default function GlobalChallengeDetail() {
        {challenge.status === "published" && <p className="text-sm text-muted-foreground">{entriesCount} {entriesCount === 1 ? "person has" : "people have"} entered. {canEnter ? `Entry, withdrawal and team choice remain open ${registrationText}.` : "Entry, withdrawal and team choice are closed; the registered team denominator is frozen."}</p>}
     </ChallengeExperience>
       <Dialog open={editing} onOpenChange={value => { if (!action.isPending) setEditing(value); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Edit challenge</DialogTitle><DialogDescription>Changes save without publishing.</DialogDescription></DialogHeader><GlobalChallengeForm key={challenge.id} initial={challenge} pending={action.isPending} onSubmit={save} onCancel={() => setEditing(false)} /></DialogContent></Dialog>
-      <AlertDialog open={!!confirm} onOpenChange={value => { if (!value && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirm && confirmations[confirm].title}</AlertDialogTitle><AlertDialogDescription>{confirm && confirmations[confirm].description}</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialog open={!!confirm} onOpenChange={value => { if (!value && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirm && confirmations[confirm].title}</AlertDialogTitle><AlertDialogDescription>{confirm === "finalize" && isDecemberChallenge(challenge) ? DECEMBER_VERIFICATION_CONFIRMATION : confirm && confirmations[confirm].description}</AlertDialogDescription></AlertDialogHeader>
         {confirm === "withdraw" && !canEnter && <p role="alert" className="text-sm text-destructive">{blockedText}</p>}
         {confirm === "withdraw" && entryFeedback?.kind === "error" && entryFeedback.operation === "withdraw" && <p role="alert" className="text-sm text-destructive">{entryFeedback.message}</p>}
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep as is</AlertDialogCancel><AlertDialogAction disabled={busy || (confirm === "withdraw" && !canEnter)} onClick={event => { event.preventDefault(); onConfirm(); }}>{busy ? "Working…" : confirm === "withdraw" && entryFeedback?.kind === "error" && entryFeedback.operation === "withdraw" ? "Try withdrawal again" : confirm && confirmations[confirm].button}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
