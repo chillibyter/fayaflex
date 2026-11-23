@@ -594,3 +594,31 @@ mtime_ms = 1795346025329
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9d7ba014-0e7a-4709-8c0d-cb4676e8d992/b53ba7f3-ebc2-4ad3-90a0-87320b2860aa"
 storage_version_token = "1795346062782442"
 content_type = "text/html"
+
+[[outputs]]
+id = "xWOxDyhd-w1Xk_zRqAac-"
+uri = "file://attached_assets/fayaflex-qr/fayaflex-download.png"
+type = "image"
+title = "FayaFlex download QR code"
+description = "High-resolution PNG for sharing and printing. Points to https://fayaflex.com/download. Republish the website to activate device-based routing before distributing."
+logical_id = "72928bf5-4d48-418f-acbb-430cf4f11eb7"
+content_hash = "sha256:17ffdb953ccbe6bfa625e11000aa7d1f6cb20678e0432662f6c8e7c0deb17180"
+size = 63691
+mtime_ms = 1795464282822
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/72928bf5-4d48-418f-acbb-430cf4f11eb7/05c95091-8ffe-441d-8054-ac2910fc1dc9"
+storage_version_token = "1795464332047604"
+content_type = "image/png"
+
+[[outputs]]
+id = "mUbuVwXxGO1p5cSX7gKdb"
+uri = "file://attached_assets/fayaflex-qr/fayaflex-download.svg"
+type = "image"
+title = "FayaFlex QR — scalable print version"
+description = "Vector SVG for posters and large-format printing. Requires the new download route to be published."
+logical_id = "959983a1-8e81-45b2-ab31-535a31ad8d59"
+content_hash = "sha256:4bd607e39b774e5c4d9e0066dc66999bcc7dac3d7c5fccc041db4b2ca98e1b06"
+size = 4250
+mtime_ms = 1795464282386
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/959983a1-8e81-45b2-ab31-535a31ad8d59/4ed73856-be18-4fe7-a678-3b8117e13cb9"
+storage_version_token = "1795464332782060"
+content_type = "image/svg+xml"
