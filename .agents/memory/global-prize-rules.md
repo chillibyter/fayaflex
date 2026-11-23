@@ -4,6 +4,12 @@ description: Owner access and fair team scoring choices for owner-funded global 
 ---
 Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories. Entry and team selection normally close before the challenge starts.
 
+For December 2026, the owner approved a 1–21 December inclusive SAST window, at least two participating members for team prize eligibility, health-source verification before confirming winners, dual individual/team prize eligibility, equal shares among eligible participating team members, and payment within 14 calendar days after confirmation and receipt of valid payment details. Eligibility and scoring terms must not change during the challenge.
+
+**Why:** The owner explicitly approved these proposed terms on 2026-11-24. The approval did not set prize amounts or authorize changing other challenges.
+
+**How to apply:** Scope these terms to the December challenge. Distinguish the minimum participating-member requirement from the frozen registered-entrant scoring denominator, which includes zero scorers. Define participation and align prize selection with the approved eligibility before publishing.
+
 **Why:** The owner explicitly chose average calories per member over team totals to avoid favouring larger teams. Frozen opt-in entries prevent mid-competition membership changes from manipulating the denominator.
 
 **How to apply:** Keep the registration denominator visible in challenge rules. Do not switch to total team calories or dynamic team membership without agreement.
