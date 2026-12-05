@@ -622,3 +622,17 @@ mtime_ms = 1795464282386
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/959983a1-8e81-45b2-ab31-535a31ad8d59/4ed73856-be18-4fe7-a678-3b8117e13cb9"
 storage_version_token = "1795464332782060"
 content_type = "image/svg+xml"
+
+[[outputs]]
+id = "Uu6KTHV1i_vQ57KStxfZT"
+uri = "file://attached_assets/fayaflex-qr/fayaflex-join.png"
+type = "image"
+title = "Join FayaFlex QR code"
+description = "QR code with 'Join FayaFlex' heading and slogan, linking to fayaflex.com/download."
+logical_id = "bf47e268-0c93-4ec5-91d7-5e51542f06f3"
+content_hash = "sha256:251359898353f88ba304d0b536219a8ea8b1427e64bedf68b0551ebed444f008"
+size = 112178
+mtime_ms = 1796472060176
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/bf47e268-0c93-4ec5-91d7-5e51542f06f3/95d7e8a0-e9ff-4efd-9563-ed68f0df5bf3"
+storage_version_token = "1796472065222126"
+content_type = "image/png"
