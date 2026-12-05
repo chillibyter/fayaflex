@@ -36,6 +36,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { trackEvent } from "@/lib/analytics";
+import { APP_DOWNLOAD_URL } from "@/lib/workout-share";
 const fayaflexLogo = "/fayaflex-logo.webp";
 
 type MemberAvatar = {
@@ -140,7 +141,7 @@ export default function Teams() {
   };
 
   const buildShareMessage = (team: EnrichedTeam) =>
-    `Join my fitness team "${team.name}" on FayaFlex!\n\nTap to join instantly: ${getInviteLink(team)}\n\nGet the app: ${APP_STORE_URL}`;
+    `Join my fitness team "${team.name}" on FayaFlex!\n\nTap to join instantly: ${getInviteLink(team)}\n\nGet the app: ${APP_DOWNLOAD_URL}`;
 
   const shareViaWhatsApp = () => {
     if (!selectedTeam?.inviteCode) return;
@@ -187,7 +188,7 @@ export default function Teams() {
   const shareViaGeneric = async () => {
     if (!selectedTeam?.inviteCode) return;
     const link = getInviteLink(selectedTeam);
-    const message = `Join my fitness team "${selectedTeam.name}" on FayaFlex!\n\nGet the app: ${APP_STORE_URL}`;
+    const message = `Join my fitness team "${selectedTeam.name}" on FayaFlex!\n\nGet the app: ${APP_DOWNLOAD_URL}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: `Join ${selectedTeam.name}`, text: message, url: link });

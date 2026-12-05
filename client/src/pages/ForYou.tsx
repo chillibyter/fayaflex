@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, type ReactNode } from "react"
 import { postFailureMessage } from "@/lib/post-feedback";
 import { trackEvent } from "@/lib/analytics";
 import { workoutShareSuggestionSchema, workoutShareResultSchema, workoutSharePrompt, type WorkoutShareCandidate } from "@shared/workoutSharing";
-import { APP_STORE_URL, workoutShareText } from "@/lib/workout-share";
+import { APP_DOWNLOAD_URL, workoutShareText } from "@/lib/workout-share";
 import { visibleWorkoutRoute } from "@/lib/visible-workout-route";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getAuthHeaders, getApiUrl } from "@/lib/queryClient";
@@ -257,7 +257,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
       });
 
       const nav = navigator as any;
-      // Both links are already in the caption; do not duplicate either as `url`.
+      // The download link is already in the caption; do not duplicate it as `url`.
       if (file && nav.canShare && nav.canShare({ files: [file] })) {
         try {
           await nav.share({
@@ -346,12 +346,12 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     // Facebook may ignore prefilled quotes. Offer the complete caption for paste.
     try {
       await navigator.clipboard.writeText(quote);
-      toast({ title: "Caption copied", description: "Paste it into Facebook to include both app download links." });
+      toast({ title: "Caption copied", description: "Paste it into Facebook to include the app download link." });
     } catch {
-      toast({ title: "Couldn't copy the caption", description: "Use the main Share button to share both app download links.", variant: "destructive" });
+      toast({ title: "Couldn't copy the caption", description: "Use the main Share button to share the app download link.", variant: "destructive" });
     }
     window.open(
-      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(APP_STORE_URL)}&quote=${encodeURIComponent(quote)}`,
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(APP_DOWNLOAD_URL)}&quote=${encodeURIComponent(quote)}`,
       "_blank",
       "noopener,noreferrer"
     );

@@ -9,6 +9,9 @@ test("device routing and public fallback use fixed destinations with no caching"
   assert.equal(storeForDevice("Mozilla iPad"), APPLE_STORE);
   assert.equal(storeForDevice("Windows NT"), null);
   assert.equal(storeForDevice(""), null);
+  // Preview bots get the tagged page, even when their user agent mentions a phone.
+  assert.equal(storeForDevice("WhatsApp/2.24.1 Android"), null);
+  assert.equal(storeForDevice("facebookexternalhit/1.1 iPhone"), null);
   const app = express();
   app.get("/download", appDownload);
   const server = app.listen(0);
@@ -29,6 +32,7 @@ test("device routing and public fallback use fixed destinations with no caching"
     const html = await fallback.text();
     assert.ok(html.includes(APPLE_STORE) && html.includes(ANDROID_STORE));
     assert.ok(html.includes("navigator.maxTouchPoints > 1"));
+    assert.ok(html.includes('property="og:title"') && html.includes('property="og:image"'));
   } finally {
     server.close();
   }
