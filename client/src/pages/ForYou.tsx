@@ -108,6 +108,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     mutationFn: (content: string) =>
       apiRequest("POST", `/api/feed/posts/${post.id}/comments`, { content }).then((r) => r.json()),
     onSuccess: () => {
+      trackEvent("comment_added", { location: "team_feed" });
       setCommentText("");
       qc.invalidateQueries({ queryKey: ["/api/feed/posts", post.id, "comments"] });
       qc.invalidateQueries({ queryKey: ["/api/feed"] });
@@ -307,6 +308,10 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   // the OS-native share sheet (mobile) so users can post the visual to any
   // app — WhatsApp, Instagram, Messages, etc. Falls back to text-only share
   // when the platform can't accept files.
+  const workoutKind = isRunRoute ? "run_with_map" : hasRouteBackground ? "route" : "workout";
+  const trackShare = (channel: string, format: "gif" | "png" | "text") =>
+    trackEvent("workout_shared", { channel, format, workout: workoutKind });
+
   const shareWorkoutWithImage = async () => {
     setIsCapturing(true);
     try {
@@ -325,6 +330,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
             text: caption,
             files: [file],
           });
+          trackShare("share_sheet", file.type === "image/gif" ? "gif" : "png");
           return;
         } catch (err: any) {
           if (err?.name === "AbortError") return; // user dismissed sheet
@@ -339,6 +345,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
             title: "My FayaFlex workout",
             text: caption,
           });
+          trackShare("share_sheet", "text");
           return;
         } catch (err: any) {
           if (err?.name === "AbortError") return;
@@ -349,6 +356,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
       // Last resort on desktop: copy to clipboard.
       try {
         await navigator.clipboard.writeText(buildShareCaption());
+        trackShare("clipboard", "text");
         toast({ title: "Copied to clipboard", description: "Paste it anywhere to share." });
       } catch {
         toast({
@@ -366,7 +374,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   // on mobile this lets the user pick WhatsApp / IG / Messages and the image
   // travels with the message. Returns true if the native share fired (or the
   // user cancelled it), false if we should fall back to the platform URL.
-  const tryNativeImageShare = async (): Promise<boolean> => {
+  const tryNativeImageShare = async (channel: string): Promise<boolean> => {
     const nav = navigator as any;
     if (!nav.share || !nav.canShare) return false;
     setIsCapturing(true);
@@ -383,6 +391,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
             text: caption,
             files: [file],
           });
+          trackShare(channel, file.type === "image/gif" ? "gif" : "png");
           return true;
         } catch (err: any) {
           if (err?.name === "AbortError") return true; // user dismissed
@@ -396,12 +405,14 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   };
 
   const shareWorkoutWhatsApp = async () => {
-    if (await tryNativeImageShare()) return;
+    if (await tryNativeImageShare("whatsapp")) return;
+    trackShare("whatsapp", "text");
     // Desktop fallback: WhatsApp web intent (text only).
     window.open(`https://wa.me/?text=${encodeURIComponent(buildShareCaption())}`, "_blank", "noopener,noreferrer");
   };
   const shareWorkoutFacebook = async () => {
-    if (await tryNativeImageShare()) return;
+    if (await tryNativeImageShare("facebook")) return;
+    trackShare("facebook", "text");
     const quote = buildShareCaption();
     // Facebook may ignore prefilled quotes. Offer the complete caption for paste.
     try {
@@ -417,7 +428,8 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     );
   };
   const shareWorkoutX = async () => {
-    if (await tryNativeImageShare()) return;
+    if (await tryNativeImageShare("x")) return;
+    trackShare("x", "text");
     const text = buildShareCaption();
     window.open(
       `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`,
@@ -426,7 +438,8 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     );
   };
   const shareWorkoutTikTok = async () => {
-    if (await tryNativeImageShare()) return;
+    if (await tryNativeImageShare("tiktok")) return;
+    trackShare("tiktok", "text");
     // TikTok has no public web share intent; copy the complete caption.
     try {
       await navigator.clipboard.writeText(buildShareCaption());

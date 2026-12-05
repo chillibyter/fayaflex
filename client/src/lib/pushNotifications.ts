@@ -1,3 +1,4 @@
+import { trackEvent } from "./analytics";
 import { Capacitor } from "@capacitor/core";
 import { pushDestination } from "./pushDestination";
 import { apiRequest, getApiUrl, getAuthHeaders } from "./queryClient";
@@ -135,6 +136,8 @@ async function initNativePush() {
     if (!granted) {
       const req = await PushNotifications.requestPermissions();
       granted = req.receive === "granted";
+      // Only the member's answer to the prompt, not every app start.
+      trackEvent("push_permission_answered", { platform, granted });
     }
 
     if (!granted) {

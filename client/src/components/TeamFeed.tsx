@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
 import { teamFeedPageSchema, reactionSummarySchema, type TeamFeedItem, type TeamFeedPage } from "@shared/teamEvents";
 import TeamEventCard, { type TeamEventCardVariant } from "@/components/TeamEventCard";
 import ReactionBar, { type Reaction } from "@/components/ReactionBar";
@@ -84,6 +85,7 @@ function AccountTeamFeed({ currentUserId, renderPost }: TeamFeedProps) {
       await qc.cancelQueries({ queryKey, exact: true });
       const response = await apiRequest("PUT", `/api/team-feed/${item.type}/${encodeURIComponent(item.id)}/reaction`, { reaction });
       const summary = reactionSummarySchema.parse(await response.json());
+      trackEvent(reaction ? "reaction_added" : "reaction_removed", { reaction: reaction ?? "none", item_type: item.type });
       const needsRefresh = qc.getQueryState(queryKey)?.isInvalidated;
       // Patch every occurrence, never refetch over another pending reaction.
       qc.setQueryData<InfiniteData<TeamFeedPage>>(queryKey, old => old ? {

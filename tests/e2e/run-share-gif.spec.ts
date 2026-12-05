@@ -24,6 +24,9 @@ async function setup(page: Page, rows: unknown[]) {
     localStorage.setItem("fayaflex_activation_deferred_run-share", "true");
     const shared: unknown[] = [];
     (window as any).__shared = shared;
+    const events: unknown[] = [];
+    (window as any).__events = events;
+    (window as any).umami = { track: (name: string, data: unknown) => { events.push({ name, data }); } };
     (navigator as any).canShare = () => true;
     (navigator as any).share = async (data: { text: string; files?: File[] }) => {
       const file = data.files?.[0];
@@ -66,6 +69,8 @@ test("run cards share an animated GIF with the download link", async ({ page }) 
   await expect(page.locator(".fayaflex-route-arrow")).toHaveCount(1);
   const shared = await share(page, "run-1");
   expect(shared.type).toBe("image/gif");
+  const events = await page.evaluate(() => (window as any).__events);
+  expect(events).toContainEqual({ name: "workout_shared", data: { channel: "share_sheet", format: "gif", workout: "run_with_map" } });
   expect(shared.name).toBe("fayaflex-run.gif");
   expect(shared.text).toContain("https://fayaflex.com/download");
   const bytes = Buffer.from(shared.base64, "base64");

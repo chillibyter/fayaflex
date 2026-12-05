@@ -136,6 +136,7 @@ export default function Teams() {
   const copyInviteLink = () => {
     if (selectedTeam?.inviteCode) {
       navigator.clipboard.writeText(getInviteLink(selectedTeam));
+      trackEvent("team_invite_shared", { channel: "copy_link" });
       toast({ title: "Link copied!", description: "Share this link to invite teammates." });
     }
   };
@@ -145,12 +146,14 @@ export default function Teams() {
 
   const shareViaWhatsApp = () => {
     if (!selectedTeam?.inviteCode) return;
+    trackEvent("team_invite_shared", { channel: "whatsapp" });
     const message = buildShareMessage(selectedTeam);
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
   };
 
   const shareViaFacebook = () => {
     if (!selectedTeam?.inviteCode) return;
+    trackEvent("team_invite_shared", { channel: "facebook" });
     const link = getInviteLink(selectedTeam);
     const quote = `Join my fitness team "${selectedTeam.name}" on FayaFlex!`;
     window.open(
@@ -162,6 +165,7 @@ export default function Teams() {
 
   const shareViaX = () => {
     if (!selectedTeam?.inviteCode) return;
+    trackEvent("team_invite_shared", { channel: "x" });
     const link = getInviteLink(selectedTeam);
     const text = `Join my fitness team "${selectedTeam.name}" on FayaFlex! Compete, sweat, win together.`;
     window.open(
@@ -173,6 +177,7 @@ export default function Teams() {
 
   const shareViaTikTok = () => {
     if (!selectedTeam?.inviteCode) return;
+    trackEvent("team_invite_shared", { channel: "tiktok" });
     // TikTok has no public web "share a URL" intent — the standard pattern is
     // to copy the link so the user can paste it into a TikTok bio, comment,
     // or DM, then open the TikTok app/site for them.
@@ -192,9 +197,11 @@ export default function Teams() {
     if (navigator.share) {
       try {
         await navigator.share({ title: `Join ${selectedTeam.name}`, text: message, url: link });
+        trackEvent("team_invite_shared", { channel: "share_sheet" });
       } catch {}
     } else {
       navigator.clipboard.writeText(link);
+      trackEvent("team_invite_shared", { channel: "copy_link" });
       toast({ title: "Link copied!", description: "Share this link to invite teammates." });
     }
   };
