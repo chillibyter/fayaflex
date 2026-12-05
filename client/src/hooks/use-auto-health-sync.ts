@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { createAutoHealthReporter, healthFailureReason, HealthJourneyError, readHealthSyncOutcome } from '@/lib/health-journey';
 import type { HealthProvider } from '@/lib/health-journey';
 import { beginSyncStatus, clearSyncStatus, type SyncOutcome } from '@/lib/sync-status';
+import { clearHealthPermissionSnooze, requestHealthPermissionPrompt } from '@/lib/health-permission-prompt';
 
 const FULL_SYNC_COOLDOWN_MS  = 5 * 60 * 1000; // 5 min between full 7-day syncs
 const TODAY_POLL_INTERVAL_MS = 60 * 1000;      // poll today's data every 60 seconds
@@ -19,6 +20,7 @@ export function useAutoHealthSync() {
   const todayIntervalRef  = useRef<ReturnType<typeof setInterval> | null>(null);
   const appActiveRef      = useRef(true);
   const reportOutcomeRef  = useRef(createAutoHealthReporter());
+  const fullSyncRef       = useRef<null | (() => Promise<void>)>(null);
   useEffect(() => {
     const account = user?.id;
     return () => { if (account) clearSyncStatus(account); };
@@ -31,6 +33,17 @@ export function useAutoHealthSync() {
     if (!isAvailable) return null;
     return healthService.getProviderName();
   }, []);
+
+  // Once access is back on, run a full sync straight away (skip the cooldown).
+  const retryAfterPermission = useCallback(() => {
+    try { localStorage.removeItem(LAST_FULL_SYNC_KEY); } catch { /* Storage is optional. */ }
+    void fullSyncRef.current?.();
+  }, []);
+
+  const askForPermission = useCallback((provider: HealthProvider, reason: 'revoked' | 'no_data') => {
+    if (provider !== 'apple_health' && provider !== 'android_health' && provider !== 'huawei_health') return;
+    requestHealthPermissionPrompt({ provider, reason, retry: retryAfterPermission });
+  }, [retryAfterPermission]);
 
   const invalidateTodayQueries = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
@@ -58,6 +71,7 @@ export function useAutoHealthSync() {
       attemptedProvider = provider;
       finishStatus = beginSyncStatus(user.id, provider);
       if (provider === 'android_health' && !(await healthService.checkPermissions())) {
+        askForPermission(provider, 'revoked');
         throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed.');
       }
 
@@ -77,6 +91,7 @@ export function useAutoHealthSync() {
         reportOutcomeRef.current(provider, 'no_new_data');
         return;
       }
+      clearHealthPermissionSnooze(provider);
 
       stage = 'upload_failed';
       const syncResponse = await apiRequest('POST', '/api/devices/sync', {
@@ -98,7 +113,7 @@ export function useAutoHealthSync() {
       finishStatus('interrupted');
       isTodaySyncingRef.current = false;
     }
-  }, [user, getProvider, invalidateTodayQueries]);
+  }, [user, getProvider, invalidateTodayQueries, askForPermission]);
 
   // ── Full 7-day sync (runs on load + foreground resume, 5-min cooldown) ─────
 
@@ -129,6 +144,7 @@ export function useAutoHealthSync() {
       attemptedProvider = provider;
       finishStatus = beginSyncStatus(user.id, provider);
       if (provider === 'android_health' && !(await healthService.checkPermissions())) {
+        askForPermission(provider, 'revoked');
         throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed.');
       }
 
@@ -146,8 +162,13 @@ export function useAutoHealthSync() {
         finishStatus('no_new_data');
         reportOutcomeRef.current(provider, 'no_new_data');
         rememberFullSync();
+        // An iPhone records steps by itself, so a whole week with nothing at all
+        // usually means Health access was turned off. Apple does not let apps
+        // check this directly, so we ask rather than state it as fact.
+        if (provider === 'apple_health') askForPermission(provider, 'no_data');
         return;
       }
+      clearHealthPermissionSnooze(provider);
 
       stage = 'upload_failed';
       const syncResponse = await apiRequest('POST', '/api/devices/sync', {
@@ -171,7 +192,8 @@ export function useAutoHealthSync() {
       finishStatus('interrupted');
       isFullSyncingRef.current = false;
     }
-  }, [user, getProvider, invalidateTodayQueries]);
+  }, [user, getProvider, invalidateTodayQueries, askForPermission]);
+  fullSyncRef.current = performFullSync;
 
   // ── Interval management ────────────────────────────────────────────────────
 

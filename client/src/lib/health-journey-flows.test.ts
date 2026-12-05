@@ -28,6 +28,7 @@ function fixture() {
     listener: null as null | ((state: { isActive: boolean }) => any),
     queries: {} as Record<string, any>,
     navigations: [] as string[],
+    prompts: [] as { provider: string; reason: string; userInitiated: boolean }[],
     health: {
       isAvailable: async () => true,
       getProviderName: async () => h.provider,
@@ -76,6 +77,7 @@ async function load(source: string, h: Harness) {
     '@capacitor/app': 'export const App = {addListener: async (_event, fn) => {h.listener=fn; return {remove:()=>{}};}};',
     '@/lib/healthService': 'export const healthService = h.health;',
     '@/lib/queryClient': 'export const apiRequest = async (method,path,data) => {h.calls.push({method,path,data}); return h.api(method,path,data);}; export const queryClient = {invalidateQueries: v => h.invalidations.push(v)};',
+    '@/lib/health-permission-prompt': 'export const requestHealthPermissionPrompt = (r, o = {}) => { h.prompts.push({provider: r.provider, reason: r.reason, userInitiated: !!o.userInitiated}); return true; }; export const clearHealthPermissionSnooze = () => {};',
     '@/hooks/use-auth': 'export const useAuth = () => ({user:h.user});',
     '@/hooks/use-toast': 'export const useToast = () => ({toast: v => h.toasts.push(v)});',
     '@tanstack/react-query': 'export const useQuery = h.query; export const useMutation = h.mutation;',
@@ -388,4 +390,41 @@ test('device source-load error offers explicit retry/manual logging, not disconn
   assert.ok(find(tree, 'button-retry-devices'));
   assert.ok(find(tree, 'button-health-log-manually'));
   assert.equal(find(tree, 'badge-native-disconnected'), undefined);
+});
+test('auto sync asks to turn access back on when Android access is off', async () => {
+  const h = fixture();
+  h.health.checkPermissions = async () => false;
+  const { module } = await load('client/src/hooks/use-auto-health-sync.ts', h);
+  const hook = module.useAutoHealthSync();
+  await hook.syncToday();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.prompts)), [{ provider: 'android_health', reason: 'revoked', userInitiated: false }]);
+  assert.equal(h.calls.length, 0);
+});
+
+test('iPhone asks only after a whole week reads nothing, not an empty today', async () => {
+  const h = fixture(); h.provider = 'apple_health';
+  h.health.getHealthData = async () => [];
+  const { module } = await load('client/src/hooks/use-auto-health-sync.ts', h);
+  const hook = module.useAutoHealthSync();
+  await hook.syncToday();
+  assert.deepEqual(h.prompts, []);
+  await hook.syncNow();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.prompts)), [{ provider: 'apple_health', reason: 'no_data', userInitiated: false }]);
+});
+
+test('iPhone with data never asks for access', async () => {
+  const h = fixture(); h.provider = 'apple_health';
+  const { module } = await load('client/src/hooks/use-auto-health-sync.ts', h);
+  const hook = module.useAutoHealthSync();
+  await hook.syncNow(); await hook.syncToday();
+  assert.deepEqual(h.prompts, []);
+});
+
+test('manual Android sync with access off shows the prompt straight away', async () => {
+  const h = fixture();
+  h.health.checkPermissions = async () => false;
+  const { module } = await load('client/src/components/HealthDevices.tsx', h);
+  h.render(module.HealthDevices);
+  await runMutation(h.mutations[1]);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.prompts)), [{ provider: 'android_health', reason: 'revoked', userInitiated: true }]);
 });

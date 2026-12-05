@@ -17,6 +17,7 @@ import { Link } from 'wouter';
 import LogActivityDialog from '@/components/LogActivityDialog';
 import { formatHealthLastSync, healthFailureReason, HealthJourneyError, readHealthSyncOutcome, trackHealthSyncOutcome } from '@/lib/health-journey';
 import { beginSyncStatus } from '@/lib/sync-status';
+import { requestHealthPermissionPrompt } from '@/lib/health-permission-prompt';
 
 interface DeviceConnection {
   provider: string;
@@ -387,6 +388,7 @@ export function HealthDevices() {
       }
       if (provider === 'android_health' && !(await healthService.checkPermissions())) {
         trackEvent('health_permission_attention', { provider, location: 'health_devices', reason: 'check_not_granted' });
+        requestHealthPermissionPrompt({ provider, reason: 'revoked', retry: () => syncMutation.mutate() }, { userInitiated: true });
         throw new HealthJourneyError('permission_unavailable', 'Health Connect access could not be confirmed. Review permissions in Settings and retry.');
       }
       const deviceConnection = devices?.find(d => d.provider === provider);
@@ -412,20 +414,24 @@ export function HealthDevices() {
       const detailedWorkouts = await healthService.getDetailedWorkouts(30).catch(() => []);
       try {
         const response = await apiRequest('POST', '/api/devices/sync', { provider, activities: healthData, workouts: detailedWorkouts });
-        return { provider, outcome: await readHealthSyncOutcome(response) };
+        const emptyRead = healthData.length === 0 && detailedWorkouts.length === 0;
+        return { provider, outcome: await readHealthSyncOutcome(response), emptyRead };
       } catch (error) {
         if (error instanceof HealthJourneyError) throw error;
         throw new HealthJourneyError('upload_failed', 'Could not upload health data. Check your internet connection and retry, or log activity manually.');
       }
     },
     onSuccess: (result, _variables, finishStatus) => {
-      const { provider, outcome } = result;
+      const { provider, outcome, emptyRead } = result;
       finishStatus?.(outcome);
       trackHealthSyncOutcome(provider, 'health_devices', outcome);
       const displayName = provider === 'apple_health' ? 'Apple Health' :
                          provider === 'huawei_health' ? 'Huawei Health' : 'Health Connect';
       if (outcome === 'no_new_data') {
-        toast({ title: 'No new data', description: `Data may already be synced. Check ${displayName} sharing permissions, sync your device with its health app, then retry.` });
+        // Apple does not let apps check read access; reading nothing at all is the only hint.
+        const asked = provider === 'apple_health' && emptyRead && requestHealthPermissionPrompt(
+          { provider, reason: 'no_data', retry: () => syncMutation.mutate() }, { userInitiated: true });
+        if (!asked) toast({ title: 'No new data', description: `Data may already be synced. Check ${displayName} sharing permissions, sync your device with its health app, then retry.` });
       }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });

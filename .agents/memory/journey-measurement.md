@@ -76,3 +76,8 @@ The owner activation report is an anonymous-browser event cohort, not the member
 **Why:** Health connection is optional for manual logging; current Pulse signup coverage is password-only and a successful manual save need not be positive first-value activity. Conflating these definitions would overstate coverage.
 
 **How to apply:** Query production, non-test Pulse events through the server-side connector. Do not expose identities, silently join accounts, replace missing analytics with database estimates, or present an empty observed cohort as zero users.
+The user asked for a re-permission prompt when access is revoked. On Android it fires on a confirmed missing Health Connect permission; on iPhone only after a full 7-day read returns nothing, worded as "usually means access was turned off".
+
+**Why:** iOS hides read-permission status, and an empty today (early morning) is normal; a week of nothing on a phone that counts steps is the strongest available hint.
+
+**How to apply:** Keep automatic prompts snoozed for a day after "Not now"; member-started syncs always prompt. Do not treat the iOS prompt as a denial metric.

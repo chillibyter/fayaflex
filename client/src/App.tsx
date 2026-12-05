@@ -48,6 +48,7 @@ import ProfileCompletionGate from "@/components/ProfileCompletionGate";
 import ActivationChecklist from "@/components/ActivationChecklist";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useAutoHealthSync } from "@/hooks/use-auto-health-sync";
+import { HealthPermissionPrompt } from "@/components/HealthPermissionPrompt";
 import { useSwipeBack } from "@/hooks/use-swipe-back";
 import { initPushNotifications, setActivePushUser } from "@/lib/pushNotifications";
 import { Capacitor } from "@capacitor/core";
@@ -268,6 +269,7 @@ function AuthenticatedApp() {
         <BottomNavigation />
       </div>
       <Toaster />
+      {!showOnboarding && profileGateComplete && <HealthPermissionPrompt />}
       <SyncCelebrationToast key={`sync-celebration-${user.id}`} currentUserId={user.id} />
     </>
   );
