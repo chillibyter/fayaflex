@@ -6,7 +6,9 @@ export interface Rect { x: number; y: number; width: number; height: number }
 export const GIF_TRAVEL_FRAMES = 40;
 const FRAME_MS = 100;
 const FIRST_FRAME_MS = 400;
-const FINAL_HOLD_MS = 2500;
+const FINAL_HOLD_MS = 2000;
+// How much of the arrow shows through the stats panel when it passes beneath.
+const UNDER_PANEL_ALPHA = 0.6;
 const ARROW_SIZE = 26; // CSS px, matches the live map arrow
 const ARROW_PATH = "M23 13 4 3 8 13 4 23Z";
 
@@ -85,19 +87,22 @@ function arrowBox(pose: ArrowPose, scale: number, width: number, height: number)
 }
 
 /**
- * Encode a looping GIF: the arrow travels the route over the map-only card,
- * then the complete card (with metrics) holds before the loop restarts.
- * Only the arrow's area changes between travel frames, which keeps files small.
+ * Encode a looping GIF: the arrow travels the route while the full card,
+ * stats included, stays on screen. Where the arrow passes under the stats
+ * panel it is drawn faintly, so it never covers the numbers. The finish
+ * frame holds before the loop restarts. Only the arrow's area changes
+ * between frames, which keeps files small.
  */
 export async function encodeRouteGif(opts: {
-  travel: HTMLCanvasElement;
-  final: HTMLCanvasElement;
+  card: HTMLCanvasElement;
   poses: ArrowPose[];
   scale: number;
   clip: Rect;
+  /** Stats panel area; the arrow goes beneath it. */
+  panel?: Rect | null;
 }): Promise<Blob> {
   const { quantize, applyPalette, GIFEncoder } = await import("gifenc");
-  const { travel, poses, scale, clip } = opts;
+  const { card: travel, poses, scale, clip, panel } = opts;
   const width = travel.width;
   const height = travel.height;
   const baseCtx = travel.getContext("2d", { willReadFrequently: true })!;
@@ -125,12 +130,28 @@ export async function encodeRouteGif(opts: {
     previous = box;
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(travel, 0, 0);
+    const rect = (r: Rect) => [r.x * scale, r.y * scale, r.width * scale, r.height * scale] as const;
+    // Full arrow on the open map, outside the stats panel.
     ctx.save();
     ctx.beginPath();
-    ctx.rect(clip.x * scale, clip.y * scale, clip.width * scale, clip.height * scale);
-    ctx.clip();
+    ctx.rect(...rect(clip));
+    if (panel) ctx.rect(...rect(panel));
+    ctx.clip("evenodd");
     drawArrow(ctx, poses[i], scale);
     ctx.restore();
+    if (panel) {
+      // Faint arrow beneath the panel, like the live card's see-through glass.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(...rect(clip));
+      ctx.clip();
+      ctx.beginPath();
+      ctx.rect(...rect(panel));
+      ctx.clip();
+      ctx.globalAlpha = UNDER_PANEL_ALPHA;
+      drawArrow(ctx, poses[i], scale);
+      ctx.restore();
+    }
 
     const frame = i === 0 ? baseIndex.slice() : new Uint8Array(width * height).fill(transparentIndex);
     const rw = x1 - x0;
@@ -143,7 +164,7 @@ export async function encodeRouteGif(opts: {
     }
     gif.writeFrame(frame, width, height, {
       palette,
-      delay: i === 0 ? FIRST_FRAME_MS : FRAME_MS,
+      delay: i === 0 ? FIRST_FRAME_MS : i === poses.length - 1 ? FINAL_HOLD_MS : FRAME_MS,
       repeat: 0,
       transparent: i > 0,
       transparentIndex,
@@ -153,15 +174,6 @@ export async function encodeRouteGif(opts: {
     if (i % 8 === 7) await new Promise(resolve => setTimeout(resolve, 0));
   }
 
-  ctx.clearRect(0, 0, width, height);
-  ctx.drawImage(opts.final, 0, 0, width, height);
-  const finalData = ctx.getImageData(0, 0, width, height).data;
-  const finalPalette = quantize(finalData, 256);
-  gif.writeFrame(applyPalette(finalData, finalPalette), width, height, {
-    palette: finalPalette,
-    delay: FINAL_HOLD_MS,
-    dispose: 1,
-  });
   gif.finish();
   return new Blob([gif.bytes()], { type: "image/gif" });
 }

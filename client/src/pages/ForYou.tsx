@@ -274,13 +274,19 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
         });
       }
     };
-    const hidden: Partial<CSSStyleDeclaration> = { visibility: "hidden" };
-    // Like the live card, the arrow traces the route first, then the metrics appear.
-    const travel = await withStyles([[actions, hidden], [metrics, hidden]], () => captureCardCanvas(scale, isArrow));
-    const final = await withStyles([[actions, hidden], [metrics, {
+    // Show the stats for the whole GIF while the arrow runs beneath them.
+    let panel: { x: number; y: number; width: number; height: number } | null = null;
+    const card = await withStyles([[actions, { visibility: "hidden" }], [metrics, {
       visibility: "visible", opacity: "1", transform: "none", transition: "none",
-    }]], () => captureCardCanvas(scale, isArrow));
-    const blob = await encodeRouteGif({ travel, final, poses, scale, clip });
+    }]], async () => {
+      if (metrics) {
+        const origin = node.getBoundingClientRect();
+        const r = metrics.getBoundingClientRect();
+        panel = { x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height };
+      }
+      return captureCardCanvas(scale, isArrow);
+    });
+    const blob = await encodeRouteGif({ card, poses, scale, clip, panel });
     return new File([blob], "fayaflex-run.gif", { type: "image/gif" });
   }, [captureCardCanvas, isRunRoute]);
 

@@ -70,10 +70,10 @@ test("run cards share an animated GIF with the download link", async ({ page }) 
   expect(shared.text).toContain("https://fayaflex.com/download");
   const bytes = Buffer.from(shared.base64, "base64");
   expect(bytes.subarray(0, 6).toString()).toBe("GIF89a");
-  // Graphic control extensions: one per frame (40 travel frames + final card).
+  // Graphic control extensions: one per frame (40 frames of the arrow running).
   let frames = 0;
   for (let i = 0; i < bytes.length - 1; i++) if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9) frames++;
-  expect(frames).toBeGreaterThanOrEqual(41);
+  expect(frames).toBeGreaterThanOrEqual(40);
   expect(bytes.length).toBeLessThan(8 * 1024 * 1024);
   fs.mkdirSync("test-results", { recursive: true });
   fs.writeFileSync("test-results/run-share.gif", bytes);
