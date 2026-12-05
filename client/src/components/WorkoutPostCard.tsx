@@ -78,6 +78,12 @@ export function isAutoWorkoutPost(content: string | null | undefined): boolean {
   return WORKOUT_RE.test(firstLine.trim());
 }
 
+/** True only for runs (not walks or other "running"-category activities). */
+export function isRunWorkoutPost(content: string | null | undefined): boolean {
+  const match = (content?.split("\n")[0] ?? "").trim().match(WORKOUT_RE);
+  return !!match?.[1] && resolveWorkoutType(match[1]).type === "running";
+}
+
 export function getWorkoutSummary(content: string | null | undefined): string {
   if (!content) return "";
   const lines = content.split("\n");

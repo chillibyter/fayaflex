@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { WorkoutPostCard, isAutoWorkoutPost, getWorkoutSummary } from "@/components/WorkoutPostCard";
+import { WorkoutPostCard, isAutoWorkoutPost, isRunWorkoutPost, getWorkoutSummary } from "@/components/WorkoutPostCard";
+import { GIF_TRAVEL_FRAMES, encodeRouteGif, readRenderedRoute, routeArrowPoses, routeClipRect } from "@/lib/route-gif";
 import TeamFeed from "@/components/TeamFeed";
 import { TeamBadge } from "@/components/TeamBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -143,6 +144,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   // Hidden, malformed and fully trimmed routes keep the ordinary feed layout.
   const hasRouteBackground = isWorkout &&
     visibleWorkoutRoute(post.routePolyline, post.routePrivacy ?? "fuzzed").length >= 2;
+  const isRunRoute = hasRouteBackground && isRunWorkoutPost(post.content);
 
   // Ref to the wrapper around the rendered workout card — we screenshot this
   // element (using html-to-image) so the share sheet attaches an actual
@@ -187,10 +189,10 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   const TRANSPARENT_PIXEL =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
-  const captureCardAsFile = useCallback(async (): Promise<File | null> => {
-    if (!cardCaptureRef.current) return null;
-    const node = cardCaptureRef.current;
-    const { toPng } = await import("html-to-image");
+  // Render the card to a canvas. `hide` drops extra elements from the copy.
+  const captureCardCanvas = useCallback(async (pixelRatio: number, hide?: (n: HTMLElement) => boolean) => {
+    const node = cardCaptureRef.current!;
+    const { toCanvas } = await import("html-to-image");
     // Use the page's actual background so the screenshot looks consistent
     // in both light and dark mode.
     const bg =
@@ -204,7 +206,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     await prepareImagesForCapture(node);
 
     const baseFilter = (n: Node) => {
-      if (n instanceof HTMLElement && n.dataset.shareHide === "true") {
+      if (n instanceof HTMLElement && (n.dataset.shareHide === "true" || hide?.(n))) {
         return false;
       }
       return true;
@@ -212,7 +214,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
 
     const baseOpts = {
       cacheBust: true,
-      pixelRatio: 2,
+      pixelRatio,
       backgroundColor: bg,
       // If any single image fails the inline-fetch, swap in a transparent
       // pixel instead of throwing the whole capture away.
@@ -220,15 +222,14 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
       filter: baseFilter,
     };
 
-    let dataUrl: string;
     try {
-      dataUrl = await toPng(node, baseOpts);
+      return await toCanvas(node, baseOpts);
     } catch (err) {
-      console.warn("[Share] toPng failed, retrying without <img> elements", err);
+      console.warn("[Share] capture failed, retrying without <img> elements", err);
       // Last-chance retry: drop every <img> from the snapshot. The Avatar
       // fallback (initials) and the rest of the card still render fine and
       // the user gets a usable image instead of a text-only share.
-      dataUrl = await toPng(node, {
+      return await toCanvas(node, {
         ...baseOpts,
         filter: (n: Node) => {
           if (!baseFilter(n)) return false;
@@ -237,11 +238,64 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
         },
       });
     }
-
-    const res = await fetch(dataUrl);
-    const blob = await res.blob();
-    return new File([blob], "fayaflex-workout.png", { type: "image/png" });
   }, []);
+
+  const captureCardAsFile = useCallback(async (): Promise<File | null> => {
+    if (!cardCaptureRef.current) return null;
+    const canvas = await captureCardCanvas(2);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+    return blob ? new File([blob], "fayaflex-workout.png", { type: "image/png" }) : null;
+  }, [captureCardCanvas]);
+
+  // Runs with a map become a GIF of the arrow travelling the route.
+  const captureRunGifFile = useCallback(async (): Promise<File | null> => {
+    const node = cardCaptureRef.current;
+    if (!node || !isRunRoute) return null;
+    const poses = routeArrowPoses(readRenderedRoute(node), GIF_TRAVEL_FRAMES);
+    const clip = routeClipRect(node);
+    if (poses.length === 0 || !clip) return null;
+    // Keep GIFs small enough for messaging apps.
+    const scale = Math.min(2, 600 / Math.max(1, node.getBoundingClientRect().width));
+    // Leave out the arrow (drawn per frame) and the feed's buttons.
+    const isArrow = (n: HTMLElement) => n.classList.contains("fayaflex-route-arrow") ||
+      (n.tagName === "BUTTON" && !!n.parentElement?.classList.contains("wpc-route-controls"));
+    const actions = node.querySelector<HTMLElement>(".wpc-feed-actions");
+    const metrics = node.querySelector<HTMLElement>('[data-testid="workout-metrics-overlay"]');
+    // Temporarily restyle live elements; layout is unchanged, so arrow positions hold.
+    const withStyles = async <T,>(changes: Array<[HTMLElement | null, Partial<CSSStyleDeclaration>]>, run: () => Promise<T>) => {
+      const saved = changes.map(([el]) => el?.getAttribute("style") ?? null);
+      changes.forEach(([el, style]) => { if (el) Object.assign(el.style, style); });
+      try {
+        return await run();
+      } finally {
+        changes.forEach(([el], i) => {
+          if (!el) return;
+          if (saved[i] === null) el.removeAttribute("style"); else el.setAttribute("style", saved[i]!);
+        });
+      }
+    };
+    const hidden: Partial<CSSStyleDeclaration> = { visibility: "hidden" };
+    // Like the live card, the arrow traces the route first, then the metrics appear.
+    const travel = await withStyles([[actions, hidden], [metrics, hidden]], () => captureCardCanvas(scale, isArrow));
+    const final = await withStyles([[actions, hidden], [metrics, {
+      visibility: "visible", opacity: "1", transform: "none", transition: "none",
+    }]], () => captureCardCanvas(scale, isArrow));
+    const blob = await encodeRouteGif({ travel, final, poses, scale, clip });
+    return new File([blob], "fayaflex-run.gif", { type: "image/gif" });
+  }, [captureCardCanvas, isRunRoute]);
+
+  // Prefer the animated GIF when the share target accepts it; otherwise PNG.
+  const captureShareFile = useCallback(async (): Promise<File | null> => {
+    const nav = navigator as any;
+    if (isRunRoute) {
+      const gif = await captureRunGifFile().catch((err) => {
+        console.warn("[Share] GIF capture failed, using a still image", err);
+        return null;
+      });
+      if (gif && (!nav.canShare || nav.canShare({ files: [gif] }))) return gif;
+    }
+    return captureCardAsFile();
+  }, [isRunRoute, captureRunGifFile, captureCardAsFile]);
 
   // Primary share path: capture the workout card as an image and hand it to
   // the OS-native share sheet (mobile) so users can post the visual to any
@@ -251,7 +305,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     setIsCapturing(true);
     try {
       const caption = buildShareCaption();
-      const file = await captureCardAsFile().catch((err) => {
+      const file = await captureShareFile().catch((err) => {
         console.warn("[Share] image capture failed, falling back to text", err);
         return null;
       });
@@ -312,7 +366,7 @@ function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
     setIsCapturing(true);
     try {
       const caption = buildShareCaption();
-      const file = await captureCardAsFile().catch((err) => {
+      const file = await captureShareFile().catch((err) => {
         console.warn("[Share] image capture failed", err);
         return null;
       });
