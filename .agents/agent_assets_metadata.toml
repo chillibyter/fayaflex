@@ -664,3 +664,17 @@ mtime_ms = 1796500308945
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1a5181cb-939a-4460-b6eb-49e878ed1e6f/292cb109-a2df-4ca1-bb57-9aa7c439e7b7"
 storage_version_token = "1796500315864593"
 content_type = "image/gif"
+
+[[outputs]]
+id = "xp8_s7NJrW-Nrnp_rNOiP"
+uri = "file://attached_assets/presentations/FayaFlex_Cofounders_Meeting_Dec2026.pptx"
+type = "slides"
+title = "FayaFlex co-founders meeting – Dec 2026"
+description = "15-slide PowerPoint: live platform performance, what's working, what it takes to scale, proposed 90-day targets and discussion questions."
+logical_id = "d9500762-5bbe-4a35-8c85-aba2c596f972"
+content_hash = "sha256:b704c3e34814d081af4d960f8d9386288e4ff4e9fa7929fadd215a94a04c9208"
+size = 3855685
+mtime_ms = 1796560562855
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/d9500762-5bbe-4a35-8c85-aba2c596f972/2325ef98-52d1-490e-9d20-4e194cea5931"
+storage_version_token = "1796560565138514"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
