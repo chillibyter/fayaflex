@@ -678,3 +678,17 @@ mtime_ms = 1796560921939
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/d9500762-5bbe-4a35-8c85-aba2c596f972/fab6d6e3-7e09-4d25-8a83-219a6e601937"
 storage_version_token = "1796560923145923"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "GaWyVRwB9G_YNhfiTnKvO"
+uri = "file://attached_assets/presentations/FayaFlex_User_Journey_Analysis_Dec2026.pptx"
+type = "slides"
+title = "FayaFlex user journey analysis – Dec 2026"
+description = "14 slides: eight member journeys (sign-up, health connection, staying in sync, teams, challenges, social, notifications, retention), measurement gaps and ranked priorities."
+logical_id = "17ca408b-9b1a-4ec5-b50f-b17ba7b153c5"
+content_hash = "sha256:ff77cd3d1673aa460f9d743d5dda56fab57269dfe6556c774d70ac262e3a0688"
+size = 3881083
+mtime_ms = 1796565478647
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/17ca408b-9b1a-4ec5-b50f-b17ba7b153c5/fac7fe56-7280-4fa7-9346-7a922f03a74a"
+storage_version_token = "1796565481779868"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"

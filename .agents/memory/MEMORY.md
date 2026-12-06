@@ -12,3 +12,4 @@
 - [Map provider credentials](map-provider-credentials.md) — maps keys are browser-visible; use origin restrictions, not service/admin tokens or claims of frontend secrecy.
 - [Pulse rollout approval rules](pulse-rollout.md) — implement one brief task at a time, verify both themes, and wait for explicit approval before the next.
 - [Accessibility audit boundaries](accessibility-audit-boundaries.md) — separate preview overlays from product issues; gradient contrast and axe incomplete results require manual review.
+- [Founder presentation decks](founder-decks.md) — draw pptx charts with shapes, not native charts; exclude platform owner and PII.
