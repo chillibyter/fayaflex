@@ -673,9 +673,14 @@ export function HealthDevices() {
                   )}
                   <Button onClick={handleOpenSettings} variant="outline" data-testid="button-open-settings">
                     <Settings className="mr-2 h-4 w-4" />
-                    Permissions / Settings
+                    {providerName === 'apple_health' ? 'Open Health' : 'Permissions / Settings'}
                   </Button>
                 </div>
+                {providerName === 'apple_health' && (
+                  <p className="text-xs text-muted-foreground" data-testid="text-apple-health-permission-steps">
+                    In Health, tap your profile picture (top right), then <strong>Apps</strong> → <strong>FayaFlex</strong> → <strong>Turn On All</strong>. Apple doesn't let apps open this page directly.
+                  </p>
+                )}
 
                 {isConnected && (
                   <div className="rounded-md bg-muted p-4 space-y-2">
