@@ -13,6 +13,14 @@ import {
   getHealthPermissionPrompt, subscribeHealthPermissionPrompt,
 } from "@/lib/health-permission-prompt";
 
+// iOS never says whether Health access was granted, so remember that Apple's
+// own permission sheet has already been offered on this phone. Until then,
+// FayaFlex may not even be listed in Health, and only this sheet can add it.
+const IOS_ASKED_KEY = "fayaflex_ios_health_sheet_offered";
+const iosSheetOffered = () => {
+  try { return localStorage.getItem(IOS_ASKED_KEY) === "true"; } catch { return false; }
+};
+
 const names = { apple_health: "Apple Health", android_health: "Health Connect", huawei_health: "Huawei Health" } as const;
 
 /** Run `fn` once, the next time the app comes back to the foreground. */
@@ -51,6 +59,7 @@ export function HealthPermissionPrompt() {
   if (!request || !connected) return null;
   const name = names[request.provider];
   const isIOS = request.provider === "apple_health";
+  const iosShowSteps = isIOS && (askedOnce || iosSheetOffered());
   const track = (reason: string) =>
     trackEvent("health_permission_attention", { provider: request.provider, location: "permission_prompt", reason });
 
@@ -67,6 +76,9 @@ export function HealthPermissionPrompt() {
     setBusy(true);
     track("prompt_allow");
     try {
+      if (isIOS) {
+        try { localStorage.setItem(IOS_ASKED_KEY, "true"); } catch { /* storage unavailable */ }
+      }
       const granted = await healthService.requestPermissions();
       if (granted) {
         clearHealthPermissionSnooze(request.provider);
@@ -94,7 +106,12 @@ export function HealthPermissionPrompt() {
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2 text-sm text-muted-foreground">
-              {isIOS ? (
+              {isIOS && !iosShowSteps ? (
+                <p>
+                  Your last sync found no steps, calories or workouts from the past week. Tap{" "}
+                  <strong>Allow access</strong>, then choose <strong>Turn On All</strong> on the Apple Health screen.
+                </p>
+              ) : isIOS ? (
                 <>
                   <p>
                     Your last sync found no steps, calories or workouts from the past week. This usually
@@ -108,6 +125,7 @@ export function HealthPermissionPrompt() {
                     <li>Choose <strong>Turn On All</strong></li>
                   </ol>
                   <p>Then come back to FayaFlex and we'll sync again.</p>
+                  <p>If FayaFlex isn't listed there, tap <strong>Ask again</strong>.</p>
                 </>
               ) : askedOnce ? (
                 <p>
@@ -127,7 +145,12 @@ export function HealthPermissionPrompt() {
           <Button variant="outline" onClick={() => closeHealthPermissionPrompt({ snooze: true })} data-testid="button-permission-not-now">
             Not now
           </Button>
-          {isIOS || askedOnce ? (
+          {iosShowSteps && (
+            <Button variant="outline" onClick={() => void allow()} disabled={busy} data-testid="button-permission-ask-again">
+              {busy ? "Asking…" : "Ask again"}
+            </Button>
+          )}
+          {iosShowSteps || (!isIOS && askedOnce) ? (
             <Button onClick={() => void openSettings()} data-testid="button-permission-open-settings">
               {isIOS ? "Open Health" : `Open ${name}`}
             </Button>

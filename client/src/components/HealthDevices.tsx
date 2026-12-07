@@ -465,6 +465,18 @@ export function HealthDevices() {
   const handleOpenSettings = async () => {
     trackEvent('health_permission_attention', { provider: providerName, location: 'health_devices', reason: 'settings_opened' });
     try {
+      if (providerName === 'apple_health') {
+        // If FayaFlex has never been offered Apple's Health sheet on this
+        // phone, it isn't listed in Health yet; asking shows the sheet. iOS
+        // returns at once when every type was already decided, so a quick
+        // answer means no sheet appeared and the Health app is the next step.
+        const started = Date.now();
+        await healthService.requestPermissions();
+        if (Date.now() - started > 1000) {
+          syncMutation.mutate();
+          return;
+        }
+      }
       await healthService.openHealthSettings();
     } catch {
       toast({ title: 'Error', description: 'Failed to open health settings', variant: 'destructive' });
@@ -678,7 +690,7 @@ export function HealthDevices() {
                 </div>
                 {providerName === 'apple_health' && (
                   <p className="text-xs text-muted-foreground" data-testid="text-apple-health-permission-steps">
-                    In Health, tap your profile picture (top right), then <strong>Apps</strong> → <strong>FayaFlex</strong> → <strong>Turn On All</strong>. Apple doesn't let apps open this page directly.
+                    If FayaFlex has never asked for Health access on this iPhone, Apple's permission screen appears; choose <strong>Turn On All</strong>. Otherwise the Health app opens: tap your profile picture (top right), then <strong>Apps</strong> → <strong>FayaFlex</strong> → <strong>Turn On All</strong>.
                   </p>
                 )}
 
