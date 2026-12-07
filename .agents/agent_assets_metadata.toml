@@ -720,3 +720,17 @@ mtime_ms = 1796660201268
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/132e2d95-cd74-487f-86df-d843e284a3e6/77df1d7a-74e1-4df5-9a8d-62d375c3ea9e"
 storage_version_token = "1796660206260516"
 content_type = "image/png"
+
+[[outputs]]
+id = "SevtEsaFdVxiiBFyGjiD2"
+uri = "file://generated-artifacts/teams-compact.jpg"
+type = "image"
+title = "Proposed compact Teams view"
+description = "Five teams fit on one phone screen, shown in light and dark mode."
+logical_id = "e72c178c-f824-419e-ade0-eaaf2e36a032"
+content_hash = "sha256:1b5995029d2c4361019436abc9f1092514bd60272369334e7ab0d1de2f85a236"
+size = 98686
+mtime_ms = 1796662579857
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/e72c178c-f824-419e-ade0-eaaf2e36a032/e9901a7e-a5de-4df6-903d-2256fe5c2d28"
+storage_version_token = "1796662585588259"
+content_type = "image/jpeg"

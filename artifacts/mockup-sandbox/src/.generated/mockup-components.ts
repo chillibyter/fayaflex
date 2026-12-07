@@ -28,6 +28,7 @@ export const modules: ModuleMap = {
   "./components/mockups/team-stakes/CreateStake.tsx": () => import("../components/mockups/team-stakes/CreateStake.tsx"),
   "./components/mockups/team-stakes/StakeResult.tsx": () => import("../components/mockups/team-stakes/StakeResult.tsx"),
   "./components/mockups/teams-cards/Community.tsx": () => import("../components/mockups/teams-cards/Community.tsx"),
+  "./components/mockups/teams-cards/CompactList.tsx": () => import("../components/mockups/teams-cards/CompactList.tsx"),
   "./components/mockups/teams-cards/Current.tsx": () => import("../components/mockups/teams-cards/Current.tsx"),
   "./components/mockups/teams-cards/Performance.tsx": () => import("../components/mockups/teams-cards/Performance.tsx"),
   "./components/mockups/teams-cards/QuickCompare.tsx": () => import("../components/mockups/teams-cards/QuickCompare.tsx"),
