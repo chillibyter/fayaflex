@@ -22,7 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Search, Users, Share2, Flame, ArrowLeft, Trophy } from "lucide-react";
+import { PlusCircle, Search, Users, UserRoundPlus, X, Share2, Flame, ArrowLeft, Trophy } from "lucide-react";
 import { useLocation as useWouterLocation } from "wouter";
 import { SiWhatsapp, SiApple, SiFacebook, SiX, SiTiktok } from "react-icons/si";
 import { QRCodeSVG } from "qrcode.react";
@@ -31,7 +31,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Team } from "@shared/schema";
 import type { MonthlyContribution } from "@shared/contribution";
-import { currentContributionPeriod } from "@/components/ContributionPair";
+import { contributionPeriodLabel, currentContributionPeriod } from "@/components/ContributionPair";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -64,6 +64,7 @@ type EnrichedTeam = Team & {
 
 export default function Teams() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [joinDialogOpen, setJoinDialogOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -226,7 +227,12 @@ export default function Teams() {
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <h1 className="text-2xl font-bold">My Teams</h1>
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              My Teams
+              {teams.length > 0 && (
+                <span className="text-xs font-bold rounded-full bg-muted text-muted-foreground px-2 py-0.5" data-testid="text-team-count">{teams.length}</span>
+              )}
+            </h1>
           </div>
           <Button variant="outline" size="sm" asChild data-testid="button-challenge-archive">
             <Link href="/challenge-archive">
@@ -236,11 +242,12 @@ export default function Teams() {
           </Button>
         </div>
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-2 mb-3">
           <Dialog open={joinDialogOpen} onOpenChange={setJoinDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="flex-1" data-testid="button-join-team">
-                Join Team
+                <UserRoundPlus className="h-4 w-4 mr-2" />
+                Join
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -275,21 +282,38 @@ export default function Teams() {
           <Button className="flex-1" asChild data-testid="button-create-team">
             <Link href="/create-team">
               <PlusCircle className="h-4 w-4 mr-2" />
-              Create Team
+              Create
             </Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            onClick={() => {
+              if (searchOpen) setSearchQuery("");
+              setSearchOpen(!searchOpen);
+            }}
+            aria-label={searchOpen ? "Close team search" : "Search teams"}
+            aria-expanded={searchOpen}
+            data-testid="button-search-teams"
+          >
+            {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </Button>
         </div>
 
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search teams"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-            data-testid="input-search-teams"
-          />
-        </div>
+        {searchOpen && (
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              autoFocus
+              placeholder="Search teams"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+              data-testid="input-search-teams"
+            />
+          </div>
+        )}
 
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
@@ -321,7 +345,14 @@ export default function Teams() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-4">
+          <>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 px-0.5" data-testid="text-teams-period">
+            {contributionPeriodLabel(currentContributionPeriod()).replace(/ \(.*\)$/, "")} · ranked by calories
+          </p>
+          {filteredTeams.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8" data-testid="text-no-search-results">No teams match "{searchQuery}".</p>
+          ) : (
+          <ul className="team-list" data-testid="list-teams">
             {filteredTeams.map((team) => (
               <TeamCard
                 key={team.id}
@@ -339,7 +370,10 @@ export default function Teams() {
                 lastMessage={team.lastMessage}
               />
             ))}
-          </div>
+          </ul>
+          )}
+          <p className="text-xs text-muted-foreground text-center mt-3">Tap a team for full stats, chat and the Victory Wall.</p>
+          </>
         )}
       </div>
 

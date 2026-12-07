@@ -21,6 +21,7 @@ async function mockTeamsApi(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("fayaflex_onboarding_seen_scorecard-user", "true");
     localStorage.setItem("fayaflex_profile_gate_complete_scorecard-user", "true");
+    localStorage.setItem("fayaflex_activation_deferred_scorecard-user", "true");
   });
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
@@ -42,18 +43,16 @@ for (const width of [390, 360]) {
     await expect(second).toBeVisible();
     await expect(first.getByTestId("text-team-name")).toHaveText("Summit Striders");
     await expect(first.getByLabel("Rank 1")).toContainText("#1");
-    await expect(first).toContainText("6/20 members");
-    await expect(first).toContainText("+2");
-    await expect(first.getByTestId("text-team-calories")).toHaveText("123,456");
-    await expect(first.getByTestId("text-team-steps")).toHaveText("2,456,789");
-    await expect(first.getByTestId("text-team-workouts")).toHaveText("42");
+    await expect(first).toContainText("6/20");
+    await expect(first).toContainText("+3");
+    await expect(first.getByTestId("text-team-calories")).toHaveText("123.5k");
     await expect(first.getByTestId("indicator-unread-team-summit-test")).toBeVisible();
     await expect(first.getByTestId("text-team-last-message-summit-test")).toContainText("Alex: See you at the finish line!");
-    await expect(second.getByTestId("text-team-last-message-long-name-test")).toHaveText("No messages yet — open chat");
+    await expect(second.getByTestId("text-team-last-message-long-name-test")).toHaveText("No messages yet");
     await expect(second.getByTestId("indicator-unread-team-long-name-test")).toHaveCount(0);
-    await expect(second.getByTestId("text-team-calories")).toHaveText("98,765");
-    await expect(second.getByTestId("text-team-steps")).toHaveText("1,000,001");
-    await expect(second.getByTestId("text-team-workouts")).toHaveText("0");
+    await expect(second.getByTestId("text-team-calories")).toHaveText("98.8k");
+    const firstBox = await first.boundingBox();
+    expect(firstBox!.height).toBeLessThanOrEqual(110);
     for (const card of [first, second]) {
       const box = await card.boundingBox();
       expect(box).not.toBeNull();
@@ -74,18 +73,16 @@ for (const width of [390, 360]) {
     await expect(dialog.getByTestId("qr-invite").locator("svg")).toBeVisible();
     await dialog.getByRole("button", { name: "Close", exact: true }).first().click();
 
-    await second.getByTestId("link-team-chat-long-name-test").click();
-    await expect(page).toHaveURL(/\/teams\/long-name-test#chat$/);
+    await second.getByTestId("link-team-long-name-test").click();
+    await expect(page).toHaveURL(/\/teams\/long-name-test$/);
   });
 }
 
-test("scorecard team and Victory Wall links retain their destinations", async ({ page }) => {
+test("compact team row opens the team page", async ({ page }) => {
   await mockTeamsApi(page);
   await page.goto("/teams");
   const first = page.getByTestId("card-team-summit-test");
-  await expect(first.locator("a.performance-board")).toHaveAttribute("href", "/teams/summit-test");
-  await expect(first.getByTestId("link-team-chat-summit-test")).toHaveAttribute("href", "/teams/summit-test#chat");
-  await expect(first.getByTestId("button-victory-wall")).toHaveAttribute("href", "/teams/summit-test/victory-wall");
-  await first.locator("a.performance-board").click();
+  await expect(first.getByTestId("link-team-summit-test")).toHaveAttribute("href", "/teams/summit-test");
+  await first.getByTestId("link-team-summit-test").click();
   await expect(page).toHaveURL(/\/teams\/summit-test$/);
 });

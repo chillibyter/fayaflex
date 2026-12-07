@@ -1,11 +1,9 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowUpRight, MessageCircle, Trophy, UserPlus, Users } from "lucide-react";
-import ContributionPair, { currentContributionPeriod, contributionPeriodLabel } from "@/components/ContributionPair";
-import type { MonthlyContribution } from "@shared/contribution";
+import { ChevronRight, MessageCircle, UserPlus } from "lucide-react";
+import { currentContributionPeriod } from "@/components/ContributionPair";
+import { contributionPercent, type MonthlyContribution } from "@shared/contribution";
 import { Link } from "wouter";
 import { FITNESS_AVATARS } from "@/lib/avatars";
 import { MAX_TEAM_MEMBERS } from "@shared/schema";
-import { formatDistanceToNow } from "date-fns";
 import "./TeamCard.css";
 
 type MemberAvatar = {
@@ -20,8 +18,8 @@ interface TeamCardProps {
   name: string;
   memberCount: number;
   totalCalories: number;
-  totalSteps: number;
-  totalWorkouts: number;
+  totalSteps?: number;
+  totalWorkouts?: number;
   contribution?: MonthlyContribution | null;
   rank: number;
   memberAvatars: MemberAvatar[];
@@ -35,32 +33,55 @@ interface TeamCardProps {
   } | null;
 }
 
+const VISIBLE_AVATARS = 3;
+
+function shortNumber(n: number) {
+  if (!Number.isFinite(n)) return "0";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return Math.round(n).toLocaleString("en-GB");
+}
+
+function shortAgo(iso: string) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)}h`;
+  if (mins < 60 * 24 * 7) return `${Math.round(mins / 1440)}d`;
+  return `${Math.round(mins / (1440 * 7))}w`;
+}
+
 function MemberBubble({ member }: { member: MemberAvatar }) {
   const avatar = FITNESS_AVATARS.find((item) => item.id === member.avatarId);
-  return (
-    <Avatar className="performance-avatar" title={member.firstName || "Team member"}>
-      {member.profileImageUrl ? <AvatarImage src={member.profileImageUrl} alt="" /> : avatar ? (
-        <div
-          className="w-full h-full"
-          style={{
-            backgroundImage: "url(/avatars-sprite.webp)",
-            backgroundPosition: `-${avatar.col * 96}px -${avatar.row * 96}px`,
-            backgroundSize: "480px 480px",
-            backgroundColor: avatar.color,
-          }}
-        />
-      ) : <AvatarFallback>{member.firstName?.[0]?.toUpperCase() || "?"}</AvatarFallback>}
-    </Avatar>
-  );
+  const title = member.firstName || "Team member";
+  if (member.profileImageUrl) {
+    return <img className="team-row-avatar" src={member.profileImageUrl} alt="" title={title} loading="lazy" />;
+  }
+  if (avatar) {
+    return (
+      <span
+        className="team-row-avatar"
+        title={title}
+        style={{
+          backgroundImage: "url(/avatars-sprite.webp)",
+          backgroundPosition: `-${avatar.col * 22}px -${avatar.row * 22}px`,
+          backgroundSize: "110px 110px",
+          backgroundColor: avatar.color,
+        }}
+      />
+    );
+  }
+  return <span className="team-row-avatar" title={title}>{member.firstName?.[0]?.toUpperCase() || "?"}</span>;
 }
 
 export default function TeamCard({
-  teamId, name, memberCount, totalCalories, totalSteps, totalWorkouts,
-  rank, memberAvatars, onInvite, lastMessage, contribution,
+  teamId, name, memberCount, totalCalories, rank, memberAvatars, onInvite, lastMessage, contribution,
 }: TeamCardProps) {
   const period = currentContributionPeriod();
   const monthly = contribution?.period === period ? contribution : null;
-  const extraMembers = Math.max(0, memberCount - 4);
+  const teamCalories = monthly?.calories ? monthly.calories.total : totalCalories;
+  const share = monthly?.calories ? contributionPercent(monthly.calories.total, monthly.calories.you) : null;
+  const extraMembers = Math.max(0, memberCount - VISIBLE_AVATARS);
   // The team detail page owns the last-seen timestamp. Keep the existing
   // unread contract here rather than marking a message read on preview.
   let isUnread = false;
@@ -70,61 +91,55 @@ export default function TeamCard({
       isUnread = !seenIso || new Date(lastMessage.createdAt).getTime() > new Date(seenIso).getTime();
     } catch { /* localStorage unavailable */ }
   }
+  const rankTone = rank >= 1 && rank <= 3 ? rank : 4;
 
   return (
-    <article className="performance-card" data-testid={`card-team-${teamId}`}>
-      <Link href={`/teams/${teamId}`} className="performance-board">
-        <div className="performance-card-top">
-          <div className="performance-team-button">
-            <span className="performance-team-copy">
-              <span className="performance-kicker">Team scorecard</span>
-              <span className="performance-team-name" data-testid="text-team-name">{name}</span>
-            </span>
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </div>
-          <div className={`performance-rank performance-rank-${rank}`}>
-            <span className="performance-rank-label">Rank</span>
-            <span className="performance-rank-number"><span>#</span>{rank}</span>
-          </div>
-        </div>
-      </Link>
-      <div className="p-4 space-y-3">
-        <p className="ff-contribution-period">{contributionPeriodLabel(period)}</p>
-        <ContributionPair label="Team calories" yourLabel="Your calories" total={monthly ? monthly.calories?.total : totalCalories} you={monthly?.calories?.you} totalTestId="text-team-calories" />
-        <ContributionPair label="Team steps" yourLabel="Your steps" total={monthly ? monthly.steps?.total : totalSteps} you={monthly?.steps?.you} totalTestId="text-team-steps" />
-        <ContributionPair label="Workout days" yourLabel="Your workout days" total={monthly ? monthly.workoutDays?.total : totalWorkouts} you={monthly?.workoutDays?.you} totalTestId="text-team-workouts" />
-        <ContributionPair label="Active member-days" yourLabel="Your active days" total={monthly?.activeDays?.total} you={monthly?.activeDays?.you} />
-      </div>
-      <div className="performance-lower">
-        <div className="performance-members">
-          <span className="performance-members-label"><Users size={14} aria-hidden="true" /> {memberCount}/{MAX_TEAM_MEMBERS} members</span>
-          <div className="performance-avatars" role="group" aria-label={`${memberCount} team members`}>
-            {memberAvatars.slice(0, 4).map((member) => <MemberBubble key={member.id} member={member} />)}
-            {extraMembers > 0 && <span className="performance-avatar performance-avatar-extra">+{extraMembers}</span>}
-          </div>
-        </div>
-        <Link href={`/teams/${teamId}#chat`} className="performance-chat" data-testid={`link-team-chat-${teamId}`}>
-          <span className="performance-chat-icon"><MessageCircle size={16} aria-hidden="true" /></span>
-          <span className="performance-chat-copy">
-            <span className="performance-chat-title">
-              Team chat {isUnread && <span className="performance-unread" aria-label="Unread messages" data-testid={`indicator-unread-team-${teamId}`} />}
-            </span>
-            <span className="performance-chat-preview" data-testid={`text-team-last-message-${teamId}`}>
-              {lastMessage ? <><b>{lastMessage.userFirstName || "Teammate"}:</b> {lastMessage.content}</> : "No messages yet — open chat"}
+    <li className="team-row" data-testid={`card-team-${teamId}`}>
+      <Link href={`/teams/${teamId}`} className="team-row-main" data-testid={`link-team-${teamId}`}>
+        <span className={`team-row-rank team-row-rank-${rankTone}`} aria-label={`Rank ${rank}`}>
+          <small>#</small>{rank > 0 ? rank : "–"}
+        </span>
+        <span className="team-row-body">
+          <span className="team-row-line1">
+            <span className="team-row-name" data-testid="text-team-name">{name}</span>
+            <span className="team-row-cal">
+              <b data-testid="text-team-calories" title={`${teamCalories.toLocaleString("en-GB")} calories this month`}>{shortNumber(teamCalories)}</b> cal
             </span>
           </span>
-          {lastMessage && <span className="performance-chat-time">{formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}</span>}
-          <ArrowUpRight className="performance-chat-chevron" size={16} aria-hidden="true" />
-        </Link>
-        <div className="performance-actions">
-          <Link href={`/teams/${teamId}/victory-wall`} className="performance-action" data-testid="button-victory-wall">
-            <Trophy size={15} aria-hidden="true" /> Victory Wall
-          </Link>
-          <button type="button" className="performance-action performance-action-invite" onClick={() => onInvite?.()} data-testid="button-invite-members">
-            <UserPlus size={15} aria-hidden="true" /> Invite
-          </button>
-        </div>
-      </div>
-    </article>
+          <span className="team-row-line2">
+            <span className="team-row-avatars" aria-label={`${memberCount} team members`}>
+              {memberAvatars.slice(0, VISIBLE_AVATARS).map((member) => <MemberBubble key={member.id} member={member} />)}
+              {extraMembers > 0 && <span className="team-row-avatar team-row-extra">+{extraMembers}</span>}
+            </span>
+            <span className="team-row-muted">{memberCount}/{MAX_TEAM_MEMBERS}</span>
+            {share !== null && (
+              <span className="team-row-share" data-testid={`text-team-share-${teamId}`}>
+                <span className="team-row-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, share)}%` }} /></span>
+                You {share > 0 && share < 1 ? "<1" : Math.round(share)}%
+              </span>
+            )}
+          </span>
+          <span className="team-row-line3">
+            <MessageCircle size={12} aria-hidden="true" />
+            {isUnread && <span className="team-row-dot" aria-label="Unread messages" data-testid={`indicator-unread-team-${teamId}`} />}
+            <span className={`team-row-msg${isUnread ? " team-row-msg-unread" : ""}`} data-testid={`text-team-last-message-${teamId}`}>
+              {lastMessage ? <><b>{lastMessage.userFirstName || "Teammate"}:</b> {lastMessage.content}</> : "No messages yet"}
+            </span>
+            {lastMessage && <span className="team-row-time">{shortAgo(lastMessage.createdAt)}</span>}
+          </span>
+        </span>
+        <ChevronRight size={16} className="team-row-chev" aria-hidden="true" />
+      </Link>
+      <button
+        type="button"
+        className="team-row-invite"
+        onClick={() => onInvite?.()}
+        aria-label={`Invite to ${name}`}
+        title="Invite members"
+        data-testid="button-invite-members"
+      >
+        <UserPlus size={17} aria-hidden="true" />
+      </button>
+    </li>
   );
 }

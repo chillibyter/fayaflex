@@ -3,7 +3,7 @@ import { useParams, Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ArrowLeft, Lock, Users, MoreVertical, LogOut, Trash2, UserMinus, Target, Plus } from "lucide-react";
+import { AlertCircle, ArrowLeft, Lock, Users, MoreVertical, LogOut, Trash2, UserMinus, Target, Plus, Trophy } from "lucide-react";
 import LeaderboardCard from "@/components/LeaderboardCard";
 import CreateStakeDialog from "@/components/CreateStakeDialog";
 import { Card, CardContent } from "@/components/ui/card";
@@ -208,6 +208,13 @@ export default function TeamLeaderboard() {
           <Badge variant="outline" className="text-xs sm:text-sm md:text-base px-2 sm:px-3 md:px-4 py-1 sm:py-2" data-testid="badge-month">
             {monthName}
           </Badge>
+          {teamId && (
+            <Button variant="ghost" size="icon" asChild data-testid="button-victory-wall" aria-label="Victory Wall" title="Victory Wall">
+              <Link href={`/teams/${teamId}/victory-wall`}>
+                <Trophy className="h-5 w-5" />
+              </Link>
+            </Button>
+          )}
           {teamData && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
