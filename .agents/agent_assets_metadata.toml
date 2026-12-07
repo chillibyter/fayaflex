@@ -692,3 +692,31 @@ mtime_ms = 1796565478647
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/17ca408b-9b1a-4ec5-b50f-b17ba7b153c5/fac7fe56-7280-4fa7-9346-7a922f03a74a"
 storage_version_token = "1796565481779868"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "kVVxOf9xtuaIAK8yf5Ajt"
+uri = "file://attached_assets/brand/FayaFlex_Media_Kit.zip"
+type = "unspecified"
+title = "FayaFlex Media Kit"
+description = "Logos, app icons, social banners, campaign photo, brand guide and colour codes, ready to send."
+logical_id = "24d92714-8675-44de-8845-28542c57a245"
+content_hash = "sha256:8682fb116c30218d3c3697839acfd68acdc639da2ed0feb94748378e0109aef8"
+size = 5723978
+mtime_ms = 1796660201256
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/24d92714-8675-44de-8845-28542c57a245/2e55b991-905b-48e4-91a6-3dcf477019d6"
+storage_version_token = "1796660205571132"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "uIEZPXNZkIK5o3B3OIVa3"
+uri = "file://attached_assets/brand/FayaFlex_Brand_Guide.png"
+type = "image"
+title = "FayaFlex Brand Guide"
+description = "One-page summary of logo use, colours and typeface."
+logical_id = "132e2d95-cd74-487f-86df-d843e284a3e6"
+content_hash = "sha256:f8012c447ad339bebefb7947fcf734a640becc508f6885d0f809f3500e13c3ef"
+size = 186716
+mtime_ms = 1796660201268
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/132e2d95-cd74-487f-86df-d843e284a3e6/77df1d7a-74e1-4df5-9a8d-62d375c3ea9e"
+storage_version_token = "1796660206260516"
+content_type = "image/png"
