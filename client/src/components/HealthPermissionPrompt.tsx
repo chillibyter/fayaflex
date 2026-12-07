@@ -102,8 +102,9 @@ export function HealthPermissionPrompt() {
                   </p>
                   <p>To turn it back on:</p>
                   <ol className="list-decimal pl-5 space-y-1 text-left">
-                    <li>Tap <strong>Open Settings</strong> below</li>
-                    <li>Tap <strong>Health</strong></li>
+                    <li>Tap <strong>Open Health</strong> below</li>
+                    <li>Tap your profile picture at the top right</li>
+                    <li>Tap <strong>Apps</strong>, then <strong>FayaFlex</strong></li>
                     <li>Choose <strong>Turn On All</strong></li>
                   </ol>
                   <p>Then come back to FayaFlex and we'll sync again.</p>
@@ -128,7 +129,7 @@ export function HealthPermissionPrompt() {
           </Button>
           {isIOS || askedOnce ? (
             <Button onClick={() => void openSettings()} data-testid="button-permission-open-settings">
-              {isIOS ? "Open Settings" : `Open ${name}`}
+              {isIOS ? "Open Health" : `Open ${name}`}
             </Button>
           ) : (
             <Button onClick={() => void allow()} disabled={busy} data-testid="button-permission-allow">

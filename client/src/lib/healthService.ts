@@ -737,10 +737,33 @@ class HealthService {
     return 'android_health'; // Default
   }
 
+  /**
+   * Open the Apple Health app itself, where FayaFlex's read access lives
+   * (profile picture > Apps > FayaFlex). iOS has no public link straight to
+   * one app's Health permissions, and the FayaFlex page in Settings does not
+   * always list Health. Capacitor hands non-web URLs to iOS, so the current
+   * page stays put. Falls back to FayaFlex's Settings page if nothing opened.
+   */
+  private async openAppleHealthApp(): Promise<void> {
+    const left = await new Promise<boolean>((resolve) => {
+      const onHide = () => {
+        if (document.visibilityState === 'hidden') { cleanup(); resolve(true); }
+      };
+      const timer = window.setTimeout(() => { cleanup(); resolve(false); }, 1500);
+      const cleanup = () => {
+        window.clearTimeout(timer);
+        document.removeEventListener('visibilitychange', onHide);
+      };
+      document.addEventListener('visibilitychange', onHide);
+      window.location.href = 'x-apple-health://';
+    });
+    if (!left) await Health.openAppleHealthSettings();
+  }
+
   async openHealthSettings(): Promise<void> {
     try {
       if (Capacitor.getPlatform() === 'ios') {
-        await Health.openAppleHealthSettings();
+        await this.openAppleHealthApp();
         return;
       }
       const provider = await this.getProviderName();
