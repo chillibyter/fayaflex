@@ -25,6 +25,7 @@ type UserStats = {
   currentStreak: number;
   totalCalories?: number;
   totalSteps?: number;
+  activeDates?: string[];
 };
 
 export default function UserProfile() {
@@ -195,6 +196,7 @@ export default function UserProfile() {
           <ActivityStreak
             key={`${currentUser.id}:${userId}`}
             count={stats?.currentStreak}
+            activeDates={stats?.activeDates}
             loading={isLoadingStats || isFetchingStats || isFetchingCurrentUser}
             error={isErrorStats}
             teammate

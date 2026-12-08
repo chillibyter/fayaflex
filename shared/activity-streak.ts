@@ -51,3 +51,17 @@ export function getActivityStreaks(activities: readonly StreakActivity[], now = 
   }
   return { current, longest };
 }
+
+/** Qualifying SAST days (YYYY-MM-DD, ascending) within the last `windowDays`,
+ * using exactly the same rule as the streak count. */
+export function getActiveDates(activities: readonly StreakActivity[], now = new Date(), windowDays = 400): string[] {
+  const parts = calendar.formatToParts(now);
+  const part = (name: string) => parts.find(item => item.type === name)!.value;
+  const today = dayNumber(`${part("year")}-${part("month")}-${part("day")}`)!;
+  const days = new Set<number>();
+  for (const activity of activities) {
+    const day = dayNumber(activity.date);
+    if (day !== null && day <= today && day > today - windowDays && qualifiesForStreak(activity)) days.add(day);
+  }
+  return Array.from(days).sort((a, b) => a - b).map(day => new Date(day * DAY_MS).toISOString().slice(0, 10));
+}

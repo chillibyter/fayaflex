@@ -13,7 +13,7 @@ import { registerWorkoutSharingRoutes, rememberWorkout, shareWorkout } from "./w
 import { startTeamEventCollector } from "./teamEventCollector";
 import { observeSyncAttempt } from "./syncAttempt";
 import { aggregateMonthlyContribution } from "@shared/contribution";
-import { getActivityStreaks } from "@shared/activity-streak";
+import { getActiveDates, getActivityStreaks } from "@shared/activity-streak";
 import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
@@ -1031,6 +1031,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Recalculate all historical activity using the shared SAST definition.
       const currentStreak = getActivityStreaks(activities).current;
+      const activeDates = getActiveDates(activities);
       
       // Calculate monthly totals
       const currentMonth = new Date().getMonth() + 1;
@@ -1049,7 +1050,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       calByDate.forEach(cal => { totalCalories += cal; });
       stepsByDate.forEach(steps => { totalSteps += steps; });
       
-      res.json({ totalWorkouts, currentStreak, totalCalories, totalSteps });
+      res.json({ totalWorkouts, currentStreak, totalCalories, totalSteps, activeDates });
     } catch (error) {
       console.error("Error fetching user stats:", error);
       res.status(500).json({ message: "Failed to fetch user stats" });
@@ -1100,6 +1101,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Recalculate all historical activity using the shared SAST definition.
       const currentStreak = getActivityStreaks(activities).current;
+      const activeDates = getActiveDates(activities);
       
       // Calculate monthly totals (sum all activities, take max per day to avoid double counting)
       const currentMonth = new Date().getMonth() + 1;
@@ -1120,7 +1122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       calByDate.forEach(cal => { totalCalories += cal; });
       stepsByDate.forEach(steps => { totalSteps += steps; });
       
-      res.json({ totalWorkouts, currentStreak, totalCalories, totalSteps });
+      res.json({ totalWorkouts, currentStreak, totalCalories, totalSteps, activeDates });
     } catch (error) {
       console.error("Error fetching profile stats:", error);
       res.status(500).json({ message: "Failed to fetch profile stats" });

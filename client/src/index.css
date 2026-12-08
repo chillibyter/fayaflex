@@ -387,3 +387,14 @@
     inset: -1px;
   }
 }
+/* Streak calendar: days that counted toward the activity streak. */
+.streak-day-active {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+  border-radius: 9999px;
+}
+.streak-day-active:hover {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}

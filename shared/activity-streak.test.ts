@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getActivityStreaks, qualifiesForStreak } from "./activity-streak";
+import { getActiveDates, getActivityStreaks, qualifiesForStreak } from "./activity-streak";
 
 const now = new Date("2026-11-22T12:00:00Z");
 const active = (...dates: string[]) => dates.map(date => ({ date, steps: 1 }));
@@ -51,4 +51,10 @@ test("historical backfill and corrections recalculate without cached counter val
   assert.equal(getActivityStreaks(rows, now).current, 3);
   rows[2].steps = 0;
   assert.equal(getActivityStreaks(rows, now).current, 1);
+});
+test("active dates match the streak rule, dedupe, skip blanks/future days and are sorted", () => {
+  const rows = [...active("2026-11-20", "2026-11-18", "2026-11-20"),
+    { date: "2026-11-19", calories: 0, steps: 0 }, ...active("2026-11-25")];
+  assert.deepEqual(getActiveDates(rows, new Date("2026-11-22T12:00Z")), ["2026-11-18", "2026-11-20"]);
+  assert.deepEqual(getActiveDates(active("2025-01-01", "2026-11-22"), new Date("2026-11-22T12:00Z"), 30), ["2026-11-22"]);
 });

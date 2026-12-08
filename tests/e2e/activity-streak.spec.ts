@@ -47,7 +47,9 @@ async function mockStreaks(page: Page) {
       if (state.hold) await new Promise<void>(resolve => state.releases.push(resolve));
       if (state.forbidden) return reply({ message: "Private streak denied" }, 403);
       if (state.fail) return reply({ message: "Internal streak failure" }, 503);
-      return reply({ currentStreak: count, totalWorkouts: 17, totalCalories: 1340, totalSteps: 6820 });
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(new Date());
+      return reply({ currentStreak: count, totalWorkouts: 17, totalCalories: 1340, totalSteps: 6820,
+        activeDates: count ? [today] : [] });
     }
     if (/^\/api\/users\/[^/]+\/profile$/.test(path)) return reply(user(path.split("/")[3]));
     if (path.endsWith("/comparison-stats")) return reply(null);
@@ -85,30 +87,23 @@ function release(state: Awaited<ReturnType<typeof mockStreaks>>) {
 }
 
 for (const path of ["/profile", teammateRoute]) {
-  test(`${path}: actual API count, zero, keyboard explanation and focus return`, async ({ page }) => {
+  test(`${path}: actual API count, zero, keyboard workout calendar and focus return`, async ({ page }) => {
     const state = await mockStreaks(page);
     await page.goto(path);
     const pill = page.getByTestId("activity-streak");
     await expect(pill).toHaveText(path === "/profile" ? "8 day streak" : "13 day streak");
     await pill.focus();
     await page.keyboard.press("Enter");
-    const explanation = page.getByRole("dialog", { name: "How activity streaks work" });
+    const explanation = page.getByRole("dialog", { name: "Workout days" });
     await expect(explanation).toBeVisible();
-    await expect(explanation).toContainText("SAST, UTC+2");
-    await expect(explanation).toContainText("at least one recorded workout or positive calories, steps, duration or distance");
-    await expect(explanation).toContainText("duplicate records");
-    await expect(explanation).toContainText("until today ends");
-    await expect(explanation).toContainText("missing a day resets");
-    await expect(explanation).toContainText("opening the app don’t count");
-    await expect(explanation).toContainText("future dates are ignored");
-    await expect(explanation).toContainText("backfilled syncs recalculate the full history");
-    await expect(explanation).toContainText("Earned badges stay yours");
+    await expect(explanation.locator(".streak-day-active")).toHaveCount(1);
+    await expect(explanation.getByTestId("activity-streak-month-count")).toHaveText("1 active day this month");
     await page.keyboard.press("Escape");
     await expect(explanation).not.toBeVisible();
     await expect(pill).toBeFocused();
     await page.keyboard.press("Space");
     await expect(explanation).toBeVisible();
-    await explanation.getByRole("button", { name: "Close streak explanation" }).click();
+    await explanation.getByRole("button", { name: "Close workout calendar" }).click();
     await expect(pill).toBeFocused();
     state.counts[path === "/profile" ? viewer : target] = 0;
     await invalidate(page, [path === "/profile" ? "/api/profile/stats" : `/api/users/${target}/stats`]);
@@ -212,7 +207,7 @@ test("a same-viewer refetch hides cached success while authorization is pending 
   await expect(page.getByText("Unable to view this profile.", { exact: false })).toBeVisible();
 });
 
-test("Pulse pill and explanation fit 390px and 320px in both themes", async ({ page }) => {
+test("Pulse pill and workout calendar fit 390px and 320px in both themes", async ({ page }) => {
   await mockStreaks(page);
   await page.goto("/profile");
   for (const theme of ["light", "dark"]) {

@@ -53,6 +53,7 @@ type UserStats = {
   currentStreak: number;
   totalCalories?: number;
   totalSteps?: number;
+  activeDates?: string[];
 };
 
 type DashboardStats = {
@@ -487,6 +488,7 @@ export default function Profile() {
           <ActivityStreak
             key={user?.id ?? "loading"}
             count={stats?.currentStreak}
+            activeDates={stats?.activeDates}
             loading={isLoadingUser || isFetchingUser || isLoadingStats || isFetchingStats}
             error={isErrorStats}
           />
