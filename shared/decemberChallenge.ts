@@ -3,7 +3,7 @@ export const DECEMBER_CHALLENGE_ID = "6a49aa50-e55e-4e2f-9994-16f27a87ac06";
 // Owner-approved window (changed on 8 Dec 2026 from 1–21 December).
 export const DECEMBER_START_DATE = "2026-12-15";
 export const DECEMBER_END_DATE = "2027-01-02";
-export const DECEMBER_DATES_MESSAGE = "The approved December rules require dates 15 December 2026 to 2 January 2027.";
+export const DECEMBER_DATES_MESSAGE = "The approved Summer Challenge rules require dates 15 December 2026 to 2 January 2027.";
 export const DECEMBER_INDIVIDUAL_PRIZE_CENTS = 100000; // R1,000
 export const DECEMBER_TEAM_PRIZE_CENTS = 200000; // R2,000
 export function isDecemberChallenge(c: { id: string }): boolean {
