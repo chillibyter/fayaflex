@@ -799,7 +799,7 @@ export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
 export const createChallengeSchema = z.object({
   opponentId: z.string().min(1, "Opponent is required"),
   teamId: z.string().optional(),
-  metric: z.enum(["calories", "steps", "workouts"], { required_error: "Metric is required" }),
+  metric: z.enum(["calories", "steps", "workouts"], { error: "Metric is required" }),
   durationDays: z.number().int().min(1).max(30),
   message: z.string().optional(),
 });
@@ -1069,6 +1069,12 @@ export const notificationPrefsSchema = z.object({
   monthlyWinner: z.boolean().default(true),
   rankChange: z.boolean().default(true),
 });
+// Partial updates must not fill in defaults for omitted keys (zod 4 applies
+// defaults inside optional fields), or one toggle would reset every other preference.
+export const notificationPrefsPatchSchema = z.object(
+  Object.fromEntries(Object.keys(notificationPrefsSchema.shape).map(key => [key, z.boolean().optional()])) as
+    { [K in keyof typeof notificationPrefsSchema.shape]: z.ZodOptional<z.ZodBoolean> },
+);
 export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   teammateActivity: true,

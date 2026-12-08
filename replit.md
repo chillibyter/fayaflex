@@ -163,6 +163,14 @@ After Task #13 (`npm audit fix` + targeted major bumps + an `esbuild` override),
 - Added `"overrides": { "@tootallnate/once": "^3.0.1" }` in `package.json` (Task #14) to force the patched version of `@tootallnate/once` throughout the `firebase-admin` transitive chain (firebase-admin → @google-cloud/storage → teeny-request → http-proxy-agent → @tootallnate/once), fixing GHSA-vpq2-c234-7xj6 without requiring a firebase-admin downgrade.
 - Upgraded `vite ^5.4.21 → ^6.4.2` (Task #14) to fix GHSA-4w7w-66w2-5vf9 (path traversal in optimized deps .map handling). `@vitejs/plugin-react@4.7.0` already declared `vite@6` compatibility, and `@tailwindcss/vite` and the three `@replit/vite-plugin-*` packages are version-agnostic — no config changes required.
 
+### Dependency vulnerabilities — second sweep (Dec 2026)
+A later audit found 438 findings across the root app, `artifacts/mockup-sandbox`, `ufc-mobile` and `uv.lock`. All four now audit clean.
+- **Root direct bumps:** `zod ^4.6.7` (with `drizzle-zod ^0.8.3`, `zod-validation-error ^5`), `nodemailer ^10`, `sharp ^0.35`, `@capacitor/{core,cli,ios,android} ^7.6.11`.
+- **Root overrides (transitive fixes, no downgrades):** `qs`, `uuid`, `image-size`, `node-forge`, plus scoped `@capacitor/cli → tar ^8 / rimraf ^6` and `@tailwindcss/typography → postcss-selector-parser ^6.1.6`. minimatch is deliberately *not* overridden globally (minimatch 3 consumers would break); firebase-admin is *not* downgraded.
+- **zod 4 gotchas:** use `error.issues` (not `.errors`); `{ error: ... }` replaces `required_error`; `.partial()` on a schema with `.default()` fields now fills in defaults for omitted keys — partial PATCH bodies must use a schema without defaults (see `notificationPrefsPatchSchema`).
+- **tar 8 on Node 20:** verified Capacitor CLI still extracts all its bundled platform templates.
+- **mockup-sandbox:** `zod ^4.6.7`. **ufc-mobile** (unused Expo scaffold): upgraded to Expo SDK 58 with an `@expo/fingerprint → minimatch ^11` override; `app.json` splash moved to the `expo-splash-screen` plugin. **Python:** pillow 13.
+
 ## External Dependencies
 
 ### Third-Party Services

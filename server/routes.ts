@@ -18,7 +18,7 @@ import { computeTeamScore } from "@shared/teamScore";
 import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
-import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
+import { insertActivitySchema, insertTeamSchema, locations, notificationPrefsPatchSchema, DEFAULT_NOTIFICATION_PREFS, MAX_TEAM_MEMBERS, createStakeSchema, type Activity } from "@shared/schema";
 import { applyRoutePrivacy, type RoutePrivacy } from "@shared/polyline";
 
 interface WorkoutSummary {
@@ -1500,7 +1500,7 @@ IMPORTANT RULES:
       
       if (!validation.success) {
         return res.status(400).json({ 
-          message: validation.error.errors[0]?.message || "Invalid request" 
+          message: validation.error.issues[0]?.message || "Invalid request" 
         });
       }
       
@@ -4513,7 +4513,7 @@ IMPORTANT RULES:
   app.patch("/api/notifications/preferences", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const data = notificationPrefsSchema.partial().parse(req.body);
+      const data = notificationPrefsPatchSchema.parse(req.body);
       const current = (await storage.getUser(userId))?.notificationPrefs as any || DEFAULT_NOTIFICATION_PREFS;
       const merged = { ...DEFAULT_NOTIFICATION_PREFS, ...current, ...data };
       await storage.updateNotificationPrefs(userId, merged);

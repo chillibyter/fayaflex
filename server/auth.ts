@@ -319,7 +319,7 @@ export function setupAuth(app: Express) {
       if (!validationResult.success) {
         return res.status(400).json({ 
           message: "Validation failed", 
-          errors: validationResult.error.errors 
+          errors: validationResult.error.issues 
         });
       }
 
@@ -382,7 +382,7 @@ export function setupAuth(app: Express) {
     if (!validationResult.success) {
       return res.status(400).json({ 
         message: "Validation failed", 
-        errors: validationResult.error.errors 
+        errors: validationResult.error.issues 
       });
     }
 
@@ -592,7 +592,7 @@ export function setupAuth(app: Express) {
       if (!validationResult.success) {
         return res.status(400).json({ 
           message: "Validation failed", 
-          errors: validationResult.error.errors 
+          errors: validationResult.error.issues 
         });
       }
 
@@ -668,7 +668,7 @@ export function setupAuth(app: Express) {
     if (!validationResult.success) {
       return res.status(400).json({ 
         message: "Validation failed", 
-        errors: validationResult.error.errors 
+        errors: validationResult.error.issues 
       });
     }
 
