@@ -140,9 +140,9 @@ export default function Leaderboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-orange-400 to-orange-500 text-white px-4 md:px-6 pt-3 sm:pt-4 pb-6 sm:pb-8 rounded-b-3xl">
+      <header className="bg-gradient-to-r from-orange-400 to-orange-500 text-white px-4 md:px-6 pt-2 sm:pt-4 pb-6 sm:pb-8 rounded-b-3xl">
         <div className="max-w-3xl mx-auto">
-          <div className="flex items-center gap-3 mb-1 sm:mb-2">
+          <div className="flex items-center gap-3 sm:mb-2">
             <Button 
               variant="ghost" 
               size="icon" 
@@ -155,8 +155,7 @@ export default function Leaderboard() {
             </Button>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold">Leaderboard</h1>
           </div>
-          <p className="text-center text-orange-100 text-base sm:text-lg">{monthName}</p>
-          <p className="text-center text-orange-200 text-xs sm:text-sm mt-1">Rankings reset on the 1st of each month</p>
+          <p className="text-center text-orange-100 text-sm sm:text-lg">{monthName} · <span className="text-orange-200 text-xs sm:text-sm">Rankings reset on the 1st</span></p>
         </div>
       </header>
 

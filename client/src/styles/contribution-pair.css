@@ -81,6 +81,12 @@
   white-space: nowrap;
 }
 
+.ff-contribution--dense { gap: 6px; padding: var(--space-2) var(--space-3); }
+.ff-contribution--dense.ff-contribution--compact { padding: 0; }
+.ff-contribution--dense .ff-contribution__total { font-size: 18px; }
+.ff-contribution--dense .ff-contribution__label { font-size: 10px; }
+.ff-contribution--dense .ff-contribution__share { font-size: 11px; gap: var(--space-1); }
+
 /* ChallengeExperience is an existing explicit light colour-scheme island,
    even inside dark app chrome. Use that island's tokens for its compact pair. */
 .faya-intuitive .ff-contribution {

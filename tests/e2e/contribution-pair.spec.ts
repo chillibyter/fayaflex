@@ -164,9 +164,10 @@ test("global leaderboard keeps daily average 100 separate from a 500 of 1000 mon
   await expect(pair).toHaveClass(/ff-contribution--compact/);
   await expect(pair).toContainText("Your calories: 500 of 1,000");
   await expect(pair.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
-  await expect(pair).toContainText("Share of monthly total");
+  await expect(pair).toHaveClass(/ff-contribution--dense/);
+  await expect(pair).not.toContainText("Share of monthly total");
   await expect(pair).not.toContainText("500%");
-  await expect(pair).toContainText("October 2026 (2026-10)");
+  await expect(pair).not.toContainText("October 2026 (2026-10)");
   await expect(page.getByTestId("card-team-2").getByTestId("contribution-pair")).toHaveCount(0);
   await expect(page.getByTestId("card-team-3").getByTestId("contribution-pair")).toHaveCount(0);
 });

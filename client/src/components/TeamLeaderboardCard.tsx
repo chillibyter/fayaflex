@@ -89,8 +89,8 @@ export default function TeamLeaderboardCard({
     ? ownTeams.data.find(team => team.id === teamId) : undefined;
   const monthly = ownTeam?.contribution?.period === period ? ownTeam.contribution : null;
   const personal = !!user?.id && isMember === true && (ownTeam || !contribution) ? (
-    <div className="mt-3">
-      <ContributionPair compact label="Team calories" yourLabel="Your calories"
+    <div className="mt-2">
+      <ContributionPair compact dense label="Team calories" yourLabel="Your calories"
         total={monthly?.calories?.total} you={monthly?.calories?.you} period={period} />
     </div>
   ) : null;
@@ -139,12 +139,10 @@ export default function TeamLeaderboardCard({
         <p className="text-xl sm:text-2xl font-bold leading-tight" data-testid={`text-team-score-${rank}`}>
           {calories.toLocaleString()}
         </p>
-        <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{unit}</p>
-        {typeof daysElapsed === "number" && daysElapsed > 0 && (
-          <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-            over {daysElapsed} {daysElapsed === 1 ? "day" : "days"}
-          </p>
-        )}
+        <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">
+          {unit}
+          {typeof daysElapsed === "number" && daysElapsed > 0 && ` · ${daysElapsed} ${daysElapsed === 1 ? "day" : "days"}`}
+        </p>
       </div>
     </div>
   );

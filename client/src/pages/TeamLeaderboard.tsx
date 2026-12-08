@@ -185,7 +185,7 @@ export default function TeamLeaderboard() {
   });
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-3 sm:space-y-5 max-w-3xl mx-auto px-3 sm:px-4 pt-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="space-y-1 sm:space-y-2 min-w-0 flex-1">
           <div className="flex items-center gap-2 sm:gap-3">
@@ -251,8 +251,8 @@ export default function TeamLeaderboard() {
       </div>
 
       {membershipConfirmed && (
-        <section aria-label="Your monthly team contribution" className="space-y-3" data-testid="team-detail-contributions">
-          <h2 className="text-base font-semibold">Your contribution · {contributionPeriodLabel(contributionPeriod)}</h2>
+        <section aria-label="Your monthly team contribution" className="space-y-2" data-testid="team-detail-contributions">
+          <h2 className="text-sm font-semibold">Your contribution · {contributionPeriodLabel(contributionPeriod)}</h2>
           {contributions.isError ? (
             <div role="status" className="space-y-2">
               <p>Your contribution could not be loaded. No personal share is shown.</p>
@@ -266,11 +266,11 @@ export default function TeamLeaderboard() {
               <Skeleton className="h-24 w-full" />
             </div>
           ) : monthly ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <ContributionPair label="Team calories" yourLabel="Your calories" total={monthly.calories?.total} you={monthly.calories?.you} />
-              <ContributionPair label="Team steps" yourLabel="Your steps" total={monthly.steps?.total} you={monthly.steps?.you} />
-              <ContributionPair label="Workout days" yourLabel="Your workout days" total={monthly.workoutDays?.total} you={monthly.workoutDays?.you} />
-              <ContributionPair label="Active member-days" yourLabel="Your active days" total={monthly.activeDays?.total} you={monthly.activeDays?.you} />
+            <div className="grid grid-cols-2 gap-2">
+              <ContributionPair dense label="Team calories" yourLabel="You" total={monthly.calories?.total} you={monthly.calories?.you} />
+              <ContributionPair dense label="Team steps" yourLabel="You" total={monthly.steps?.total} you={monthly.steps?.you} />
+              <ContributionPair dense label="Workout days" yourLabel="You" total={monthly.workoutDays?.total} you={monthly.workoutDays?.you} />
+              <ContributionPair dense label="Active member-days" yourLabel="You" total={monthly.activeDays?.total} you={monthly.activeDays?.you} />
             </div>
           ) : <p role="status">Your contribution unavailable for this month.</p>}
         </section>

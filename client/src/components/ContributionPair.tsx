@@ -14,6 +14,8 @@ export interface ContributionPairProps {
   scopeLabel?: string;
   loggingPrompt?: boolean;
   totalTestId?: string;
+  /** Tight layout: smaller padding and no explanatory captions. */
+  dense?: boolean;
 }
 
 export function currentContributionPeriod() {
@@ -33,7 +35,7 @@ const validNumber = (value: unknown): value is number =>
 /** Unknown or inconsistent inputs deliberately have no determinate share. */
 export default function ContributionPair({
   label, yourLabel = "You", total, you, compact = false, period, totalTestId,
-  scopeLabel = "monthly total", periodLabel, loggingPrompt = true,
+  scopeLabel = "monthly total", periodLabel, loggingPrompt = true, dense = false,
 }: ContributionPairProps) {
   const labelId = useId();
   const percent = validNumber(total) && validNumber(you) ? contributionPercent(total, you) : null;
@@ -43,7 +45,7 @@ export default function ContributionPair({
     ? "<0.1" : percent.toLocaleString("en-GB", { maximumFractionDigits: 1 });
   return (
     <div
-      className={`ff-contribution${compact ? " ff-contribution--compact" : ""}`}
+      className={`ff-contribution${compact ? " ff-contribution--compact" : ""}${dense ? " ff-contribution--dense" : ""}`}
       role="group"
       aria-labelledby={labelId}
       data-testid="contribution-pair"
@@ -52,7 +54,7 @@ export default function ContributionPair({
         <dt id={labelId} className="ff-contribution__label">{label}</dt>
         <dd className="ff-contribution__total" data-testid={totalTestId}>{totalText}</dd>
       </dl>
-      {(periodLabel || period) && <p className="ff-contribution__caption">{periodLabel || contributionPeriodLabel(period)}</p>}
+      {!dense && (periodLabel || period) && <p className="ff-contribution__caption">{periodLabel || contributionPeriodLabel(period)}</p>}
       {percent !== null ? (
         <>
           <div
@@ -70,14 +72,14 @@ export default function ContributionPair({
             <div><dt>{yourLabel}: </dt><dd>{youText}{compact && ` of ${totalText}`}</dd></div>
             <div><dt className="sr-only">Your share of {scopeLabel}: </dt><dd className="ff-contribution__share-pct">{percentage}%</dd></div>
           </dl>
-          <p className="ff-contribution__caption">
+          {dense ? (loggingPrompt && percent === 0 && <p className="ff-contribution__caption">Start logging to contribute.</p>) : <p className="ff-contribution__caption">
             {compact ? `Share of ${scopeLabel}` : ""}
             {!loggingPrompt ? (compact ? "" : `Share of ${scopeLabel}`) :
               compact ? (percent === 0 ? " · Start logging to contribute." : "") :
               percent === 0 ? "Start logging to contribute." :
               percent < 25 ? "Keep logging to close the gap." :
               percent <= 50 ? "Every contribution counts." : "You're making a strong contribution."}
-          </p>
+          </p>}
         </>
       ) : <p className="ff-contribution__caption">Your contribution unavailable</p>}
     </div>
