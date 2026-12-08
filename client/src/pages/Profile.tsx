@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import PersonalFeed from "@/components/PersonalFeed";
 import ActivityStreak from "@/components/ActivityStreak";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -750,6 +751,18 @@ export default function Profile() {
                 </Link>
               ))}
             </div>
+          </div>
+        )}
+
+        {user?.id && (
+          <div className="mb-6" data-testid="section-my-posts">
+            <PersonalFeed
+              currentUserId={user.id}
+              authorId={user.id}
+              title="My posts"
+              emptyText="You haven't posted yet. Your workouts and updates will show here."
+              seeAllHref="/feed?tab=mine"
+            />
           </div>
         )}
 

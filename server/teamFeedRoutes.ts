@@ -15,6 +15,8 @@ export const feedQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(12),
   before: z.string().datetime().optional(),
   beforeKey: z.string().regex(/^(post|event):.{1,100}$/).optional(),
+  /** Only this member's own posts (no team events or announcements). */
+  author: z.string().min(1).max(100).optional(),
 }).refine(q => Boolean(q.before) === Boolean(q.beforeKey), { message: "Incomplete cursor" });
 const reactionBody = z.object({ reaction: reactionValue.nullable() }).strict();
 const targetParams = z.object({ type: z.enum(["post", "event"]), id: z.string().min(1).max(100) });
@@ -80,11 +82,28 @@ export async function saveReaction(tx: Tx, userId: string, type: TargetType, id:
 }
 
 /** Stable keyset pagination over BOTH streams before applying the page limit. */
+/** Thrown when a viewer asks for posts by someone they share no team with. */
+export class FeedAuthorNotVisible extends Error {}
+
 export async function readFeedKeys(tx: Tx, viewer: string, query: z.infer<typeof feedQuery>) {
   const authors = await visiblePostAuthors(tx, viewer);
   const cursor = query.before && query.beforeKey
     ? sql`WHERE (occurred_at, sort_key) < (${new Date(query.before)}::timestamp, ${query.beforeKey})`
     : sql``;
+  if (query.author) {
+    // A personal feed: only the author's own posts, and only for the author
+    // themself or someone who currently shares a team with them.
+    if (!authors.includes(query.author)) throw new FeedAuthorNotVisible();
+    const rows = await tx.execute(sql`
+      WITH combined AS (
+        SELECT 'post' AS type, ${feedPosts.id} AS id, date_trunc('milliseconds', ${feedPosts.createdAt}) AS occurred_at,
+          'post:' || ${feedPosts.id} AS sort_key FROM ${feedPosts} WHERE ${feedPosts.userId} = ${query.author}
+      )
+      SELECT type, id, occurred_at, sort_key FROM combined ${cursor}
+      ORDER BY occurred_at DESC, sort_key DESC LIMIT ${query.limit + 1}
+    `);
+    return rows.rows as unknown as { type: TargetType; id: string; occurred_at: Date; sort_key: string }[];
+  }
   const rows = await tx.execute(sql`
     WITH combined AS (
       SELECT 'post' AS type, ${feedPosts.id} AS id, date_trunc('milliseconds', ${feedPosts.createdAt}) AS occurred_at,
@@ -156,7 +175,12 @@ export function teamFeedHandlers(
       const query = feedQuery.safeParse(req.query);
       if (!query.success) return res.status(400).json({ message: "Invalid feed cursor" });
       try { return res.json(await read(req.user.id, query.data)); }
-      catch { return res.status(503).json({ message: "The team feed could not be loaded. Please retry." }); }
+      catch (error) {
+        if (error instanceof FeedAuthorNotVisible) {
+          return res.status(403).json({ message: "Posts are only visible to teammates" });
+        }
+        return res.status(503).json({ message: "The team feed could not be loaded. Please retry." });
+      }
     },
     put: async (req: Request, res: Response) => {
       res.setHeader("Cache-Control", "private, no-store");

@@ -83,7 +83,7 @@ function displayName(u: FeedUser) {
 
 // ── Individual post card ────────────────────────────────────────────────────
 
-function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
+export function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   post: FeedPost; currentUserId: string; isTopBurner?: boolean; reactions: ReactNode;
 }) {
   const qc = useQueryClient();
@@ -1099,8 +1099,24 @@ function LikersPopover({ postId, count }: { postId: string; count: number }) {
 
 // ── Main page ────────────────────────────────────────────────────────────────
 
+type FeedTab = "everyone" | "mine";
+const FEED_TAB_KEY = "fayaflex_feed_tab";
+
+function initialFeedTab(): FeedTab {
+  if (typeof window === "undefined") return "everyone";
+  const fromLink = new URLSearchParams(window.location.search).get("tab");
+  if (fromLink === "mine" || fromLink === "everyone") return fromLink;
+  try { return localStorage.getItem(FEED_TAB_KEY) === "mine" ? "mine" : "everyone"; } catch { return "everyone"; }
+}
+
 export default function ForYou() {
   const { user } = useAuth();
+  const [tab, setTabState] = useState<FeedTab>(initialFeedTab);
+  const setTab = (next: FeedTab) => {
+    setTabState(next);
+    try { localStorage.setItem(FEED_TAB_KEY, next); } catch { /* storage unavailable */ }
+    trackEvent("feed_tab_selected", { tab: next });
+  };
 
   // Today's top calorie burner across the user's teams. The server figures
   // out who burned most today across everyone the user shares a team with;
@@ -1119,7 +1135,26 @@ export default function ForYou() {
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background border-b border-border px-4 py-3">
         <h1 className="text-xl font-bold tracking-tight">For You</h1>
-        <p className="text-xs text-muted-foreground">Your team's fitness feed</p>
+        <p className="text-xs text-muted-foreground">
+          {tab === "mine" ? "Only your own posts" : "Your team's fitness feed"}
+        </p>
+        <div role="tablist" aria-label="Choose feed" className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+          {([["everyone", "Everyone"], ["mine", "Mine"]] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              onClick={() => setTab(value)}
+              className={`min-h-9 rounded-md text-sm font-semibold transition-colors ${
+                tab === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+              }`}
+              data-testid={`tab-feed-${value}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="max-w-xl mx-auto px-4 py-4 space-y-4">
@@ -1129,6 +1164,9 @@ export default function ForYou() {
         {/* Feed */}
         <TeamFeed
           currentUserId={user.id}
+          authorId={tab === "mine" ? user.id : undefined}
+          title={tab === "mine" ? "My posts" : undefined}
+          emptyText={tab === "mine" ? "You haven't posted yet. Share an update above or log a workout, and it will show here." : undefined}
           renderPost={(post, reactions, { isLatestPostToday }) => (
             <FeedCard
               post={post}

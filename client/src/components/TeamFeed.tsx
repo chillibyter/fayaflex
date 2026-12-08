@@ -12,6 +12,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 type FeedPost = Extract<TeamFeedItem, { type: "post" }>["post"];
 interface TeamFeedProps {
   currentUserId: string;
+  /** Show only this member's own posts (no team events). */
+  authorId?: string;
+  /** Visible heading; defaults to "Team timeline". */
+  title?: string;
+  emptyText?: string;
+  pageSize?: number;
+  /** Optional element shown next to the heading (e.g. "See all"). */
+  headerAction?: ReactNode;
   renderPost: (post: FeedPost, reactions: ReactNode, context: { isLatestPostToday: boolean }) => ReactNode;
 }
 const stack: CSSProperties = { display: "flex", flexDirection: "column", gap: "var(--space-4)" };
@@ -25,12 +33,19 @@ const variants: Record<string, TeamEventCardVariant> = {
 
 /** Mixed, server-ordered timeline. Key both the cache and local state by viewer. */
 export default function TeamFeed(props: TeamFeedProps) {
-  return props.currentUserId ? <AccountTeamFeed key={props.currentUserId} {...props} /> : null;
+  return props.currentUserId
+    ? <AccountTeamFeed key={`${props.currentUserId}:${props.authorId ?? "all"}`} {...props} />
+    : null;
 }
 
-function AccountTeamFeed({ currentUserId, renderPost }: TeamFeedProps) {
+function AccountTeamFeed({
+  currentUserId, renderPost, authorId, title = "Team timeline", emptyText, pageSize = 12, headerAction,
+}: TeamFeedProps) {
   const qc = useQueryClient();
-  const queryKey = useMemo(() => ["/api/feed", "team-feed", currentUserId] as const, [currentUserId]);
+  const queryKey = useMemo(
+    () => ["/api/feed", "team-feed", currentUserId, authorId ?? "all"] as const,
+    [currentUserId, authorId],
+  );
   const [pendingSaves, setPendingSaves] = useState(0);
   const writes = useRef(0);
   const mounted = useRef(true);
@@ -44,7 +59,8 @@ function AccountTeamFeed({ currentUserId, renderPost }: TeamFeedProps) {
     enabled: pendingSaves === 0,
     initialPageParam: null as TeamFeedPage["nextCursor"],
     queryFn: async ({ pageParam }) => {
-      const params = new URLSearchParams({ limit: "12" });
+      const params = new URLSearchParams({ limit: String(pageSize) });
+      if (authorId) params.set("author", authorId);
       if (pageParam) {
         params.set("before", pageParam.before);
         params.set("beforeKey", pageParam.beforeKey);
@@ -107,19 +123,26 @@ function AccountTeamFeed({ currentUserId, renderPost }: TeamFeedProps) {
   }
 
   const unavailable = feed.isError && !feed.data;
+  const notTeammates = unavailable && !!authorId && /^403:/.test(feed.error?.message ?? "");
   const busy = feed.isFetching || pendingSaves > 0;
   return (
-    <section style={stack} aria-label="Team timeline" data-testid="team-feed">
+    <section style={stack} aria-label={title} data-testid={authorId ? "personal-feed" : "team-feed"}>
       <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--space-3)" }}>
-        <h2 className="heading-md">Team timeline</h2>
-        <PulseButton variant="ghost" size="sm" disabled={busy} onClick={() => {
-          if (!writes.current && !feed.isFetching) void feed.refetch();
-        }}>Refresh timeline</PulseButton>
+        <h2 className="heading-md">{title}</h2>
+        {headerAction ?? (
+          <PulseButton variant="ghost" size="sm" disabled={busy} onClick={() => {
+            if (!writes.current && !feed.isFetching) void feed.refetch();
+          }}>{authorId ? "Refresh posts" : "Refresh timeline"}</PulseButton>
+        )}
       </div>
       {feed.isPending ? (
         <div style={stack} aria-busy="true" data-testid="team-feed-loading">
           <p role="status">Loading your team timeline…</p>
           {[0, 1, 2].map(index => <Skeleton key={index} style={{ height: "var(--space-16)", borderRadius: "var(--radius-md)" }} />)}
+        </div>
+      ) : notTeammates ? (
+        <div style={panel} data-testid="personal-feed-private">
+          <p className="body-sm">Posts are only visible to teammates.</p>
         </div>
       ) : unavailable ? (
         <div style={panel} role="alert">
@@ -132,7 +155,7 @@ function AccountTeamFeed({ currentUserId, renderPost }: TeamFeedProps) {
           {items.length === 0 && !feed.isError && (
             <div style={panel} data-testid="team-feed-empty">
               <h3 className="heading-sm">Nothing here yet</h3>
-              <p className="body-sm">Workouts, team milestones and updates will appear here. Share an update above or log an activity to get started.</p>
+              <p className="body-sm">{emptyText ?? "Workouts, team milestones and updates will appear here. Share an update above or log an activity to get started."}</p>
             </div>
           )}
           <div style={stack} data-testid="team-feed-items">

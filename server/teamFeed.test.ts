@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { db, pool } from "./db";
-import { authorizeReaction, feedQuery, readFeedKeys, reactionSummaries, saveReaction, teamFeedHandlers } from "./teamFeedRoutes";
+import { authorizeReaction, FeedAuthorNotVisible, feedQuery, readFeedKeys, reactionSummaries, saveReaction, teamFeedHandlers } from "./teamFeedRoutes";
 import { feedPostSchema } from "../shared/teamEvents";
 import { officialAnnouncementIds } from "../shared/timelineAnnouncement";
 
@@ -44,6 +44,15 @@ test("reaction handler validates input, scopes identity and refuses inaccessible
   await handlers.put({ user: { id: "viewer" }, params: { type: "event", id: "target" },
     body: { reaction: "clap" } } as any, res as any);
   assert.equal(res.code, 403); assert.equal(calls, 1);
+});
+test("personal feed for a non-teammate is refused without detail", async () => {
+  const handlers = teamFeedHandlers(async (viewer, query) => {
+    assert.equal(viewer, "viewer"); assert.equal(query.author, "stranger");
+    throw new FeedAuthorNotVisible();
+  });
+  const res = response();
+  await handlers.get({ user: { id: "viewer" }, query: { author: "stranger" } } as any, res as any);
+  assert.equal(res.code, 403);
 });
 test("upstream failures are explicit and never disclose database details", async () => {
   const handlers = teamFeedHandlers(async () => { throw new Error("private SQL"); },
@@ -97,6 +106,11 @@ test("database: ordered mixed pagination, access controls, idempotent reactions 
       assert.equal(new Set(keys).size, 4);
       assert.ok(keys.includes("event:event") && keys.includes("post:own") && keys.includes("post:peer"));
       assert.ok(!keys.some(key => key.endsWith(":private")));
+      const mine = await readFeedKeys(tx, "viewer", { limit: 10, author: "viewer" });
+      assert.deepEqual(mine.map(row => row.sort_key), ["post:own"]);
+      const peerOnly = await readFeedKeys(tx, "viewer", { limit: 10, author: "peer" });
+      assert.deepEqual(peerOnly.map(row => row.sort_key), ["post:peer"]);
+      await assert.rejects(readFeedKeys(tx, "viewer", { limit: 10, author: "stranger" }), FeedAuthorNotVisible);
       assert.equal(await authorizeReaction(tx, "viewer", "post", "private"), false);
       assert.equal(await authorizeReaction(tx, "viewer", "event", "private"), false);
       assert.equal(await authorizeReaction(tx, "solo", "post", officialAnnouncementIds[0]), true);

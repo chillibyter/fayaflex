@@ -1,5 +1,6 @@
 import { useParams } from "wouter";
 import ActivityStreak from "@/components/ActivityStreak";
+import PersonalFeed from "@/components/PersonalFeed";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Flame, Footprints, Dumbbell, Trophy, MessageCircle, ChevronRight, AlertCircle } from "lucide-react";
@@ -303,6 +304,17 @@ export default function UserProfile() {
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {userId && currentUser?.id && (
+          <div className="mb-6" data-testid="section-user-posts">
+            <PersonalFeed
+              currentUserId={currentUser.id}
+              authorId={userId}
+              title={currentUser.id === userId ? "My posts" : user?.firstName ? `${user.firstName}'s posts` : "Posts"}
+              emptyText="No posts yet."
+            />
+          </div>
         )}
 
         <div className="pb-24" />
