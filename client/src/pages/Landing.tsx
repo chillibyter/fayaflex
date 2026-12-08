@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Trophy, Users, TrendingUp, Target, Footprints, Flame, Dumbbell, ChevronRight, ArrowLeft, CheckCircle } from "lucide-react";
 import RotatingBanner, { defaultBannerMessages } from "@/components/RotatingBanner";
+import { trackEvent } from "@/lib/analytics";
 
 type GoalType = "steps" | "calories" | "workouts";
 
@@ -29,7 +30,8 @@ export default function Landing() {
   const [goalType, setGoalType] = useState<GoalType | null>(null);
   const [, setLocation] = useLocation();
 
-  const openWizard = () => {
+  const openWizard = (target: "start_team" | "join_now") => {
+    trackEvent("landing_cta_clicked", { target });
     setStep(1);
     setTeamName("");
     setGoalType(null);
@@ -38,6 +40,7 @@ export default function Landing() {
 
   const handleLaunch = () => {
     if (!teamName.trim() || !goalType) return;
+    trackEvent("team_wizard_completed", { goal_type: goalType });
     sessionStorage.setItem(
       "fayaflex_draft_team",
       JSON.stringify({ teamName: teamName.trim(), goalType })
@@ -57,7 +60,7 @@ export default function Landing() {
           />
           <h1 className="text-xl font-bold">FayaFlex</h1>
         </div>
-        <a href="/auth">
+        <a href="/auth" onClick={() => trackEvent("landing_cta_clicked", { target: "log_in" })}>
           <Button data-testid="button-login">Log In</Button>
         </a>
       </header>
@@ -85,13 +88,13 @@ export default function Landing() {
               <Button
                 size="lg"
                 className="text-lg"
-                onClick={openWizard}
+                onClick={() => openWizard("start_team")}
                 data-testid="button-start-team"
               >
                 <Users className="h-5 w-5 mr-2" />
                 Start a New Team
               </Button>
-              <a href="/auth">
+              <a href="/auth" onClick={() => trackEvent("landing_cta_clicked", { target: "get_started" })}>
                 <Button size="lg" variant="outline" className="text-lg" data-testid="button-get-started">
                   Get Started
                 </Button>
@@ -164,7 +167,7 @@ export default function Landing() {
             <Button
               size="lg"
               className="text-lg"
-              onClick={openWizard}
+              onClick={() => openWizard("join_now")}
               data-testid="button-join-now"
             >
               Start a New Team — It's Free

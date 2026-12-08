@@ -88,9 +88,9 @@ ${hero}
 <h1>${title}</h1>
 <p class="meta">${escapeHtml(summary)}</p>
 ${c.description ? `<p class="desc">${escapeHtml(c.description)}</p>` : ""}
-<a class="btn" href="${appPath}">${finished ? "See the results on FayaFlex" : "Join the challenge on FayaFlex"}</a>
-<a class="btn alt" href="/download">Download the FayaFlex app</a>
-<small>Or choose your store: <a href="${APPLE_STORE}">iPhone</a> · <a href="${ANDROID_STORE}">Android</a></small><br><br>
+<a class="btn" href="${appPath}" data-umami-event="challenge_page_cta_clicked" data-umami-event-target="${finished ? "results" : "join"}">${finished ? "See the results on FayaFlex" : "Join the challenge on FayaFlex"}</a>
+<a class="btn alt" href="/download" data-umami-event="challenge_page_cta_clicked" data-umami-event-target="download">Download the FayaFlex app</a>
+<small>Or choose your store: <a href="${APPLE_STORE}" data-umami-event="challenge_page_cta_clicked" data-umami-event-target="app_store">iPhone</a> · <a href="${ANDROID_STORE}" data-umami-event="challenge_page_cta_clicked" data-umami-event-target="google_play">Android</a></small><br><br>
 <small>New to FayaFlex? Download the app, create a free account, then open this challenge to enter.</small>
 </main></body></html>`;
 }

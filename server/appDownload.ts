@@ -39,8 +39,8 @@ a{display:block;padding:18px;margin:16px 0;background:#176e3c;color:white;border
 a:focus-visible{outline:3px solid #16382a;outline-offset:4px}
 </style></head><body><main><h1>Download FayaFlex</h1>
 <p>Move more. Compete together. Choose your app store to get started.</p>
-<a href="${APPLE_STORE}">Download on the App Store — iPhone and iPad</a>
-<a href="${ANDROID_STORE}">Get it on Google Play — Android</a>
+<a href="${APPLE_STORE}" data-umami-event="download_store_clicked" data-umami-event-store="app_store">Download on the App Store — iPhone and iPad</a>
+<a href="${ANDROID_STORE}" data-umami-event="download_store_clicked" data-umami-event-store="google_play">Get it on Google Play — Android</a>
 <p>If you are using a computer, open this page on your phone or scan the FayaFlex QR code.</p>
 </main><script>
 // iPadOS may identify itself as a Mac when requesting desktop websites.

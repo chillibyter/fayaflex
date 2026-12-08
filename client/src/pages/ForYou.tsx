@@ -501,6 +501,12 @@ export function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
               preload="metadata"
               className="h-full w-full object-contain"
               aria-label="Post video"
+              onPlay={e => {
+                // Count the first play only, not every pause/resume.
+                if (e.currentTarget.dataset.tracked) return;
+                e.currentTarget.dataset.tracked = "1";
+                trackEvent("feed_video_played", { post_kind: post.isOfficial ? "official" : "member" });
+              }}
               data-testid={`video-feed-${post.id}`}
             />
           </div>
