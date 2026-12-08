@@ -201,3 +201,9 @@
   .fi-dialog { padding:22px; }
 }
 @media(prefers-reduced-motion:reduce) { .faya-intuitive *, .faya-intuitive *:before, .faya-intuitive *:after { transition-duration:.01ms !important; animation-duration:.01ms !important; } }
+/* Share buttons keep the light island's outline in dark app chrome. */
+.faya-intuitive .fi-share-btn {
+  border: 1px solid var(--fi-line);
+  background: #fff;
+  color: var(--fi-ink);
+}

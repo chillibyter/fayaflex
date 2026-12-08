@@ -17,6 +17,7 @@ import ChallengePrizeEligibility from "@/components/ChallengePrizeEligibility";
 import ChallengeExperience from "@/components/ChallengeExperience";
 import ChallengeViewToggle from "@/components/ChallengeViewToggle";
 import ChallengeResultScreen from "@/components/ChallengeResultScreen";
+import ShareChallengeCard from "@/components/ShareChallengeCard";
 import { useAuth } from "@/hooks/use-auth";
 import { useChallengeView } from "@/hooks/use-challenge-view";
 import { trackEvent } from "@/lib/analytics";
@@ -251,6 +252,7 @@ export default function GlobalChallengeDetail() {
           ? <p className="text-sm font-medium">Next: review the standings below while the owner reviews and finalizes results. New activity will not count for this ended challenge.</p>
           : <><p className="text-sm font-medium">Next: build your score during the challenge window.</p><div className="flex flex-wrap gap-3 text-sm"><Link href="/track?tab=manual" className="text-primary underline">Log an activity</Link><Link href="/track?tab=devices" className="text-primary underline">Connect a health device</Link></div><p className="text-xs text-muted-foreground">Only eligible activity within the challenge dates counts. Review the rules below.</p></>}</div>}
       </CardContent></Card>
+       {challenge.status === "published" && <ShareChallengeCard challenge={challenge} />}
        {challenge.status === "published" && <p className="text-sm text-muted-foreground">{entriesCount} {entriesCount === 1 ? "person has" : "people have"} entered. {canEnter ? `Entry, withdrawal and team choice remain open ${registrationText}.` : "Entry, withdrawal and team choice are closed; the registered team denominator is frozen."}</p>}
     </ChallengeExperience>
       <Dialog open={editing} onOpenChange={value => { if (!action.isPending) setEditing(value); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Edit challenge</DialogTitle><DialogDescription>Changes save without publishing.</DialogDescription></DialogHeader><GlobalChallengeForm key={challenge.id} initial={challenge} pending={action.isPending} onSubmit={save} onCancel={() => setEditing(false)} /></DialogContent></Dialog>

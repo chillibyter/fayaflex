@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { appDownload } from "./appDownload";
+import { challengeSharePage } from "./challengeShare";
 import { cleanupShortAutoPostedWorkouts } from "./cleanupShortWorkouts";
 import { setupVite, serveStatic, log } from "./vite";
 
@@ -23,6 +24,8 @@ process.on('uncaughtException', (err) => {
 const app = express();
 // Public QR destination: available without authentication or loading the app.
 app.get("/download", appDownload);
+// Public, link-preview friendly page for sharing a published global challenge.
+app.get("/share/challenge/:id", challengeSharePage);
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 
