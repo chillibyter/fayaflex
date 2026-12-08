@@ -14,6 +14,7 @@ export interface TeamLeaderboardEntry {
   name: string;
   teamId?: string;
   memberCount?: number;
+  activeMemberCount?: number;
   calories: number;
   daysElapsed?: number;
   unit?: string;
@@ -61,6 +62,7 @@ export default function TeamLeaderboardCard({
   name,
   teamId,
   memberCount,
+  activeMemberCount,
   calories,
   daysElapsed,
   unit = "cal/day per member",
@@ -114,7 +116,9 @@ export default function TeamLeaderboardCard({
           {typeof memberCount === "number" && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Users className="h-3 w-3" />
-              {memberCount} {memberCount === 1 ? "member" : "members"}
+              {typeof activeMemberCount === "number" && activeMemberCount < memberCount
+                ? `${activeMemberCount} of ${memberCount} active`
+                : `${memberCount} ${memberCount === 1 ? "member" : "members"}`}
             </span>
           )}
           <TrendBadge trend={trend} />

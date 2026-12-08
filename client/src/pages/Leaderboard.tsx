@@ -212,9 +212,9 @@ export default function Leaderboard() {
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-72 text-sm" align="end">
-                    <p className="font-semibold mb-1">Daily average per member</p>
+                    <p className="font-semibold mb-1">Daily average per active member</p>
                     <p className="text-muted-foreground text-xs leading-relaxed">
-                      We add up each member's best calories per day this month, then divide by the number of members and the days so far. Bigger teams aren't penalized — every member counts equally.
+                      We add up each member's best calories per day this month, then divide by the number of active members (anyone who has logged calories this month) and the days so far. Members who haven't logged anything don't pull the score down. Teams with no activity this month aren't shown.
                     </p>
                     <p className="text-muted-foreground text-xs leading-relaxed mt-2">
                       <span className="font-medium text-foreground">Trending up/down</span> compares the last 7 days to the 7 days before that.

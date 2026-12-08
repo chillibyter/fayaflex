@@ -14,6 +14,7 @@ import { startTeamEventCollector } from "./teamEventCollector";
 import { observeSyncAttempt } from "./syncAttempt";
 import { aggregateMonthlyContribution } from "@shared/contribution";
 import { getActiveDates, getActivityStreaks } from "@shared/activity-streak";
+import { computeTeamScore } from "@shared/teamScore";
 import { sastToday } from "./globalChallengeLogic";
 import { startOctoberCampaignScheduler } from "./octoberCampaignWorker";
 import { startOctoberPushCampaignScheduler } from "./octoberPushCampaign";
@@ -2607,19 +2608,6 @@ IMPORTANT RULES:
       const month = req.query.month ? parseInt(req.query.month as string) : new Date().getMonth() + 1;
       const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
       
-      // Helper to aggregate team activities by user+date (take max per user per day)
-      const aggregateTeamCalories = (activities: any[]) => {
-        const byUserDate = new Map<string, number>();
-        for (const act of activities) {
-          const key = `${act.userId}:${act.date}`;
-          const existing = byUserDate.get(key) || 0;
-          byUserDate.set(key, Math.max(existing, act.calories));
-        }
-        let total = 0;
-        Array.from(byUserDate.values()).forEach(calories => { total += calories; });
-        return total;
-      };
-      
       const teams = await storage.getAllTeams();
       const teamStats = [];
 
@@ -2677,20 +2665,20 @@ IMPORTANT RULES:
       for (const team of teams) {
         const activities = await storage.getTeamActivities(team.id, month, year);
         const members = await storage.getTeamMembers(team.id);
-        const totalCalories = aggregateTeamCalories(activities);
+        // Score = average daily calories of ACTIVE members only (logged > 0
+        // calories this month). Teams with no activity are not ranked.
+        const { totalCalories, activeMemberCount, score } = computeTeamScore(
+          activities, daysElapsed, new Set(members.map(m => m.userId)),
+        );
+        if (activeMemberCount === 0) continue;
 
-        // Calculate average daily calories per user (using days elapsed, not full month)
-        const avgDailyCaloriesPerUser = members.length > 0
-          ? totalCalories / (members.length * daysElapsed)
-          : 0;
-
-        // Trend: compare last 7 days vs prior 7 days (per-member daily avg)
+        // Trend: compare last 7 days vs prior 7 days (per active member daily avg)
         let trend: 'up' | 'down' | 'flat' | null = null;
-        if (canShowTrend && members.length > 0) {
+        if (canShowTrend) {
           const last7Total = aggregateInRange(activities, last7Start, today);
           const prev7Total = aggregateInRange(activities, prev7Start, prev7End);
-          const last7Avg = last7Total / (members.length * 7);
-          const prev7Avg = prev7Total / (members.length * 7);
+          const last7Avg = last7Total / (activeMemberCount * 7);
+          const prev7Avg = prev7Total / (activeMemberCount * 7);
           const delta = last7Avg - prev7Avg;
           // 5% threshold to avoid noise
           const threshold = Math.max(prev7Avg * 0.05, 10);
@@ -2703,11 +2691,12 @@ IMPORTANT RULES:
           teamId: team.id,
           name: team.name,
           teamName: `${members.length} members`,
-          calories: Math.round(avgDailyCaloriesPerUser), // avg daily per user
+          calories: score, // avg daily per active member
           memberCount: members.length,
-          totalCalories: totalCalories,
+          activeMemberCount,
+          totalCalories,
           daysElapsed,
-          unit: 'cal/day per member',
+          unit: 'cal/day per active member',
           trend,
           isMember: myTeamIds.has(team.id),
           contribution: myTeamIds.has(team.id)

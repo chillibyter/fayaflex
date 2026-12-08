@@ -15,3 +15,4 @@
 - [Founder presentation decks](founder-decks.md) — draw pptx charts with shapes, not native charts; exclude platform owner and PII.
 - [Health record date assignment](health-calorie-dates.md) — never shift real health timestamps by +12h; partial Android permissions hide missing workouts.
 - [iOS Health permission route](ios-health-permission-route.md) — no deep link to app Health permissions; re-show Apple's sheet via the connect permission request.
+- [Monthly team ranking](monthly-team-ranking.md) — monthly board averages active members only (>0 cal) and hides inactive teams; prize challenges differ.
