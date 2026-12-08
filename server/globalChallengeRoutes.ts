@@ -1,7 +1,7 @@
 import { Router, type Express, type Request, type Response, type NextFunction } from "express";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { ZodError } from "zod";
-import { isDecemberChallenge } from "../shared/decemberChallenge";
+import { DECEMBER_DATES_MESSAGE, DECEMBER_END_DATE, DECEMBER_INDIVIDUAL_PRIZE_CENTS, DECEMBER_START_DATE, DECEMBER_TEAM_PRIZE_CENTS, isDecemberChallenge } from "../shared/decemberChallenge";
 import { decemberTeamWinners, requireDecemberVerification } from "./decemberChallengePrizes";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
@@ -15,6 +15,15 @@ import {
 
 type Row = typeof globalChallenges.$inferSelect;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+// The December challenge may only be saved or published with the owner-approved
+// dates and prize amounts.
+function requireDecemberTerms(c: { startDate?: string; endDate?: string; teamPrizeCents?: number; individualPrizeCents?: number }) {
+  if (c.startDate !== DECEMBER_START_DATE || c.endDate !== DECEMBER_END_DATE)
+    throw new ChallengeError(400, DECEMBER_DATES_MESSAGE);
+  if (c.teamPrizeCents !== DECEMBER_TEAM_PRIZE_CENTS || c.individualPrizeCents !== DECEMBER_INDIVIDUAL_PRIZE_CENTS)
+    throw new ChallengeError(400, "The approved December prizes are R1,000 for the individual winner and R2,000 for the winning team.");
+}
+
 function serialize(row: Row): Challenge {
   return {
     ...row, registrationCutoffDate: registrationCutoffDate(row), timezone: "Africa/Johannesburg", phase: phase(row),
@@ -196,8 +205,7 @@ export function registerGlobalChallengeRoutes(app: Express) {
           changes = { status: "cancelled" };
         } else if (action === "publish") {
           if (row.status !== "draft") throw new ChallengeError(409, "Only drafts can be published");
-          if (isDecemberChallenge(row) && (row.startDate !== "2026-12-01" || row.endDate !== "2026-12-21"))
-            throw new ChallengeError(400, "The approved December rules require dates 1–21 December 2026.");
+          if (isDecemberChallenge(row)) requireDecemberTerms(row);
           validatePublish(fields(row));
           changes = { status: "published" };
         } else {
@@ -208,8 +216,7 @@ export function registerGlobalChallengeRoutes(app: Express) {
             if (entry) throw new ChallengeError(409, "A published challenge with entries cannot be edited");
           }
           changes = challengeInput.parse({ ...fields(row), ...challengePatch.parse(req.body) });
-          if (isDecemberChallenge(row) && (changes.startDate !== "2026-12-01" || changes.endDate !== "2026-12-21"))
-            throw new ChallengeError(400, "The approved December rules require dates 1–21 December 2026.");
+          if (isDecemberChallenge(row)) requireDecemberTerms(changes);
           if (row.status === "published") validatePublish(changes as ReturnType<typeof fields>);
         }
         const [saved] = await tx.update(globalChallenges).set(changes).where(where).returning();

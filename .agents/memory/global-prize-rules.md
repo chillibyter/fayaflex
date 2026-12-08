@@ -4,7 +4,7 @@ description: Owner access and fair team scoring choices for owner-funded global 
 ---
 Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories. Entry and team selection normally close before the challenge starts.
 
-For December 2026, the owner approved a 1–21 December inclusive SAST window, at least two participating members for team prize eligibility, health-source verification before confirming winners, dual individual/team prize eligibility, equal shares among eligible participating team members, and payment within 14 calendar days after confirmation and receipt of valid payment details. Eligibility and scoring terms must not change during the challenge.
+For December 2026, the owner approved a SAST window (originally 1–21 December; on 2026-12-08 changed to 15 Dec 2026 – 2 Jan 2027 inclusive, with prizes R1,000 individual and R2,000 team), at least two participating members for team prize eligibility, health-source verification before confirming winners, dual individual/team prize eligibility, equal shares among eligible participating team members, and payment within 14 calendar days after confirmation and receipt of valid payment details. Eligibility and scoring terms must not change during the challenge.
 
 **Why:** The owner explicitly approved these proposed terms on 2026-11-24. The approval did not set prize amounts or authorize changing other challenges.
 

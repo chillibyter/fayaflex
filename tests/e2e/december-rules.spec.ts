@@ -4,7 +4,7 @@ import { DECEMBER_CHALLENGE_ID, DECEMBER_RULES } from "../../shared/decemberChal
 test("December rules and explicit verification confirmation work in both themes", async ({ page }) => {
   const challenge = {
     id: DECEMBER_CHALLENGE_ID, title: "FAYAFLEX FESTIVE FINISH", description: "December challenge",
-    startDate: "2026-12-01", endDate: "2026-12-21", registrationCutoffDate: null,
+    startDate: "2026-12-15", endDate: "2027-01-02", registrationCutoffDate: null,
     timezone: "Africa/Johannesburg", teamPrizeCents: 200000, individualPrizeCents: 100000,
     status: "published", phase: "ended", createdBy: "december-owner",
     createdAt: "2026-11-24T12:00:00Z", finalizedAt: null,
