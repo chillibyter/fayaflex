@@ -30,3 +30,12 @@ test("only published or finished challenges can be shared", () => {
   assert.equal(isShareable("draft"), false);
   assert.equal(isShareable("cancelled"), false);
 });
+
+test("the Summer Challenge shares the promo video with a matching preview image", async () => {
+  const { DECEMBER_CHALLENGE_ID } = await import("../shared/decemberChallenge");
+  const html = renderChallengeSharePage({ ...base, id: DECEMBER_CHALLENGE_ID });
+  assert.match(html, /og:video" content="https:\/\/fayaflex\.com\/summer-challenge\.mp4"/);
+  assert.match(html, /og:image" content="https:\/\/fayaflex\.com\/summer-challenge-share\.jpg"/);
+  assert.match(html, /<video src="\/summer-challenge\.mp4"/);
+  assert.ok(!renderChallengeSharePage(base).includes("og:video"));
+});

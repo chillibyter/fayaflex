@@ -1,4 +1,5 @@
 import { test, expect } from "playwright/test";
+import { DECEMBER_CHALLENGE_ID } from "../../shared/decemberChallenge";
 
 const challenge = {
   id: "share-test", title: "FAYAFLEX SUMMER CHALLENGE", description: "Move together.",
@@ -51,5 +52,48 @@ test("members can share a published challenge to social media", async ({ page, c
     await card.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `generated-artifacts/challenge-share-${theme}.png` });
+  }
+});
+
+test("the Summer Challenge shares the promo video file", async ({ page }) => {
+  const summer = { ...challenge, id: DECEMBER_CHALLENGE_ID };
+  await page.addInitScript(() => {
+    (window as any).__shared = [];
+    navigator.canShare = (data?: ShareData) => !!data?.files?.length;
+    navigator.share = async (data?: ShareData) => {
+      (window as any).__shared.push({ files: data?.files?.map(f => ({ name: f.name, type: f.type, size: f.size })), text: data?.text });
+    };
+    for (const key of ["onboarding_seen", "profile_gate_complete", "activation_deferred"])
+      localStorage.setItem(`fayaflex_${key}_member`, "true");
+  });
+  await page.route("**/api/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const send = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/auth/user") return send({ id: "member", username: "Member", firstName: "Member", townId: "test" });
+    if (path === "/api/global-challenges") return send({ challenges: [summer], canManage: false, currentUserId: "member" });
+    if (path === `/api/global-challenges/${summer.id}`) return send({
+      challenge: summer, entry: null, entriesCount: 3, individuals: [], teams: [], rules: [],
+    });
+    if (path.includes("unread-count")) return send({ count: 0 });
+    return send([]);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/global-challenges/${summer.id}`);
+  const card = page.getByTestId("card-share-challenge");
+  await expect(card.getByTestId("video-share-challenge")).toBeAttached();
+  const button = card.getByTestId("button-share-challenge-video");
+  await expect(button).toHaveText(/Share video/, { timeout: 20000 });
+  await button.click();
+  const shared = await page.evaluate(() => (window as any).__shared);
+  expect(shared[0].files).toEqual([{ name: "FayaFlex-Summer-Challenge.mp4", type: "video/mp4", size: 5105613 }]);
+  expect(shared[0].text).toContain("https://fayaflex.com/download");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(theme => {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    }, theme);
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `generated-artifacts/challenge-video-share-${theme}.png` });
   }
 });

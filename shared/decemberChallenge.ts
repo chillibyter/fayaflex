@@ -23,3 +23,15 @@ export const DECEMBER_RULES = [
   "Each winning team's allocated prize is divided equally among its eligible participating members, in whole cents with any indivisible remainder unallocated. Payment is manual, within 14 calendar days after winners are confirmed and valid payment details have been received.",
   "Eligibility and scoring rules are published before entries open and will not change during the challenge. Finalization locks results. No automatic payouts are performed.",
 ];
+
+/** Owner-supplied promo video used whenever members share the Summer Challenge. */
+export const SUMMER_SHARE_MEDIA = {
+  video: "/summer-challenge.mp4",
+  poster: "/summer-challenge-poster.jpg",
+  /** Landscape link-preview image (1200x630) made from the video. */
+  image: "/summer-challenge-share.jpg",
+  fileName: "FayaFlex-Summer-Challenge.mp4",
+} as const;
+export function shareVideoFor(c: { id: string }) {
+  return isDecemberChallenge(c) ? SUMMER_SHARE_MEDIA : null;
+}

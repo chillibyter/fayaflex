@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { globalChallenges } from "../shared/schema";
 import { APPLE_STORE, ANDROID_STORE } from "./appDownload";
+import { shareVideoFor } from "../shared/decemberChallenge";
 
 /** Public share links point at the production site so they work from the native apps too. */
 export const SHARE_ORIGIN = "https://fayaflex.com";
@@ -39,7 +40,18 @@ export function renderChallengeSharePage(c: SharedChallenge, origin = SHARE_ORIG
   const description = escapeHtml(`${summary}. Join me on FayaFlex – move together, compete as a team and win.`);
   const url = `${origin}/share/challenge/${encodeURIComponent(c.id)}`;
   const appPath = `/global-challenges/${encodeURIComponent(c.id)}`;
-  const image = `${origin}/challenge-share.jpg`;
+  const media = shareVideoFor(c);
+  const image = `${origin}${media ? media.image : "/challenge-share.jpg"}`;
+  const [imageWidth, imageHeight] = media ? [1200, 630] : [1080, 500];
+  const videoTags = media ? `
+<meta property="og:video" content="${origin}${media.video}">
+<meta property="og:video:secure_url" content="${origin}${media.video}">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="576">
+<meta property="og:video:height" content="1024">` : "";
+  const hero = media
+    ? `<video src="${media.video}" poster="${media.poster}" controls playsinline autoplay muted loop preload="metadata" aria-label="${title} promo video"></video>`
+    : `<img src="/challenge-share.jpg" alt="Runners training together">`;
   const finished = c.status === "finalized";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -52,8 +64,8 @@ export function renderChallengeSharePage(c: SharedChallenge, origin = SHARE_ORIG
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${image}">
-<meta property="og:image:width" content="1080">
-<meta property="og:image:height" content="500">
+<meta property="og:image:width" content="${imageWidth}">
+<meta property="og:image:height" content="${imageHeight}">${videoTags}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
@@ -62,7 +74,8 @@ export function renderChallengeSharePage(c: SharedChallenge, origin = SHARE_ORIG
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#f5faf6;color:#16382a}
 main{max-width:32rem;margin:0 auto;padding:20px}
-img{width:100%;border-radius:16px;display:block}
+img,video{width:100%;border-radius:16px;display:block;background:#0d2a1d}
+video{max-height:70vh;object-fit:contain}
 h1{font-size:1.75rem;margin:20px 0 6px}
 .meta{font-weight:600;color:#176e3c;margin:0 0 12px}
 .desc{white-space:pre-line;line-height:1.5}
@@ -71,7 +84,7 @@ a.btn.alt{background:#fff;color:#176e3c;border:2px solid #176e3c}
 a:focus-visible{outline:3px solid #16382a;outline-offset:4px}
 small{color:#4b6457}
 </style></head><body><main>
-<img src="/challenge-share.jpg" alt="Runners training together">
+${hero}
 <h1>${title}</h1>
 <p class="meta">${escapeHtml(summary)}</p>
 ${c.description ? `<p class="desc">${escapeHtml(c.description)}</p>` : ""}
