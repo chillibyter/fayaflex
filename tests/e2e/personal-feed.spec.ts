@@ -66,3 +66,28 @@ test("teammate profile shows their posts; non-teammate profile stays private", a
   await page.goto("/users/stranger/profile");
   await expect(page.getByTestId("personal-feed-private")).toContainText("only visible to teammates");
 });
+
+test("the official Summer Challenge post plays its video in the feed", async ({ page }) => {
+  const summer = post("faya-summer-2026-challenge", "fayaflex-official", "FayaFlex", "The FayaFlex Summer Challenge is here!");
+  summer.type === "post" && Object.assign(summer.post, { imageUrl: "http://localhost:5000/summer-challenge.mp4", isOfficial: true });
+  await mockApi(page);
+  await page.route("**/api/team-feed**", route => route.fulfill({
+    contentType: "application/json", body: JSON.stringify({ items: [summer], nextCursor: null }),
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/feed");
+  const video = page.getByTestId("video-feed-faya-summer-2026-challenge");
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute("poster", "/summer-challenge-poster.jpg");
+  await expect(page.getByTestId("img-feed-faya-summer-2026-challenge")).toHaveCount(0);
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState)).toBeGreaterThan(0);
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(theme => {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    }, theme);
+    await video.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `generated-artifacts/summer-feed-post-${theme}.png` });
+  }
+});

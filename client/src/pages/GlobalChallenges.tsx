@@ -275,6 +275,7 @@ export default function GlobalChallenges() {
       {ownerView && list.data?.canManage && <><OctoberCampaignStatusCard /><OctoberPushStatusCard /></>}
       {ownerView && user?.isPlatformOwner === true && <PrizePushReminderCard key={user.id} ownerId={user.id} />}
       {ownerView && user?.isPlatformOwner === true && <>
+        <TimelineAnnouncementCard key={`summer-${user.id}`} ownerId={user.id} summer />
         <TimelineAnnouncementCard key={`winners-${user.id}`} ownerId={user.id} winners />
         <TimelineAnnouncementCard key={`timeline-${user.id}`} ownerId={user.id} />
       </>}

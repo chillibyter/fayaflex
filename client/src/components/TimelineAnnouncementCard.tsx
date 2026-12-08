@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT } from "@shared/timelineAnnouncement";
+import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, SUMMER_CHALLENGE_ANNOUNCEMENT, isVideoAttachment } from "@shared/timelineAnnouncement";
 import { apiRequest } from "@/lib/queryClient";
 import { postFailureMessage } from "@/lib/post-feedback";
 import { Button } from "@/components/ui/button";
@@ -16,10 +16,13 @@ function validatePreview(value: unknown): Preview {
   return result;
 }
 
-export default function TimelineAnnouncementCard({ ownerId, winners = false }: { ownerId: string; winners?: boolean }) {
-  const path = `/api/feed/announcements/${winners ? "october-winners" : "prize-reminder"}`;
-  const config = winners ? OCTOBER_WINNERS_ANNOUNCEMENT : TIMELINE_ANNOUNCEMENT;
-  const imageAlt = winners ? "FayaFlex October winners: Johann Pretorius and Jenni Case gets fit" : "FayaFlex October challenge Instagram banner: Team up. Or go solo.";
+export default function TimelineAnnouncementCard({ ownerId, winners = false, summer = false }: { ownerId: string; winners?: boolean; summer?: boolean }) {
+  const path = `/api/feed/announcements/${summer ? "summer-challenge" : winners ? "october-winners" : "prize-reminder"}`;
+  const config = summer ? SUMMER_CHALLENGE_ANNOUNCEMENT : winners ? OCTOBER_WINNERS_ANNOUNCEMENT : TIMELINE_ANNOUNCEMENT;
+  const imageAlt = summer ? "FayaFlex Summer Challenge promo video" : winners ? "FayaFlex October winners: Johann Pretorius and Jenni Case gets fit" : "FayaFlex October challenge Instagram banner: Team up. Or go solo.";
+  const media = (url: string, className: string) => isVideoAttachment(url)
+    ? <video src={url} poster={SUMMER_CHALLENGE_ANNOUNCEMENT.posterPath} controls playsInline muted preload="metadata" aria-label={imageAlt} className={className} />
+    : <img src={url} alt={imageAlt} className={className} />;
   const [confirm, setConfirm] = useState(false);
   const lock = useRef(false);
   const qc = useQueryClient();
@@ -45,13 +48,13 @@ export default function TimelineAnnouncementCard({ ownerId, winners = false }: {
   });
   const data = preview.data;
   const canPost = !!data && !data.posted && !preview.isError && !preview.isFetching && !post.isPending;
-  return <Card data-testid={winners ? "winners-announcement" : "timeline-announcement"}><CardContent className="space-y-3 p-5">
-    <h2 className="font-semibold">{winners ? "Post the October winners to everyone's timeline" : "Post the Instagram banner to everyone's timeline"}</h2>
+  return <Card data-testid={summer ? "summer-announcement" : winners ? "winners-announcement" : "timeline-announcement"}><CardContent className="space-y-3 p-5">
+    <h2 className="font-semibold">{summer ? "Post the Summer Challenge video to everyone's timeline" : winners ? "Post the October winners to everyone's timeline" : "Post the Instagram banner to everyone's timeline"}</h2>
     <p className="text-sm text-muted-foreground">One official post from FayaFlex, using the FayaFlex name and logo—not your personal profile. Visible to all members, even those outside your teams. No push notification will be sent.</p>
     {preview.isLoading && <p role="status">Loading announcement…</p>}
     {preview.isError && <p role="alert">Could not confirm announcement status. {postFailureMessage(preview.error, "announcement")}</p>}
     {data && <>
-      <img src={data.imageUrl} alt={imageAlt} className="w-full max-w-[240px] rounded-lg" />
+      {media(data.imageUrl, "w-full max-w-[240px] rounded-lg")}
       <p className="whitespace-pre-wrap text-sm">{data.caption}</p>
       {data.posted ? <p role="status" className="font-medium">Posted to everyone's timeline. No duplicate will be created.</p>
         : <Button disabled={!canPost} onClick={() => { post.reset(); setConfirm(true); }}>Review timeline post</Button>}
@@ -61,8 +64,8 @@ export default function TimelineAnnouncementCard({ ownerId, winners = false }: {
     <Button variant="outline" disabled={post.isPending || preview.isFetching} onClick={() => { post.reset(); void preview.refetch(); }}>{preview.isFetching ? "Refreshing…" : "Refresh announcement status"}</Button>
     <Dialog open={confirm} onOpenChange={value => { if (!post.isPending) setConfirm(value); }}>
       <DialogContent className="gc-list-dialog max-h-[85dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Post to every member's timeline?</DialogTitle><DialogDescription>This will publish the poster and exact caption shown below as an official FayaFlex post, with the FayaFlex name and logo instead of your personal profile. It will appear in the regular timeline order. No push will be sent.</DialogDescription></DialogHeader>
-        {data && <><img src={data.imageUrl} alt={imageAlt} className="mx-auto w-full max-w-[220px] rounded-lg" /><p className="whitespace-pre-wrap text-sm">{data.caption}</p></>}
+        <DialogHeader><DialogTitle>Post to every member's timeline?</DialogTitle><DialogDescription>This will publish the {summer ? "video" : "poster"} and exact caption shown below as an official FayaFlex post, with the FayaFlex name and logo instead of your personal profile. It will appear in the regular timeline order. No push will be sent.</DialogDescription></DialogHeader>
+        {data && <>{media(data.imageUrl, "mx-auto w-full max-w-[220px] rounded-lg")}<p className="whitespace-pre-wrap text-sm">{data.caption}</p></>}
         {post.isPending && <p role="status">Posting the announcement… Please keep this screen open.</p>}
         {post.isError && <p role="alert">{postFailureMessage(post.error, "announcement")} Close this dialog and refresh announcement status.</p>}
         <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={post.isPending} onClick={() => setConfirm(false)}>Not now</Button>

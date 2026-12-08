@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
+import { isVideoAttachment, videoPoster } from "@shared/timelineAnnouncement";
 import { postFailureMessage } from "@/lib/post-feedback";
 import { trackEvent } from "@/lib/analytics";
 import { workoutShareSuggestionSchema, workoutShareResultSchema, workoutSharePrompt, type WorkoutShareCandidate } from "@shared/workoutSharing";
@@ -489,7 +490,21 @@ export function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
           )}
         </div>
   );
-  const attachment = post.imageUrl ? (
+  const attachment = post.imageUrl && isVideoAttachment(post.imageUrl) ? (
+          <div className="flex h-[28rem] w-full items-center justify-center overflow-hidden bg-black">
+            <video
+              src={post.imageUrl}
+              poster={videoPoster(post.imageUrl)}
+              controls
+              playsInline
+              muted
+              preload="metadata"
+              className="h-full w-full object-contain"
+              aria-label="Post video"
+              data-testid={`video-feed-${post.id}`}
+            />
+          </div>
+  ) : post.imageUrl ? (
           <div className="flex h-96 w-full items-center justify-center overflow-hidden bg-muted/30">
             <img
               src={post.imageUrl}
