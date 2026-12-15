@@ -20,3 +20,8 @@ Automatic engagement alerts share SAST quiet hours (22:00–08:00), a three-per-
 **Why:** The owner asked for relevant teammate, rank-gap and challenge-deadline notifications rather than generic bursts. Deadline reminders need priority over routine nudges; missed nudges should not be replayed later.
 
 **How to apply:** Preserve durable per-member claims before external sends, independent preference controls and specific screen links. Use real calorie units for challenge gaps, never invented points. Do not test by sending pushes to production members.
+"Join the challenge" invitations go only to members who have not entered yet (owner approved for the December 2026 Summer Challenge). Each new campaign needs its own campaign id and owner-approved copy; never reuse an existing id, because the ledger allows one send per id.
+
+**Why:** People who have already entered should not get a message asking them to join. A reused id would show the campaign as already sent.
+
+**How to apply:** Add a new campaign definition with a block rule tied to the challenge's entry cutoff, and get the owner to approve the wording before release.
