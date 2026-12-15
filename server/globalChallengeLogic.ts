@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DECEMBER_RULES, isDecemberChallenge } from "../shared/decemberChallenge";
-import { challengeEntryCutoff, registrationCutoffDate, type ChallengePhase, type ChallengeStatus, type IndividualStanding, type TeamStanding, type PrizeSplit, type PrizeEligibility } from "../shared/globalChallenge";
+import { challengeEntryCutoff, challengeJoinCutoff, registrationCutoffDate, type ChallengePhase, type ChallengeStatus, type IndividualStanding, type TeamStanding, type PrizeSplit, type PrizeEligibility } from "../shared/globalChallenge";
 
 export class ChallengeError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -44,7 +44,11 @@ export function phase(c: { status: ChallengeStatus; startDate: string; endDate: 
 }
 export function requireEntryOpen(c: { id: string; status: ChallengeStatus; startDate: string; endDate: string }, now = new Date()) {
   if (c.status !== "published" || now >= challengeEntryCutoff(c))
-    throw new ChallengeError(409, "Entries and team choices are closed for this challenge");
+    throw new ChallengeError(409, "Withdrawal and team changes are closed for this challenge");
+}
+export function requireJoinOpen(c: { status: ChallengeStatus; endDate: string }, now = new Date()) {
+  if (c.status !== "published" || now >= challengeJoinCutoff(c))
+    throw new ChallengeError(409, "Entries are closed for this challenge");
 }
 export function validatePublish(c: z.infer<typeof challengeInput>, now = new Date()) {
   challengeInput.parse(c);
@@ -127,10 +131,10 @@ export function globalChallengeRules(c: { id: string; startDate: string; endDate
   return [
   registrationCutoffDate(c)
     ? "Dates are inclusive in Africa/Johannesburg (SAST, UTC+02:00). For the 1–14 October 2026 challenge, entry, withdrawal and team choice are allowed through 6 October; they freeze at 00:00 on 7 October SAST. Submissions close at midnight immediately after 14 October."
-    : "Dates are inclusive in Africa/Johannesburg (SAST, UTC+02:00). Entry, withdrawal and team choice freeze at midnight on the start date. Submissions close at midnight immediately after the end date.",
-  "Each person enters individually and may choose one active team they currently belong to. Leaving a team later does not change a frozen entry.",
+    : "Dates are inclusive in Africa/Johannesburg (SAST, UTC+02:00). New entries are accepted until submissions close at midnight immediately after the end date. Withdrawal and team choice freeze at midnight on the start date; an entry made after that is final, with the team chosen when entering.",
+  "Each person enters individually and may choose one active team they currently belong to. Leaving a team later does not change a registered entry.",
   "Individual scores sum the maximum calories per date, not the sum across devices or workouts. Once entered, all eligible challenge days count, including days before entry. Only challenge dates up to today in SAST and versions submitted before the closing deadline count. Invalid or negative calories do not count.",
-  "Teams rank by average calories across ALL registered team entrants, including members with zero calories, not all members of the underlying team. The registered entrant denominator freezes at the entry cutoff; live averages may change as people enter or withdraw before then.",
+  "Teams rank by average calories across ALL registered team entrants, including members with zero calories, not all members of the underlying team. Entrants cannot be removed from the denominator after the start date; late entrants are added to their chosen team's denominator when they join.",
   "Scores are provisional until the platform owner reviews and finalizes them. Manual entries are permitted; their scores are not guaranteed anti-cheat verification.",
   "Ties share the same rank. First-place ties split each prize equally in whole cents; any indivisible remainder is unallocated. Zero scores receive no prize. Team prizes are awarded to winning teams, not automatically distributed to members.",
   "Finalization locks the results. No automatic payouts are performed. Activity revisions preserve pre-deadline values when later health syncs update them. Edits made before revision tracking was deployed cannot be reconstructed.",

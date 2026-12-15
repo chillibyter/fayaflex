@@ -2,7 +2,13 @@
 name: Global prize challenge decisions
 description: Owner access and fair team scoring choices for owner-funded global challenges.
 ---
-Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories. Entry and team selection normally close before the challenge starts.
+Team prize scoring uses average calories per registered challenge entrant, including zero scorers; individual scoring uses total eligible calories.
+
+Late entry (owner decision, 2026-12-09, all challenges): new entrants may join until submissions close after the end date; withdrawal and team switching still freeze at the start, so a post-start entry is final. Late entrants get credit for all challenge days and join their team's denominator.
+
+**Why:** The owner wanted entrants throughout the challenge, and chose join-only after start so teams cannot drop low scorers mid-challenge.
+
+**How to apply:** Keep the join cutoff and the change cutoff separate. Do not reopen withdrawal or team switching after the start without agreement.
 
 For December 2026, the owner approved a SAST window (originally 1–21 December; on 2026-12-08 changed to 15 Dec 2026 – 2 Jan 2027 inclusive, with prizes R1,000 individual and R2,000 team), at least two participating members for team prize eligibility, health-source verification before confirming winners, dual individual/team prize eligibility, equal shares among eligible participating team members, and payment within 14 calendar days after confirmation and receipt of valid payment details. Eligibility and scoring terms must not change during the challenge.
 

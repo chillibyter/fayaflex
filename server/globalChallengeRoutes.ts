@@ -9,7 +9,7 @@ import { globalChallenges, globalChallengeEntries, globalChallengeActivityReview
 import { registrationCutoffDate, type Challenge, type ChallengeResults, type GlobalChallengeDetails, type ManualActivityReview } from "../shared/globalChallenge";
 import {
   ChallengeError, challengeInput, challengePatch, entryInput, activityReviewInput, eligibleVersions, needsActivityReview, prizeEligibility, requirePrizeEligibility, endCutoff, phase,
-  requireEntryOpen, requirePlatformOwner, isConfiguredPlatformOwner, scoreChallenge, splitPrize,
+  requireEntryOpen, requireJoinOpen, requirePlatformOwner, isConfiguredPlatformOwner, scoreChallenge, splitPrize,
   validatePublish, globalChallengeRules,
 } from "./globalChallengeLogic";
 
@@ -150,8 +150,13 @@ export function registerGlobalChallengeRoutes(app: Express) {
           return details(tx, row, user.id, true);
         }
         if (action === "enter" || action === "leave") {
-          requireEntryOpen(row);
           const entryWhere = and(eq(globalChallengeEntries.challengeId, row.id), eq(globalChallengeEntries.userId, user.id));
+          // New entrants may join until the challenge ends; withdrawal and team
+          // switches stay frozen from the start date so teams cannot drop low scorers.
+          const [existingEntry] = await tx.select({ userId: globalChallengeEntries.userId })
+            .from(globalChallengeEntries).where(entryWhere).for("update");
+          if (action === "leave" || existingEntry) requireEntryOpen(row);
+          else requireJoinOpen(row);
           if (action === "leave") {
             await tx.delete(globalChallengeEntries).where(entryWhere);
           } else {

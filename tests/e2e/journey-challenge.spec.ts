@@ -355,14 +355,14 @@ test("the SAST start-date cutoff closes entry and an already-open withdrawal con
   await journey.getByRole("button", { name: "Withdraw entry" }).click();
   await page.clock.fastForward(60_100);
   const confirmation = page.getByRole("alertdialog");
-  await expect(confirmation.getByRole("alert")).toContainText("Registration is closed");
+  await expect(confirmation.getByRole("alert")).toContainText("Team changes and withdrawal are closed");
   await expect(confirmation.getByRole("button", { name: "Withdraw", exact: true })).toBeDisabled();
   await confirmation.getByRole("button", { name: "Keep as is" }).click();
   await expect(journey.getByText("Your registered choice is locked.", { exact: false })).toBeVisible();
   expect(state.withdrawals).toBe(0);
 });
 
-test("only the verified October challenge allows late entry; identical dates do not", async ({ page }) => {
+test("new entrants can join an active challenge, while existing entries stay locked", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-06T12:00:00.000Z"));
   const state = createState();
   state.challenge.id = "146c2824-b499-4d5c-bcb0-dde9a6d785db";
@@ -376,8 +376,15 @@ test("only the verified October challenge allows late entry; identical dates do 
   state.challenge.id = challengeId;
   state.challenge.registrationCutoffDate = null;
   await page.goto(`/global-challenges/${challengeId}`);
-  await expect(page.getByTestId("challenge-entry-journey").getByRole("status")).toContainText("Registration is closed.");
-  await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toHaveCount(0);
+  const journey = page.getByTestId("challenge-entry-journey");
+  await expect(journey.getByText("you can still enter", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enter challenge", exact: true })).toBeEnabled();
+  state.entry = { userId, teamId: null };
+  await page.reload();
+  await expect(journey.getByRole("status")).toContainText("Team changes and withdrawal are closed.");
+  await expect(journey.getByText("Your registered choice is locked.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Withdraw entry", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Update team", exact: true })).toHaveCount(0);
   expect(state.posts).toHaveLength(0);
 });
 

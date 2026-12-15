@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { challengeEntryCutoff } from "@shared/globalChallenge";
+import { challengeJoinCutoff, challengeJoinCutoffDate } from "@shared/globalChallenge";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronRight, Globe2, Plus, Trophy } from "lucide-react";
@@ -239,7 +239,7 @@ export default function GlobalChallenges() {
   }, [list.data, list.isError]);
   useEffect(() => {
     const futureCutoffs = list.data?.challenges.filter(challenge => challenge.status === "published")
-      .map(challenge => challengeEntryCutoff(challenge).getTime()).filter(cutoff => cutoff > now);
+      .map(challenge => challengeJoinCutoff(challenge).getTime()).filter(cutoff => cutoff > now);
     if (!futureCutoffs?.length) return;
     const remaining = Math.min(...futureCutoffs) - Date.now();
     const timer = setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(remaining, 2_147_483_647)));
@@ -287,8 +287,8 @@ export default function GlobalChallenges() {
           <Link key={challenge.id} href={`/global-challenges/${challenge.id}`} className="gc-list-link">
             <Card className="gc-list-card"><CardContent className="gc-list-card-content">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="mb-3 flex flex-wrap items-center gap-2"><Badge variant="secondary" className="gc-list-phase capitalize">{challenge.phase}</Badge><span className="text-xs text-muted-foreground">Africa/Johannesburg</span></div><h2 className="font-bold">{challenge.title}</h2><p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{challenge.description || "Compete together across the challenge window."}</p></div><ChevronRight className="gc-list-arrow mt-2 h-5 w-5 shrink-0" /></div>
-                <div className="gc-list-meta"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challenge.registrationCutoffDate ?? challenge.startDate)} at 00:00 SAST</span></div>
-                <p className="gc-list-entry">{challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime() ? "Registration open · View details and enter" : challenge.status === "draft" ? "Draft · Review before publishing" : challenge.status === "cancelled" ? "Cancelled · View challenge details" : challenge.status === "finalized" ? "Entry closed · View final results" : "Entry closed · View standings and your entry"}</p>
+                <div className="gc-list-meta"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challengeJoinCutoffDate(challenge))} at 00:00 SAST</span></div>
+                <p className="gc-list-entry">{challenge.status === "published" && now < challengeJoinCutoff(challenge).getTime() ? "Registration open · View details and enter" : challenge.status === "draft" ? "Draft · Review before publishing" : challenge.status === "cancelled" ? "Cancelled · View challenge details" : challenge.status === "finalized" ? "Entry closed · View final results" : "Entry closed · View standings and your entry"}</p>
             </CardContent></Card>
           </Link>
         ))}</div>}

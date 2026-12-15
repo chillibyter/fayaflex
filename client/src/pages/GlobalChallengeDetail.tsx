@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { challengeEntryCutoff } from "@shared/globalChallenge";
+import { challengeEntryCutoff, challengeJoinCutoff, challengeJoinCutoffDate } from "@shared/globalChallenge";
 import { isDecemberChallenge, DECEMBER_VERIFICATION_CONFIRMATION } from "@shared/decemberChallenge";
 import { Link, useParams, useLocation } from "wouter";
 import { Flag, Footprints, Users } from "lucide-react";
@@ -47,7 +47,7 @@ const confirmations: Record<ConfirmAction, { title: string; description: string;
   cancel: { title: "Cancel this challenge?", description: "The challenge will close and participants will no longer be able to compete. This cannot be undone.", button: "Cancel challenge" },
   delete: { title: "Delete this draft?", description: "This draft will be permanently removed.", button: "Delete draft" },
   finalize: { title: "Lock the results?", description: "Review the standings first. Finalizing locks results for the completed challenge. Cash payouts are handled manually.", button: "Finalize results" },
-  withdraw: { title: "Withdraw your entry?", description: "You will leave this challenge and your selected team entry. You can re-enter only before the registration cutoff.", button: "Withdraw" },
+  withdraw: { title: "Withdraw your entry?", description: "You will leave this challenge and your selected team entry. You can enter again while the challenge is open, but after it starts a new entry is final.", button: "Withdraw" },
 };
 
 export default function GlobalChallengeDetail() {
@@ -82,9 +82,12 @@ export default function GlobalChallengeDetail() {
   }, [id, user?.id]);
   useEffect(() => {
     if (!challenge || challenge.status !== "published") return;
-    const remaining = challengeEntryCutoff(challenge).getTime() - Date.now();
+    // Wake at the next cutoff: team changes freeze at the start, new entries at the end.
+    const cutoff = [challengeEntryCutoff(challenge).getTime(), challengeJoinCutoff(challenge).getTime()].find(t => t > now)
+      ?? challengeJoinCutoff(challenge).getTime();
+    const remaining = cutoff - Date.now();
     if (remaining <= 0) {
-      if (now < challengeEntryCutoff(challenge).getTime()) setNow(Date.now());
+      if (now < cutoff) setNow(Date.now());
       return;
     }
     // Long-future challenges must not overflow the browser's timeout limit.
@@ -94,7 +97,10 @@ export default function GlobalChallengeDetail() {
   const canManage = !!list.data?.canManage;
   const { ownerView, setOwnerView } = useChallengeView(canManage, list.data?.currentUserId);
   const canEdit = canManage && !!challenge && (challenge.status === "draft" || (challenge.phase === "upcoming" && challenge.status === "published" && detail.data?.entriesCount === 0));
-  const canEnter = !!challenge && challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime();
+  // Withdrawal and team changes close at the start; new entries stay open until the challenge ends.
+  const canChange = !!challenge && challenge.status === "published" && now < challengeEntryCutoff(challenge).getTime();
+  const canJoin = !!challenge && challenge.status === "published" && now < challengeJoinCutoff(challenge).getTime();
+  const canEnter = canChange || (canJoin && !detail.data?.entry);
   const teams = useMyTeams(!!canEnter);
   const busy = action.isPending || pendingEntry !== null;
   useEffect(() => {
@@ -111,9 +117,12 @@ export default function GlobalChallengeDetail() {
   const changeEntry = async (operation: EntryOperation) => {
     if (entryLock.current || action.isPending || !challenge) return;
     // Recheck the real clock on submission, including confirmation-dialog retries.
-    if (challenge.status !== "published" || Date.now() >= challengeEntryCutoff(challenge).getTime()) {
+    const cutoff = operation === "enter" ? challengeJoinCutoff(challenge) : challengeEntryCutoff(challenge);
+    if (challenge.status !== "published" || Date.now() >= cutoff.getTime()) {
       setNow(Date.now());
-      setEntryFeedback({ operation, kind: "error", message: "Registration is closed. Entry, team changes and withdrawal are no longer available." });
+      setEntryFeedback({ operation, kind: "error", message: operation === "enter"
+        ? "Entries are closed for this challenge."
+        : "Team changes and withdrawal closed when the challenge started." });
       return;
     }
     const existingEntry = detail.data?.entry;
@@ -148,7 +157,7 @@ export default function GlobalChallengeDetail() {
       const message = operation === "enter"
         ? "You're entered. Next, log an activity or connect a health device to build your score."
         : operation === "update" ? "Team choice updated. Your individual entry is still active."
-        : "Entry withdrawn. You can enter again before the registration cutoff.";
+        : "Entry withdrawn. You can enter again while the challenge is open.";
       setEntryFeedback({ operation, kind: "success", message });
       if (operation === "withdraw") { setConfirm(null); setTeamId("individual"); }
       trackEvent(`${entryEvents[operation]}_succeeded`, dimensions);
@@ -200,9 +209,11 @@ export default function GlobalChallengeDetail() {
   const registrationText = challenge.registrationCutoffDate
     ? `through 6 October 2026 (closes 00:00 on ${formatChallengeDate(challenge.registrationCutoffDate)} SAST)`
     : `before ${formatChallengeDate(challenge.startDate)} SAST`;
+  const joinClosesText = `before the challenge ends (entries close 00:00 on ${formatChallengeDate(challengeJoinCutoffDate(challenge))} SAST)`;
   const blockedText = challenge.status === "draft" ? "This challenge is a draft. Entry opens only after the owner publishes it."
     : challenge.status === "cancelled" ? "This challenge was cancelled. Entry, team changes and withdrawal are unavailable."
     : challenge.status === "finalized" ? "Results are finalized. Entry, team changes and withdrawal are closed."
+    : canJoin ? "The challenge has started. Team changes and withdrawal are closed."
     : "Registration is closed. Entry, team changes and withdrawal are no longer available.";
   const viewToggle = canManage && <ChallengeViewToggle ownerView={ownerView} onChange={setOwnerView} disabled={busy || editing || !!confirm} />;
   const eligibility = <ChallengePrizeEligibility detail={detail.data} canManage={ownerView} pending={busy} review={(activityId, effectiveAt, approved) => send("POST", "/activity-review", { activityId, effectiveAt, approved }, approved ? "Activity approved" : "Approval revoked")} />;
@@ -224,12 +235,14 @@ export default function GlobalChallengeDetail() {
     <ChallengeExperience detail={detail.data}
       viewToggle={viewToggle} eligibility={eligibility} allocation={null} owner={owner}>
       <Card className="fi-card fi-action fi-entry-card" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
-        {entry && <p className="text-sm">You're entered{entry.teamId ? ` with ${teams.data?.find(t => t.id === entry.teamId)?.name ?? "your team"}` : " as an individual"}. {canEnter ? `You can change your team or withdraw ${registrationText}.` : "Your registered choice is locked."}</p>}
+        {entry && <p className="text-sm">You're entered{entry.teamId ? ` with ${teams.data?.find(t => t.id === entry.teamId)?.name ?? "your team"}` : " as an individual"}. {canChange ? `You can change your team or withdraw ${registrationText}.` : "Your registered choice is locked."}</p>}
         {entryFeedback && <p role={entryFeedback.kind === "error" ? "alert" : "status"} className={`text-sm ${entryFeedback.kind === "error" ? "text-destructive" : "font-medium"}`}>{entryFeedback.message}</p>}
         {pendingEntry && <p role="status" className="text-sm text-muted-foreground">{pendingEntry === "enter" ? "Submitting your entry…" : pendingEntry === "update" ? "Saving your team choice…" : "Withdrawing your entry…"} Please wait for confirmation.</p>}
         {!canEnter ? <><p role="status" className="text-sm text-muted-foreground">{blockedText}</p><p className="text-sm text-muted-foreground">{challenge.status === "draft" ? "Check back after publication for entry details." : "You can still review the standings and challenge rules below."}</p></>
           : <>
-            {!entry && <p className="text-sm text-muted-foreground">Enter {registrationText}. Join individually or represent an active team you belong to. A team choice also keeps you in the individual competition.</p>}
+            {!entry && <p className="text-sm text-muted-foreground">{canChange
+              ? `Enter ${joinClosesText}. You can change your team or withdraw ${registrationText}.`
+              : `The challenge has started, but you can still enter ${joinClosesText}. Every challenge day counts. Your entry and team choice will be final once you enter.`} Join individually or represent an active team you belong to. A team choice also keeps you in the individual competition.</p>}
             {teams.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading your eligible teams before you can choose an entry…</p>}
             {teams.isError && <div role="alert" className="space-y-2 text-sm text-destructive"><p>Could not load your teams. Entry and team changes are unavailable until your teams load.</p><Button variant="outline" size="sm" disabled={teams.isFetching} onClick={() => teams.refetch()}>{teams.isFetching ? "Retrying teams…" : "Retry loading teams"}</Button></div>}
             {!teams.isLoading && !teams.isError && !teams.data?.length && <p className="text-sm text-muted-foreground">You don't belong to an eligible team yet. You can enter individually now, or <Link href="/teams" className="text-primary underline">join a team</Link> before choosing it here.</p>}
@@ -253,7 +266,7 @@ export default function GlobalChallengeDetail() {
           : <><p className="text-sm font-medium">Next: build your score during the challenge window.</p><div className="flex flex-wrap gap-3 text-sm"><Link href="/track?tab=manual" className="text-primary underline">Log an activity</Link><Link href="/track?tab=devices" className="text-primary underline">Connect a health device</Link></div><p className="text-xs text-muted-foreground">Only eligible activity within the challenge dates counts. Review the rules below.</p></>}</div>}
       </CardContent></Card>
        {challenge.status === "published" && <ShareChallengeCard challenge={challenge} />}
-       {challenge.status === "published" && <p className="text-sm text-muted-foreground">{entriesCount} {entriesCount === 1 ? "person has" : "people have"} entered. {canEnter ? `Entry, withdrawal and team choice remain open ${registrationText}.` : "Entry, withdrawal and team choice are closed; the registered team denominator is frozen."}</p>}
+       {challenge.status === "published" && <p className="text-sm text-muted-foreground">{entriesCount} {entriesCount === 1 ? "person has" : "people have"} entered. {canChange ? `Entry, withdrawal and team choice remain open ${registrationText}. New entries stay open ${joinClosesText}.` : canJoin ? `New entries stay open ${joinClosesText}. Withdrawal and team changes are closed.` : "Entry, withdrawal and team choice are closed; the registered team denominator is frozen."}</p>}
     </ChallengeExperience>
       <Dialog open={editing} onOpenChange={value => { if (!action.isPending) setEditing(value); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Edit challenge</DialogTitle><DialogDescription>Changes save without publishing.</DialogDescription></DialogHeader><GlobalChallengeForm key={challenge.id} initial={challenge} pending={action.isPending} onSubmit={save} onCancel={() => setEditing(false)} /></DialogContent></Dialog>
       <AlertDialog open={!!confirm} onOpenChange={value => { if (!value && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirm && confirmations[confirm].title}</AlertDialogTitle><AlertDialogDescription>{confirm === "finalize" && isDecemberChallenge(challenge) ? DECEMBER_VERIFICATION_CONFIRMATION : confirm && confirmations[confirm].description}</AlertDialogDescription></AlertDialogHeader>

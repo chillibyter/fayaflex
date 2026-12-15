@@ -75,7 +75,18 @@ export function registrationCutoffDate(challenge: Pick<Challenge, "id" | "startD
     ? "2026-10-07" : null;
 }
 
-// Midnight at the beginning of the exclusive cutoff date in SAST (UTC+02:00).
+// New entrants may join any time until activity submissions close: midnight
+// SAST at the start of the day after the end date. Withdrawal and team changes
+// still freeze at challengeEntryCutoff so teams cannot drop low scorers.
+export function challengeJoinCutoff(challenge: Pick<Challenge, "endDate">): Date {
+  return new Date(new Date(`${challenge.endDate}T00:00:00+02:00`).getTime() + 86400000);
+}
+/** The SAST calendar date (YYYY-MM-DD) on whose 00:00 new entries close. */
+export function challengeJoinCutoffDate(challenge: Pick<Challenge, "endDate">): string {
+  return new Date(challengeJoinCutoff(challenge).getTime() + 7200000).toISOString().slice(0, 10);
+}
+
+// Midnight at the beginning of the exclusive withdrawal/team-change cutoff date in SAST (UTC+02:00).
 export function challengeEntryCutoff(challenge: Pick<Challenge, "id" | "startDate" | "endDate">): Date {
   return new Date(`${registrationCutoffDate(challenge) ?? challenge.startDate}T00:00:00+02:00`);
 }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  challengeInput, challengePatch, endCutoff, globalChallengeRules, isDate, phase, requireEntryOpen,
+  challengeInput, challengePatch, endCutoff, globalChallengeRules, isDate, phase, requireEntryOpen, requireJoinOpen,
   requirePlatformOwner, sastToday, scoreChallenge, splitPrize, validatePublish,
   activityReviewInput, eligibleVersions, needsActivityReview, prizeEligibility, requirePrizeEligibility,
   type ScoreEntry, type ScoreVersion,
@@ -61,6 +61,15 @@ test("entry changes freeze at the start, and only published upcoming accepts ent
   assert.throws(() => requireEntryOpen(published, new Date("2026-09-30T22:00:00Z")));
   assert.throws(() => requireEntryOpen({ ...published, status: "draft" }, before));
   assert.throws(() => requireEntryOpen(published, after));
+});
+test("new entrants can join until submissions close, but changes stay frozen from the start", () => {
+  requireJoinOpen(published, before);
+  requireJoinOpen(published, new Date("2026-09-30T22:00:00Z"));
+  requireJoinOpen(published, new Date(endCutoff(published.endDate).getTime() - 1));
+  assert.throws(() => requireJoinOpen(published, endCutoff(published.endDate)));
+  assert.throws(() => requireJoinOpen({ ...published, status: "draft" }, before));
+  assert.throws(() => requireJoinOpen({ ...published, status: "finalized" }, before));
+  assert.throws(() => requireEntryOpen(published, new Date("2026-09-30T22:00:00Z")));
 });
 test("October-only registration stays open during active scoring through 6 October SAST, then freezes exactly at midnight", () => {
   assert.equal(registrationCutoffDate(october), "2026-10-07");
