@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { ChallengeError, endCutoff, isConfiguredPlatformOwner, requirePlatformOwner, startInstant } from "./globalChallengeLogic";
-import { challengeEntryCutoff, registrationCutoffDate, type PrizeEligibility } from "../shared/globalChallenge";
+import { challengeEntryCutoff, challengeJoinCutoff, registrationCutoffDate, type PrizeEligibility } from "../shared/globalChallenge";
+import { DECEMBER_CHALLENGE_ID, isDecemberChallenge } from "../shared/decemberChallenge";
 import type { NativeCampaignToken, NativePushResult } from "./campaignPushSender";
 import type { PushPayload } from "./pushService";
 
@@ -13,11 +14,26 @@ export const PRIZE_REMINDER = {
   confirmation: "SEND_PRIZE_REMINDER",
 } as const;
 
-export const prizeReminderPayload: PushPayload = {
-  type: "challengeAnnouncement", title: PRIZE_REMINDER.title, body: PRIZE_REMINDER.body,
-  url: `/global-challenges/${PRIZE_REMINDER.challengeId}`,
-  data: { challengeId: PRIZE_REMINDER.challengeId, campaignId: PRIZE_REMINDER.id },
-};
+/**
+ * One owner-confirmed, one-time phone push. Each definition has its own
+ * campaign ledger row (by id), audience rules and send window.
+ */
+export interface ReminderDefinition {
+  id: string; challengeId: string; title: string; body: string; confirmation: string;
+  /** Skip people who have already entered the challenge (checked again before each send). */
+  excludeEntrants: boolean;
+  block(challenge: ReminderChallenge | undefined, eligibility: PrizeEligibility | undefined, now: Date): string | null;
+  /** The approval window never extends past this moment. */
+  closesAt(challenge: ReminderChallenge): Date;
+}
+export function reminderPayload(def: Pick<ReminderDefinition, "id" | "challengeId" | "title" | "body">): PushPayload {
+  return {
+    type: "challengeAnnouncement", title: def.title, body: def.body,
+    url: `/global-challenges/${def.challengeId}`,
+    data: { challengeId: def.challengeId, campaignId: def.id },
+  };
+}
+export const prizeReminderPayload: PushPayload = reminderPayload(PRIZE_REMINDER);
 export const REMINDER_ATTEMPT_STALE_MS = 120_000;
 export type ReminderDeliveryStatus = "pending" | "attempting" | "sent" | "failed" | "skipped" | "uncertain";
 // Counts are USER-level ledger outcomes, not counts of devices or deliveries
@@ -107,6 +123,32 @@ export function reminderChallengeBlock(
   if (eligibility.eligible || eligibility.qualifyingMembers >= 20) return "prize_already_unlocked";
   return null;
 }
+export const PRIZE_REMINDER_DEFINITION: ReminderDefinition = {
+  ...PRIZE_REMINDER, excludeEntrants: false,
+  block: (challenge, eligibility, now) => reminderChallengeBlock(challenge, eligibility, now),
+  closesAt: challenge => challengeEntryCutoff(challenge),
+};
+
+export const DECEMBER_JOIN_PUSH = {
+  id: "december-2026-native-join-invite-v1",
+  challengeId: DECEMBER_CHALLENGE_ID,
+  title: "Join the FayaFlex Summer Challenge",
+  body: "15 Dec – 2 Jan. Win R1,000 on your own or R2,000 with your team. Join any time before it ends – every challenge day counts!",
+  confirmation: "SEND_DECEMBER_JOIN_INVITE",
+} as const;
+export function decemberJoinBlock(challenge: ReminderChallenge | undefined, now: Date): string | null {
+  if (!challenge || !isDecemberChallenge(challenge) || challenge.status !== "published" || challenge.finalizedAt ||
+      challenge.timezone !== "Africa/Johannesburg" || challenge.teamPrizeCents <= 0 || challenge.individualPrizeCents <= 0)
+    return "challenge_unavailable";
+  if (now >= challengeJoinCutoff(challenge)) return "entries_closed";
+  return null;
+}
+export const DECEMBER_JOIN_DEFINITION: ReminderDefinition = {
+  ...DECEMBER_JOIN_PUSH, excludeEntrants: true,
+  block: (challenge, _eligibility, now) => decemberJoinBlock(challenge, now),
+  closesAt: challenge => challengeJoinCutoff(challenge),
+};
+
 export function readReminderManifest(row: ReminderCampaignRow): ReminderManifest {
   try { return manifestSchema.parse(JSON.parse(row.lastError ?? "")); }
   catch { throw new ChallengeError(409, "REMINDER_SNAPSHOT_INVALID_REVIEW_REQUIRED"); }
@@ -126,6 +168,7 @@ export class PrizeReminderService {
     private provider: ReminderProvider,
     private env: NodeJS.ProcessEnv = process.env,
     private now: () => Date = () => new Date(),
+    private def: ReminderDefinition = PRIZE_REMINDER_DEFINITION,
   ) {}
   private async requireOwner(session: ReminderSession, id?: string) {
     if (!id) throw new ChallengeError(401, "Authentication required");
@@ -163,7 +206,7 @@ export class PrizeReminderService {
         else if (counts.attempting > 0) blockedReason = "attempts_in_progress";
         else {
           const current = await this.store.challenge(this.now());
-          blockedReason = reminderChallengeBlock(current.challenge, current.eligibility, this.now());
+          blockedReason = this.def.block(current.challenge, current.eligibility, this.now());
           if (!blockedReason) {
             const pendingIds = new Set(deliveries.filter(d => d.status === "pending").map(d => d.userId));
             const devices: ReminderAudienceRow[] = [];
@@ -185,25 +228,25 @@ export class PrizeReminderService {
       eligibleDevices = audience.length;
       const current = await this.store.challenge(this.now());
       status = this.env.NODE_ENV !== "production" ? "production_only"
-        : reminderChallengeBlock(current.challenge, current.eligibility, this.now()) ??
+        : this.def.block(current.challenge, current.eligibility, this.now()) ??
           (audience.length === 0 ? "no_eligible_devices" : !audience.every(t => this.provider.ready(t)) ? "providers_unavailable" : "ready");
       blockedReason = status === "ready" ? null : status;
     }
-    return { campaignId: PRIZE_REMINDER.id, title: PRIZE_REMINDER.title, body: PRIZE_REMINDER.body,
+    return { campaignId: this.def.id, title: this.def.title, body: this.def.body,
       eligibleUsers, eligibleDevices, status, counts, canSend: !campaign && status === "ready",
       canResumePending, approvalExpiresAt: campaign?.expiresAt.toISOString() ?? null, blockedReason };
   }
   async send(ownerId: string | undefined, confirmation: unknown): Promise<ReminderSummary> {
     await this.requireOwner(this.store, ownerId);
-    if (confirmation !== PRIZE_REMINDER.confirmation) throw new ChallengeError(400, "Explicit SEND_PRIZE_REMINDER confirmation required");
-    if (this.env.NODE_ENV !== "production") throw new ChallengeError(409, "Prize reminder sending is production-only");
+    if (confirmation !== this.def.confirmation) throw new ChallengeError(400, `Explicit ${this.def.confirmation} confirmation required`);
+    if (this.env.NODE_ENV !== "production") throw new ChallengeError(409, "Phone push sending is production-only");
     await this.store.transaction(async tx => {
       await this.requireOwner(tx, ownerId);
       const existing = await tx.campaign(true);
       if (existing) { readReminderManifest(existing); return; }
       const now = this.now();
       const current = await tx.challenge(now);
-      const block = reminderChallengeBlock(current.challenge, current.eligibility, now);
+      const block = this.def.block(current.challenge, current.eligibility, now);
       if (block) throw new ChallengeError(409, block);
       const audience = eligibleReminderAudience(await tx.audience());
       if (!audience.length) throw new ChallengeError(409, "no_eligible_devices");
@@ -221,8 +264,8 @@ export class PrizeReminderService {
       // overwritten error string. No raw tokens are copied. Existing October
       // scheduler only touches its own, different campaign ID.
       await tx.create({
-        id: PRIZE_REMINDER.id, scheduledAt: now,
-        expiresAt: new Date(Math.min(now.getTime() + 10 * 60_000, challengeEntryCutoff(current.challenge!).getTime())),
+        id: this.def.id, scheduledAt: now,
+        expiresAt: new Date(Math.min(now.getTime() + 10 * 60_000, this.def.closesAt(current.challenge!).getTime())),
         snapshotAt: now, status: "sending", lastError: JSON.stringify(manifest),
       }, Array.from(targets.keys()));
     });
@@ -246,7 +289,7 @@ export class PrizeReminderService {
       }
       const current = await tx.challenge(now);
       const blocked = now >= campaign.expiresAt || this.env.NODE_ENV !== "production" ||
-        reminderChallengeBlock(current.challenge, current.eligibility, now) !== null;
+        this.def.block(current.challenge, current.eligibility, now) !== null;
       for (const delivery of deliveries.filter(d => d.status === "pending")) {
         const target = manifest.targets.find(t => t.userId === delivery.userId);
         if (!target) throw new ChallengeError(409, "REMINDER_SNAPSHOT_INVALID_REVIEW_REQUIRED");
@@ -282,13 +325,13 @@ export class PrizeReminderService {
         if (!campaign || campaign.status !== "sending" || now >= campaign.expiresAt ||
             this.env.NODE_ENV !== "production" || delivery?.status !== "attempting") return [];
         const current = await tx.challenge(now);
-        if (reminderChallengeBlock(current.challenge, current.eligibility, now)) return [];
+        if (this.def.block(current.challenge, current.eligibility, now)) return [];
         return eligibleReminderAudience(await tx.audience(claim.delivery.userId))
           .filter(t => claim.tokens.some(original => original.id === t.id && reminderFingerprint(original) === reminderFingerprint(t)));
       });
       let result: ReminderDeliveryStatus = "skipped";
       if (active.length) {
-        try { result = aggregateReminderOutcome(active, await this.provider.send(active, prizeReminderPayload)); }
+        try { result = aggregateReminderOutcome(active, await this.provider.send(active, reminderPayload(this.def))); }
         catch { result = "uncertain"; }
       }
       // If this write fails after provider submission, the row stays attempting

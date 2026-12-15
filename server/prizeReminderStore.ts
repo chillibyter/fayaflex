@@ -1,16 +1,17 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, notExists } from "drizzle-orm";
 import type { db } from "./db";
-import { appNotifications, challengePushCampaigns, challengePushDeliveries, globalChallenges, pushTokens, users } from "../shared/schema";
+import { appNotifications, challengePushCampaigns, challengePushDeliveries, globalChallengeEntries, globalChallenges, pushTokens, users } from "../shared/schema";
 import type { standings } from "./globalChallengeRoutes";
 import {
-  PRIZE_REMINDER, prizeReminderPayload,
-  type ReminderRepository, type ReminderSession, type ReminderCampaignRow, type ReminderDeliveryStatus, type ReminderAudienceRow,
+  PRIZE_REMINDER_DEFINITION, reminderPayload,
+  type ReminderDefinition, type ReminderRepository, type ReminderSession, type ReminderCampaignRow, type ReminderDeliveryStatus, type ReminderAudienceRow,
 } from "./prizeReminderCampaign";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Store = Tx | typeof db;
 
-function session(store: Store, loadStandings: typeof standings): ReminderSession {
+function session(store: Store, loadStandings: typeof standings, def: ReminderDefinition): ReminderSession {
+  const payload = reminderPayload(def);
   return {
     async owner(id) {
       const [owner] = await store.select({ id: users.id, isPlatformOwner: users.isPlatformOwner })
@@ -18,13 +19,13 @@ function session(store: Store, loadStandings: typeof standings): ReminderSession
       return owner;
     },
     async campaign(lock = false) {
-      const query = store.select().from(challengePushCampaigns).where(eq(challengePushCampaigns.id, PRIZE_REMINDER.id));
+      const query = store.select().from(challengePushCampaigns).where(eq(challengePushCampaigns.id, def.id));
       const [campaign] = await (lock ? query.for("update") : query);
       return campaign;
     },
     async challenge(now) {
       const [challenge] = await store.select().from(globalChallenges)
-        .where(eq(globalChallenges.id, PRIZE_REMINDER.challengeId)).for("share");
+        .where(eq(globalChallenges.id, def.challengeId)).for("share");
       if (!challenge || challenge.status !== "published") return { challenge };
       const { prizeEligibility: eligibility } = await loadStandings(store as Tx, challenge, now);
       return { challenge, eligibility };
@@ -34,13 +35,15 @@ function session(store: Store, loadStandings: typeof standings): ReminderSession
         id: pushTokens.id, userId: pushTokens.userId, token: pushTokens.token, platform: pushTokens.platform,
         webSubscription: pushTokens.webSubscription, notificationPrefs: users.notificationPrefs,
       }).from(pushTokens).innerJoin(users, eq(users.id, pushTokens.userId))
-        .where(and(inArray(pushTokens.platform, ["ios", "android"]), userId ? eq(users.id, userId) : undefined))
+        .where(and(inArray(pushTokens.platform, ["ios", "android"]), userId ? eq(users.id, userId) : undefined,
+          def.excludeEntrants ? notExists(store.select({ userId: globalChallengeEntries.userId }).from(globalChallengeEntries)
+            .where(and(eq(globalChallengeEntries.challengeId, def.challengeId), eq(globalChallengeEntries.userId, users.id)))) : undefined))
         .orderBy(pushTokens.id);
       return rows.map(row => ({ ...row, notificationPrefs: row.notificationPrefs as ReminderAudienceRow["notificationPrefs"] }));
     },
     async deliveries() {
       return store.select().from(challengePushDeliveries)
-        .where(eq(challengePushDeliveries.campaignId, PRIZE_REMINDER.id)).orderBy(challengePushDeliveries.id);
+        .where(eq(challengePushDeliveries.campaignId, def.id)).orderBy(challengePushDeliveries.id);
     },
     async create(campaign: ReminderCampaignRow, userIds: string[]) {
       const [created] = await store.insert(challengePushCampaigns).values(campaign).onConflictDoNothing().returning();
@@ -48,7 +51,7 @@ function session(store: Store, loadStandings: typeof standings): ReminderSession
         // A competing approval won the unique key. Wait for it to commit; never
         // insert targets from the losing request's possibly different audience.
         await store.select().from(challengePushCampaigns)
-          .where(eq(challengePushCampaigns.id, PRIZE_REMINDER.id)).for("update");
+          .where(eq(challengePushCampaigns.id, def.id)).for("update");
         return false;
       }
       await store.insert(challengePushDeliveries).values(userIds.map(userId => ({ campaignId: campaign.id, userId })));
@@ -57,22 +60,22 @@ function session(store: Store, loadStandings: typeof standings): ReminderSession
     async updateDelivery(id: string, from: string, status: ReminderDeliveryStatus, now: Date) {
       const [changed] = await store.update(challengePushDeliveries).set({
         status, ...(status === "attempting" ? { claimedAt: now } : { finishedAt: now }),
-      }).where(and(eq(challengePushDeliveries.id, id), eq(challengePushDeliveries.campaignId, PRIZE_REMINDER.id),
+      }).where(and(eq(challengePushDeliveries.id, id), eq(challengePushDeliveries.campaignId, def.id),
         eq(challengePushDeliveries.status, from))).returning({ id: challengePushDeliveries.id });
       return Boolean(changed);
     },
     async updateCampaign(status) {
-      await store.update(challengePushCampaigns).set({ status }).where(eq(challengePushCampaigns.id, PRIZE_REMINDER.id));
+      await store.update(challengePushCampaigns).set({ status }).where(eq(challengePushCampaigns.id, def.id));
     },
     async inbox(userId) {
       await store.insert(appNotifications).values({
-        userId, type: prizeReminderPayload.type, title: prizeReminderPayload.title,
-        body: prizeReminderPayload.body, link: prizeReminderPayload.url, data: prizeReminderPayload.data,
+        userId, type: payload.type, title: payload.title,
+        body: payload.body, link: payload.url, data: payload.data,
       });
     },
   };
 }
 
-export function prizeReminderRepository(store: typeof db, loadStandings: typeof standings): ReminderRepository {
-  return { ...session(store, loadStandings), transaction: fn => store.transaction(tx => fn(session(tx, loadStandings))) };
+export function prizeReminderRepository(store: typeof db, loadStandings: typeof standings, def: ReminderDefinition = PRIZE_REMINDER_DEFINITION): ReminderRepository {
+  return { ...session(store, loadStandings, def), transaction: fn => store.transaction(tx => fn(session(tx, loadStandings, def))) };
 }

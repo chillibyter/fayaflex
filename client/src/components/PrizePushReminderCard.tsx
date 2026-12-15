@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
 
-const endpoint = "/api/push-campaigns/prize-reminder";
 const count = z.number().int().nonnegative();
 const campaignSchema = z.object({
   campaignId: z.string().min(1),
@@ -46,21 +45,36 @@ function errorMessage(error: unknown): string {
   }
 }
 
-async function requestCampaign(method: "GET" | "POST"): Promise<Campaign> {
+export interface PushCampaignConfig {
+  endpoint: string; confirmation: string; storageKey: string;
+  heading: string; sendLabel: string; confirmTitle: string; statusName: string;
+}
+export const PRIZE_REMINDER_PUSH: PushCampaignConfig = {
+  endpoint: "/api/push-campaigns/prize-reminder", confirmation: "SEND_PRIZE_REMINDER", storageKey: "fayaflex_prize_push_requested",
+  heading: "Prize phone push reminder", sendLabel: "Send prize reminder", confirmTitle: "Send prize phone reminder once?", statusName: "Prize push",
+};
+export const DECEMBER_JOIN_PUSH: PushCampaignConfig = {
+  endpoint: "/api/push-campaigns/december-join", confirmation: "SEND_DECEMBER_JOIN_INVITE", storageKey: "fayaflex_december_join_push_requested",
+  heading: "Summer Challenge phone invitation", sendLabel: "Send Summer Challenge invitation", confirmTitle: "Send the Summer Challenge invitation once?", statusName: "Invitation push",
+};
+
+async function requestCampaign(config: PushCampaignConfig, method: "GET" | "POST"): Promise<Campaign> {
+  const { endpoint } = config;
   const response = await apiRequest(method, method === "POST" ? `${endpoint}/send` : endpoint,
-    method === "POST" ? { confirmation: "SEND_PRIZE_REMINDER" } : undefined);
+    method === "POST" ? { confirmation: config.confirmation } : undefined);
   const parsed = campaignSchema.safeParse(await response.json());
   if (!parsed.success) throw new Error("The server returned an invalid push campaign status. Refresh status before taking any action.");
   return parsed.data;
 }
 
 // Only mounted for an authenticated platform owner. The server independently authorizes every request.
-export default function PrizePushReminderCard({ ownerId }: { ownerId: string }) {
+export default function PrizePushReminderCard({ ownerId, config = PRIZE_REMINDER_PUSH }: { ownerId: string; config?: PushCampaignConfig }) {
+  const { endpoint } = config;
   const [confirmation, setConfirmation] = useState<"initial" | "resume" | null>(null);
   const [verifiedStatus, setVerifiedStatus] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const native = Capacitor.isNativePlatform();
-  const storageKey = `fayaflex_prize_push_requested_${ownerId}`;
+  const storageKey = `${config.storageKey}_${ownerId}`;
   const [requestedCampaign, setRequestedCampaign] = useState<string | null>(() => {
     try {
       return sessionStorage.getItem(storageKey);
@@ -78,7 +92,7 @@ export default function PrizePushReminderCard({ ownerId }: { ownerId: string }) 
     queryFn: async () => {
       const generation = generationRef.current;
       const beganDuringSend = inFlightRef.current;
-      const result = await requestCampaign("GET");
+      const result = await requestCampaign(config, "GET");
       // Only a GET started outside a mutation and completed in the same generation is authoritative.
       // A late response from before the POST must never unlock another submission.
       if (!beganDuringSend && !inFlightRef.current && generation === generationRef.current) {
@@ -98,7 +112,7 @@ export default function PrizePushReminderCard({ ownerId }: { ownerId: string }) 
     refetchInterval: 15000,
   });
   const send = useMutation({
-    mutationFn: (_action: "initial" | "resume") => requestCampaign("POST"),
+    mutationFn: (_action: "initial" | "resume") => requestCampaign(config, "POST"),
     retry: false,
     onSuccess: data => {
       queryClient.setQueryData(key, data);
@@ -150,18 +164,18 @@ export default function PrizePushReminderCard({ ownerId }: { ownerId: string }) 
   };
 
   return (
-    <section aria-label="Prize phone push reminder">
+    <section aria-label={config.heading}>
       <Card>
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Prize phone push reminder</h2>
+            <h2 className="font-semibold">{config.heading}</h2>
             {data && <Badge variant="outline" className="capitalize">{data.status.replace(/_/g, " ")}</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">Owner-only, one-time phone notification. Nothing sends until you explicitly confirm.</p>
           {native && <p className="text-sm text-amber-700 dark:text-amber-400">Sending and resuming are available only on the <a className="underline" href="https://fayaflex.com/global-challenges">FayaFlex website</a>. Open the website and sign in as the platform owner.</p>}
-          {campaign.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading prize push status…</p>}
+          {campaign.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading {config.statusName.toLowerCase()} status…</p>}
           {campaign.isError && <div role="alert" className="space-y-1 text-sm text-destructive">
-            <p>Prize push status could not be loaded.</p>
+            <p>{config.statusName} status could not be loaded.</p>
             <p className="break-words">{errorMessage(campaign.error)}</p>
           </div>}
           {data && <>
@@ -194,7 +208,7 @@ export default function PrizePushReminderCard({ ownerId }: { ownerId: string }) 
           {alreadyRequested && !send.isPending && !send.isError && !send.isSuccess &&
             <p className="text-sm text-muted-foreground">A send request was already made in this session. Only authoritative status can permit a new approval or a never-attempted-only resume.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={!canSend} onClick={() => setConfirmation("initial")}>{send.isPending && send.variables === "initial" ? "Starting send…" : "Send prize reminder"}</Button>
+            <Button size="sm" disabled={!canSend} onClick={() => setConfirmation("initial")}>{send.isPending && send.variables === "initial" ? "Starting send…" : config.sendLabel}</Button>
             {data && !data.canSend && <Button variant="outline" size="sm" disabled={!canResume} onClick={() => setConfirmation("resume")}>Resume never-attempted recipients</Button>}
             <Button variant="outline" size="sm" disabled={campaign.isFetching || send.isPending} onClick={() => campaign.refetch()}>
               {campaign.isFetching ? "Refreshing push status…" : "Refresh push status"}
@@ -205,7 +219,7 @@ export default function PrizePushReminderCard({ ownerId }: { ownerId: string }) 
       <Dialog open={confirmation !== null} onOpenChange={value => { if (!value && !send.isPending) setConfirmation(null); }}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{confirmation === "resume" ? "Resume never-attempted recipients?" : "Send prize phone reminder once?"}</DialogTitle>
+            <DialogTitle>{confirmation === "resume" ? "Resume never-attempted recipients?" : config.confirmTitle}</DialogTitle>
             <DialogDescription>{confirmation === "resume"
               ? `Explicitly resume only ${data?.counts.pending} users whose recipients have never been attempted, within the existing approval window. Unknown, attempting, accepted, rejected and skipped rows are not retried. This does not create a new audience or extend approval.`
               : `This explicitly starts a one-time push campaign for ${data?.eligibleUsers} users with ${data?.eligibleDevices} registered phone devices. It cannot be recalled. Permission and phone delivery are not guaranteed, and unknown outcomes must not be resent.`}</DialogDescription>

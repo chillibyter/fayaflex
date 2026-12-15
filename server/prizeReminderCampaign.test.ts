@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { DECEMBER_JOIN_DEFINITION, DECEMBER_JOIN_PUSH, decemberJoinBlock,
   PRIZE_REMINDER, PrizeReminderService, REMINDER_ATTEMPT_STALE_MS, aggregateReminderOutcome,
   eligibleReminderAudience, prizeReminderPayload, readReminderManifest, reminderChallengeBlock, reminderFingerprint,
   type ReminderAudienceRow, type ReminderCampaignRow, type ReminderChallenge, type ReminderDelivery,
@@ -84,7 +84,7 @@ function fixture(env = production, now = () => due) {
   const provider: ReminderProvider = {
     ready: () => true,
     async send(tokens, payload) {
-      assert.equal(payload, prizeReminderPayload);
+      assert.deepEqual(payload, prizeReminderPayload);
       submissions.push(...tokens.map(t => t.id));
       await new Promise(resolve => setTimeout(resolve, 1));
       return tokens.map(t => ({ deviceId: t.id, outcome: "accepted" }));
@@ -462,4 +462,20 @@ test("invalid durable snapshot requires explicit review rather than falling back
   await assert.rejects(service.send("owner", PRIZE_REMINDER.confirmation), /SNAPSHOT_INVALID_REVIEW_REQUIRED/);
   assert.equal(store.created, 1);
   assert.equal(submissions.length, 3);
+});
+test("December join invitation is open only while new entries are accepted", () => {
+  const december = {
+    id: DECEMBER_JOIN_PUSH.challengeId, status: "published", startDate: "2026-12-15", endDate: "2027-01-02",
+    timezone: "Africa/Johannesburg", teamPrizeCents: 200000, individualPrizeCents: 100000, finalizedAt: null,
+  };
+  assert.equal(decemberJoinBlock(december, new Date("2026-12-09T10:00:00Z")), null);
+  assert.equal(decemberJoinBlock(december, new Date("2026-12-20T10:00:00Z")), null, "late entry stays open after the start");
+  assert.equal(decemberJoinBlock(december, new Date("2027-01-02T21:59:59Z")), null);
+  assert.equal(decemberJoinBlock(december, new Date("2027-01-02T22:00:00Z")), "entries_closed");
+  assert.equal(decemberJoinBlock({ ...december, id: "other" }, new Date("2026-12-09T10:00:00Z")), "challenge_unavailable");
+  assert.equal(decemberJoinBlock({ ...december, status: "draft" }, new Date("2026-12-09T10:00:00Z")), "challenge_unavailable");
+  assert.equal(decemberJoinBlock({ ...december, finalizedAt: new Date() }, new Date("2026-12-09T10:00:00Z")), "challenge_unavailable");
+  assert.equal(DECEMBER_JOIN_DEFINITION.excludeEntrants, true);
+  assert.notEqual(DECEMBER_JOIN_DEFINITION.id, PRIZE_REMINDER.id);
+  assert.equal(DECEMBER_JOIN_DEFINITION.closesAt(december).toISOString(), "2027-01-02T22:00:00.000Z");
 });

@@ -103,6 +103,12 @@ async function setup(page: Page, options: Options = {}) {
         state.approvalExpiresAt = "2099-10-01T12:00:00.000Z";
         body = response();
       }
+    } else if (path.startsWith("/api/push-campaigns/december-join")) {
+      // The separate Summer Challenge invitation card must never send from these tests.
+      expect(route.request().method()).toBe("GET");
+      body = { campaignId: "december-2026-native-join-invite-v1", title: "Join the FayaFlex Summer Challenge", body: "Invite",
+        eligibleUsers: 0, eligibleDevices: 0, status: "production_only", counts: emptyCounts(), canSend: false,
+        canResumePending: false, approvalExpiresAt: null, blockedReason: "production_only" };
     } else if (path === "/api/email-campaigns/october-announcement") {
       body = {
         id: "october-announcement", subject: "October challenge",

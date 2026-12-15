@@ -7,7 +7,7 @@ import { challengePushCampaigns, challengePushDeliveries, emailCampaigns, emailC
 import { OCTOBER_CAMPAIGN, campaignEnabled, hashUnsubscribeToken, recoveryEligible, validUnsubscribeToken } from "./octoberCampaignDefinition";
 import { OCTOBER_PUSH, cancelOctoberPushCampaign, pushCampaignEnabled } from "./octoberPushCampaign";
 import { queueOctoberRetries, recoverOctoberRetries } from "./octoberCampaignRetry";
-import { prizeReminderService } from "./prizeReminderRuntime";
+import { decemberJoinPushService, prizeReminderService } from "./prizeReminderRuntime";
 import { prizeReminderHandler } from "./prizeReminderRoutes";
 import { normalizeSmtpCategory } from "../shared/campaignSmtp";
 
@@ -198,6 +198,8 @@ export function registerOctoberCampaignRoutes(app: Express) {
   const pushRouter = Router();
   pushRouter.get("/prize-reminder", isAuthenticated, octoberCampaignOwner, prizeReminderHandler(prizeReminderService));
   pushRouter.post("/prize-reminder/send", isAuthenticated, octoberCampaignOwner, prizeReminderHandler(prizeReminderService, true));
+  pushRouter.get("/december-join", isAuthenticated, octoberCampaignOwner, prizeReminderHandler(decemberJoinPushService));
+  pushRouter.post("/december-join/send", isAuthenticated, octoberCampaignOwner, prizeReminderHandler(decemberJoinPushService, true));
   pushRouter.get("/october-announcement", isAuthenticated, octoberCampaignOwner, wrap(async (_req, res) => {
     res.set("Cache-Control", "no-store");
     const enabled = pushCampaignEnabled();
