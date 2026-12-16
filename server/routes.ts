@@ -1298,10 +1298,12 @@ IMPORTANT RULES:
 7. Be encouraging but realistic about their activity level`;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        // gpt-4o-mini was retired by the AI provider; this is the current low-cost model.
+        model: "gpt-6-luna",
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object" },
-        max_tokens: 1024,
+        // Newer models need room for reasoning before the JSON answer.
+        max_completion_tokens: 4096,
       });
 
       const content = response.choices[0]?.message?.content;
