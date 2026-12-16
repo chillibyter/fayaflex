@@ -25,6 +25,8 @@ export interface Exercise {
   name: string;
   category: ExerciseCategory;
   image: string;
+  /** Optional short silent looping demo clip (served from /public). The image is its poster and fallback. */
+  video?: string;
   cues: string;
   muscleGroups: string[];
 }
@@ -35,6 +37,7 @@ export const exerciseCatalog: Record<ExerciseKey, Exercise> = {
     name: "Squats",
     category: "strength",
     image: squatImg,
+    video: "/exercise-clips/squat.mp4",
     cues: "Feet shoulder-width apart, push hips back, keep chest up",
     muscleGroups: ["quads", "glutes", "core"],
   },
@@ -83,6 +86,7 @@ export const exerciseCatalog: Record<ExerciseKey, Exercise> = {
     name: "Hamstring Stretch",
     category: "stretch",
     image: hamstringStretchImg,
+    video: "/exercise-clips/hamstring-stretch.mp4",
     cues: "Sit with legs extended, reach toward toes, keep back straight",
     muscleGroups: ["hamstrings", "lower back"],
   },

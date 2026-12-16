@@ -734,3 +734,31 @@ mtime_ms = 1796662579857
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/e72c178c-f824-419e-ade0-eaaf2e36a032/e9901a7e-a5de-4df6-903d-2256fe5c2d28"
 storage_version_token = "1796662585588259"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "6VKx5HRknWrqJNXqLzdKy"
+uri = "file://attached_assets/generated_videos/exercise-squat.mp4"
+type = "video"
+title = "Sample clip: Squats"
+description = "6-second looping demo, animated from the existing squat illustration."
+logical_id = "d8123ed6-2953-4e88-b666-06788e3ee502"
+content_hash = "sha256:c28c9e4010277cc2e830eb0ce18c50536078480a28691590e456f4463ee2fb4f"
+size = 495918
+mtime_ms = 1797449070800
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/d8123ed6-2953-4e88-b666-06788e3ee502/f4c90e04-6687-4460-a810-7a20486c33cb"
+storage_version_token = "1797449150288725"
+content_type = "video/mp4"
+
+[[outputs]]
+id = "E7LtMffT0QFdfUh3FTG6p"
+uri = "file://attached_assets/generated_videos/exercise-hamstring-stretch.mp4"
+type = "video"
+title = "Sample clip: Hamstring stretch"
+description = "6-second looping demo, animated from the existing hamstring stretch illustration."
+logical_id = "ff3ddf2a-4547-4f1b-9bb0-b0e1f38d09e0"
+content_hash = "sha256:d7c47028093744f404d9fda9786aaef5dcf6f62e7068f742f1e10043521de348"
+size = 925361
+mtime_ms = 1797449070996
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/ff3ddf2a-4547-4f1b-9bb0-b0e1f38d09e0/22fb4c8a-3cf2-4306-94ca-81c8cb3ea826"
+storage_version_token = "1797449150926672"
+content_type = "video/mp4"

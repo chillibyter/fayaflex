@@ -25,7 +25,31 @@ import yogaImg from "@assets/generated_images/yoga_workout_visual.png";
 import hiitImg from "@assets/generated_images/hiit_workout_visual.png";
 import swimmingImg from "@assets/generated_images/swimming_workout_visual.png";
 import walkingImg from "@assets/generated_images/walking_workout_visual.png";
-import { exerciseCatalog, type ExerciseKey } from "@/lib/exerciseCatalog";
+import { exerciseCatalog, type Exercise, type ExerciseKey } from "@/lib/exerciseCatalog";
+
+/** Plays the move's looping demo clip when there is one; the illustration is the poster and fallback. */
+function ExerciseMedia({ exercise }: { exercise: Exercise }) {
+  const [failed, setFailed] = useState(false);
+  const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!exercise.video || failed || reducedMotion) {
+    return <img src={exercise.image} alt={exercise.name} className="w-full h-full object-cover" />;
+  }
+  return (
+    <video
+      src={exercise.video}
+      poster={exercise.image}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-label={`${exercise.name} demonstration`}
+      className="w-full h-full object-cover"
+      onError={() => setFailed(true)}
+      data-testid={`exercise-video-${exercise.key}`}
+    />
+  );
+}
 
 type WorkoutType = "running" | "cycling" | "strength" | "yoga" | "hiit" | "swimming" | "walking";
 
@@ -263,11 +287,7 @@ export default function AICoach() {
                             data-testid={`exercise-card-${exercise.key}`}
                           >
                             <div className="aspect-square relative">
-                              <img 
-                                src={exerciseData.image} 
-                                alt={exerciseData.name}
-                                className="w-full h-full object-cover"
-                              />
+                              <ExerciseMedia exercise={exerciseData} />
                             </div>
                             <div className="p-2 space-y-1">
                               <p className="text-xs font-semibold truncate">{exerciseData.name}</p>
