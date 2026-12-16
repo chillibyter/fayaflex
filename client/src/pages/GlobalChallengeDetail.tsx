@@ -70,6 +70,13 @@ export default function GlobalChallengeDetail() {
   const list = useGlobalChallenges();
   const action = useGlobalChallengeAction();
   const challenge = detail.data?.challenge;
+  // Invitation pushes open "#join": bring the entry card into view once the challenge has loaded.
+  const challengeLoaded = !!challenge;
+  useEffect(() => {
+    if (!challengeLoaded || window.location.hash !== "#join") return;
+    const frame = requestAnimationFrame(() => document.getElementById("join")?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [id, challengeLoaded]);
   useEffect(() => {
     setTeamId(detail.data?.entry?.teamId ?? "individual");
   }, [id, detail.data?.entry?.teamId]);
@@ -234,7 +241,7 @@ export default function GlobalChallengeDetail() {
     <>
     <ChallengeExperience detail={detail.data}
       viewToggle={viewToggle} eligibility={eligibility} allocation={null} owner={owner}>
-      <Card className="fi-card fi-action fi-entry-card" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
+      <Card id="join" className="fi-card fi-action fi-entry-card scroll-mt-4" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
         {entry && <p className="text-sm">You're entered{entry.teamId ? ` with ${teams.data?.find(t => t.id === entry.teamId)?.name ?? "your team"}` : " as an individual"}. {canChange ? `You can change your team or withdraw ${registrationText}.` : "Your registered choice is locked."}</p>}
         {entryFeedback && <p role={entryFeedback.kind === "error" ? "alert" : "status"} className={`text-sm ${entryFeedback.kind === "error" ? "text-destructive" : "font-medium"}`}>{entryFeedback.message}</p>}
         {pendingEntry && <p role="status" className="text-sm text-muted-foreground">{pendingEntry === "enter" ? "Submitting your entry…" : pendingEntry === "update" ? "Saving your team choice…" : "Withdrawing your entry…"} Please wait for confirmation.</p>}

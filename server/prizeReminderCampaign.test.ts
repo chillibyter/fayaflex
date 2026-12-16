@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DECEMBER_JOIN_DEFINITION, DECEMBER_JOIN_PUSH, decemberJoinBlock,
+import { DECEMBER_JOIN_DEFINITION, DECEMBER_JOIN_PUSH, decemberJoinBlock, reminderPayload,
   PRIZE_REMINDER, PrizeReminderService, REMINDER_ATTEMPT_STALE_MS, aggregateReminderOutcome,
   eligibleReminderAudience, prizeReminderPayload, readReminderManifest, reminderChallengeBlock, reminderFingerprint,
   type ReminderAudienceRow, type ReminderCampaignRow, type ReminderChallenge, type ReminderDelivery,
   type ReminderDeliveryStatus, type ReminderOwner, type ReminderProvider, type ReminderRepository, type ReminderSession,
 } from "./prizeReminderCampaign";
 import type { PrizeEligibility } from "../shared/globalChallenge";
+import { pushDestination } from "../client/src/lib/pushDestination";
 
 const due = new Date("2026-10-01T10:00:00Z");
 const production = { NODE_ENV: "production" };
@@ -476,6 +477,8 @@ test("December join invitation is open only while new entries are accepted", () 
   assert.equal(decemberJoinBlock({ ...december, status: "draft" }, new Date("2026-12-09T10:00:00Z")), "challenge_unavailable");
   assert.equal(decemberJoinBlock({ ...december, finalizedAt: new Date() }, new Date("2026-12-09T10:00:00Z")), "challenge_unavailable");
   assert.equal(DECEMBER_JOIN_DEFINITION.excludeEntrants, true);
+  assert.equal(reminderPayload(DECEMBER_JOIN_DEFINITION).url, `/global-challenges/${DECEMBER_JOIN_PUSH.challengeId}#join`);
+  assert.equal(pushDestination(reminderPayload(DECEMBER_JOIN_DEFINITION).url), `/global-challenges/${DECEMBER_JOIN_PUSH.challengeId}#join`);
   assert.notEqual(DECEMBER_JOIN_DEFINITION.id, PRIZE_REMINDER.id);
   assert.equal(DECEMBER_JOIN_DEFINITION.closesAt(december).toISOString(), "2027-01-02T22:00:00.000Z");
 });

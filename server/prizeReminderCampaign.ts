@@ -19,17 +19,17 @@ export const PRIZE_REMINDER = {
  * campaign ledger row (by id), audience rules and send window.
  */
 export interface ReminderDefinition {
-  id: string; challengeId: string; title: string; body: string; confirmation: string;
+  id: string; challengeId: string; title: string; body: string; confirmation: string; anchor?: string;
   /** Skip people who have already entered the challenge (checked again before each send). */
   excludeEntrants: boolean;
   block(challenge: ReminderChallenge | undefined, eligibility: PrizeEligibility | undefined, now: Date): string | null;
   /** The approval window never extends past this moment. */
   closesAt(challenge: ReminderChallenge): Date;
 }
-export function reminderPayload(def: Pick<ReminderDefinition, "id" | "challengeId" | "title" | "body">): PushPayload {
+export function reminderPayload(def: Pick<ReminderDefinition, "id" | "challengeId" | "title" | "body"> & { anchor?: string }): PushPayload {
   return {
     type: "challengeAnnouncement", title: def.title, body: def.body,
-    url: `/global-challenges/${def.challengeId}`,
+    url: `/global-challenges/${def.challengeId}${def.anchor ? `#${def.anchor}` : ""}`,
     data: { challengeId: def.challengeId, campaignId: def.id },
   };
 }
@@ -135,6 +135,8 @@ export const DECEMBER_JOIN_PUSH = {
   title: "Join the FayaFlex Summer Challenge",
   body: "15 Dec – 2 Jan. Win R1,000 on your own or R2,000 with your team. Join any time before it ends – every challenge day counts!",
   confirmation: "SEND_DECEMBER_JOIN_INVITE",
+  /** Tapping the notification opens the challenge's entry ("join") card. */
+  anchor: "join",
 } as const;
 export function decemberJoinBlock(challenge: ReminderChallenge | undefined, now: Date): string | null {
   if (!challenge || !isDecemberChallenge(challenge) || challenge.status !== "published" || challenge.finalizedAt ||
