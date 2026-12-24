@@ -762,3 +762,31 @@ mtime_ms = 1797449070996
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/ff3ddf2a-4547-4f1b-9bb0-b0e1f38d09e0/22fb4c8a-3cf2-4306-94ca-81c8cb3ea826"
 storage_version_token = "1797449150926672"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "hZClSiqZvd3hyc6u-xTJG"
+uri = "file://.local/outputs/fayaflex-auth.chart.html"
+type = "text"
+title = "Google recorded 17 starts and no completions"
+description = "Recorded authentication events by method. Eight of nine visits with Google failures later completed another way."
+logical_id = "fdc27572-1a9f-42c5-ba9c-5a3e6ea502cc"
+content_hash = "sha256:e26ca3fc4c27be3c8db6e6fa9b80e3ebe358fb18f402e39c7856094b50595bc5"
+size = 2781
+mtime_ms = 1798090219416
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/fdc27572-1a9f-42c5-ba9c-5a3e6ea502cc/a869b900-ceb7-4713-9f38-9f654e31c1a1"
+storage_version_token = "1798090219890050"
+content_type = "text/html;profile=replit-chart"
+
+[[outputs]]
+id = "sWNix0FBvb3daTiTHizHM"
+uri = "file://.local/outputs/FayaFlex-Journeys-Dec2026.pptx"
+type = "slides"
+title = "FayaFlex user journey report | December 2026"
+description = "16 slides covering access, activation, health sync, challenges, team engagement, repeat activity and the full event inventory."
+logical_id = "110ae22a-469d-4ac2-bcc3-b6be0401bb89"
+content_hash = "sha256:93ddda8a3404c81a716e67ea478c06ca384cc662217963f3fb4722fa80bc283a"
+size = 386900
+mtime_ms = 1798090310260
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/110ae22a-469d-4ac2-bcc3-b6be0401bb89/5f0e1af3-d788-49df-8d29-4adc73cca4f3"
+storage_version_token = "1798090317980143"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
