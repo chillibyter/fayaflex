@@ -1,3 +1,4 @@
+import { GOOGLE_WEB_CLIENT_ID } from "../shared/googleOAuth";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Express, RequestHandler } from "express";
@@ -18,7 +19,7 @@ import { sendPasswordResetEmail } from "./emailService";
 // web) and the iOS client (used by the native Capacitor Google Auth plugin).
 // Google's iOS SDK issues idTokens whose `aud` is the iOS client ID even
 // when a serverClientID is supplied, so the server must accept either.
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID?.trim() || process.env.VITE_GOOGLE_CLIENT_ID?.trim() || GOOGLE_WEB_CLIENT_ID;
 const GOOGLE_IOS_CLIENT_ID = "389653262932-j2dt5jj7emlf972jtqqv8t6i5jdrt7oe.apps.googleusercontent.com";
 const GOOGLE_AUDIENCES = Array.from(
   new Set([GOOGLE_CLIENT_ID, GOOGLE_IOS_CLIENT_ID].filter(Boolean)),
@@ -469,9 +470,6 @@ export function setupAuth(app: Express) {
           lastName: payload.family_name ?? undefined,
           profileImageUrl: payload.picture ?? undefined,
         });
-        console.log(`[Auth] Google sign-in created new user: ${username} <${email}>`);
-      } else {
-        console.log(`[Auth] Google sign-in matched existing user: ${user.username} <${email}>`);
       }
       req.login(user, (err) => {
         if (err) {
@@ -488,7 +486,7 @@ export function setupAuth(app: Express) {
         });
       });
     } catch (error: any) {
-      console.error("[Auth] Google sign-in error:", error?.message || error);
+      console.error("[Auth] Google sign-in failed during verification or account lookup");
       const msg = String(error?.message || "");
       if (msg.toLowerCase().includes("token used too late") || msg.toLowerCase().includes("invalid token")) {
         return res.status(401).json({ message: "Google sign-in expired. Please try again." });

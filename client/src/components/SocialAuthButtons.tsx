@@ -1,3 +1,4 @@
+import { GOOGLE_WEB_CLIENT_ID } from "@shared/googleOAuth";
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ declare global {
   }
 }
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || GOOGLE_WEB_CLIENT_ID;
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
 // The web Apple Service ID (NOT the iOS bundle ID). This must match the
@@ -72,7 +73,7 @@ function loadGoogleIdentityScript(): Promise<void> {
     s.async = true;
     s.defer = true;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error("Failed to load Google sign-in"));
+    s.onerror = () => { s.remove(); gsiLoadingPromise = null; reject(new Error("Failed to load Google sign-in")); };
     document.head.appendChild(s);
   });
   return gsiLoadingPromise;
@@ -97,7 +98,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   const [googleReady, setGoogleReady] = useState(isNativePlatform);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [appleBusy, setAppleBusy] = useState(false);
-  const initializedRef = useRef(false);
+  const googleButton = useRef<HTMLDivElement>(null);
   const attemptRef = useRef<SocialAttempt | null>(null);
   const intentRef = useRef(mode);
   intentRef.current = mode;
@@ -107,7 +108,13 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   const verb = "Continue with";
 
   function beginAttempt(method: SocialMethod) {
-    if (attemptRef.current && !attemptRef.current.settled) return false;
+    const previous = attemptRef.current;
+    // GIS popup close has no callback. A fresh click can replace an abandoned
+    // browser chooser, but must never interrupt an exchange in progress.
+    if (previous && !previous.settled) {
+      if (isNativePlatform || previous.method !== "google" || previous.processing) return false;
+      finishAttempt("google", "cancelled");
+    }
     attemptRef.current = { method, intent: intentRef.current, processing: false, settled: false };
     trackEvent("auth_started", { method, intent: intentRef.current });
     return true;
@@ -129,29 +136,34 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   // Capacitor plugin instead, which we initialize lazily on first tap.
   useEffect(() => {
     if (isNativePlatform) return;
-    if (!GOOGLE_CLIENT_ID) return;
+    const timeout = setTimeout(() => setGoogleUnavailable(true), 12000);
     let cancelled = false;
     loadGoogleIdentityScript()
       .then(() => {
         if (cancelled) return;
-        if (!window.google?.accounts?.id) return;
-        if (initializedRef.current) {
-          setGoogleReady(true);
-          return;
-        }
+        const container = googleButton.current;
+        if (!container || !window.google?.accounts?.id) throw new Error("Google SDK unavailable");
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
-          callback: handleGoogleCredential,
+          callback: (response: { credential?: string }) => { if (!cancelled) void handleGoogleCredential(response); },
           ux_mode: "popup",
           auto_select: false,
         });
-        initializedRef.current = true;
+        // A user-initiated sign-in button works even when One Tap is suppressed.
+        window.google.accounts.id.renderButton(container, {
+          type: "standard", text: "continue_with", size: "large", theme: "outline",
+          width: Math.min(400, container.clientWidth || 300),
+          click_listener: () => { if (!cancelled) beginAttempt("google"); },
+        });
+        clearTimeout(timeout);
+        setGoogleUnavailable(false);
         setGoogleReady(true);
       })
       .catch(() => {
         if (!cancelled) setGoogleUnavailable(true);
       });
     return () => {
+      clearTimeout(timeout);
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,6 +190,8 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
   }
 
   async function handleGoogleCredential(response: { credential?: string }) {
+    // Some browsers deliver the credential without a click notification.
+    if (!attemptRef.current) beginAttempt("google");
     const attempt = attemptRef.current;
     if (!attempt || attempt.method !== "google" || attempt.settled || attempt.processing) return;
     if (!response?.credential) {
@@ -191,6 +205,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
       return;
     }
     attempt.processing = true;
+    setGoogleBusy(true);
     try {
       await postSocialLogin("google", "/api/auth/google", { idToken: response.credential });
     } catch (err: any) {
@@ -239,39 +254,6 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
       return;
     }
 
-    // Web path — Google Identity Services prompt.
-    if (!googleReady || !window.google?.accounts?.id) {
-      finishAttempt("google", "failed");
-      setGoogleBusy(false);
-      toast({ title: "Google sign-in unavailable", description: "Please sign in with your password or try again later." });
-      return;
-    }
-    try {
-      window.google.accounts.id.prompt((notification: any) => {
-        if (attemptRef.current !== attempt || attempt?.settled) return;
-        // Google can dismiss its prompt when it delivers a credential. That
-        // is not a cancellation; the backend exchange owns the outcome.
-        if (attemptRef.current?.processing
-          || notification?.getDismissedReason?.() === "credential_returned") return;
-        if (
-          notification?.isNotDisplayed?.() ||
-          notification?.isSkippedMoment?.() ||
-          notification?.isDismissedMoment?.()
-        ) {
-          const reason = notification?.getSkippedReason?.() || notification?.getDismissedReason?.();
-          const cancelled = ["user_cancel", "tap_outside", "cancel_called"].includes(reason);
-          finishAttempt("google", cancelled ? "cancelled" : "failed");
-          setGoogleBusy(false);
-          if (!cancelled) {
-            toast({ title: "Google sign-in unavailable", description: "Try again or use your password to continue." });
-          }
-        }
-      });
-    } catch {
-      finishAttempt("google", "failed");
-      setGoogleBusy(false);
-      toast({ title: "Google sign-in failed", description: "Try again or sign in with your password.", variant: "destructive" });
-    }
   }
 
   async function startAppleSignIn() {
@@ -359,19 +341,14 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
     }
   }
 
-  // On native, we always render the buttons. On web, hide the entire block
-  // if Google isn't configured (the Apple-on-web path also requires extra
-  // setup, so there's nothing functional to show).
-  if (!isNativePlatform && !GOOGLE_CLIENT_ID) return null;
-
   return (
     <div className="space-y-2" data-testid="social-auth-buttons">
-      <Button
+      {isNativePlatform ? <Button
         type="button"
         variant="outline"
         className="w-full gap-2 rounded-[10px] border-gray-300 dark:border-gray-700"
         onClick={startGoogleSignIn}
-        disabled={(!googleReady && !isNativePlatform) || googleBusy || appleBusy}
+        disabled={googleBusy || appleBusy}
         data-testid="button-google-signin"
       >
         {googleBusy ? (
@@ -380,7 +357,14 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
           <SiGoogle className="w-4 h-4" />
         )}
         {googleBusy ? "Signing in..." : `${verb} Google`}
-      </Button>
+      </Button> : (
+        <div hidden={googleUnavailable}>
+          <div ref={googleButton} className={googleBusy || appleBusy ? "hidden" : "flex w-full justify-center"} />
+          {(!googleReady || googleBusy) && <p className="text-xs text-muted-foreground" role="status">
+            {googleBusy ? "Signing in…" : "Loading Google sign-in…"}
+          </p>}
+        </div>
+      )}
 
       {showAppleButton && (
         <Button

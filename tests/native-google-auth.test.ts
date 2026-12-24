@@ -18,6 +18,7 @@ test("Android initializes before sign-in with a trimmed client ID", async () => 
     async initialize(options) {
       calls.push("initialize");
       assert.equal(options.clientId, clientId);
+      assert.equal(options.grantOfflineAccess, false);
     },
     async signIn(options) {
       calls.push("signIn");
@@ -49,4 +50,16 @@ test("sign-in cancellation is propagated for the existing cancellation UI", asyn
     async initialize() {},
     async signIn() { throw cancellation; },
   })), error => error === cancellation);
+});
+
+
+test("Firebase Web client is available without environment overrides", async () => {
+  const { GOOGLE_WEB_CLIENT_ID } = await import("../shared/googleOAuth");
+  assert.match(GOOGLE_WEB_CLIENT_ID, /^389653262932-[\w-]+\.apps\.googleusercontent\.com$/);
+  const fs = await import("node:fs");
+  if (fs.existsSync("android/app/google-services.json")) {
+    const firebase = JSON.parse(fs.readFileSync("android/app/google-services.json", "utf8"));
+    const app = firebase.client.find((c: any) => c.client_info.android_client_info.package_name === "com.FayaFlex.App");
+    assert.ok(app.oauth_client.some((c: any) => c.client_type === 3 && c.client_id === GOOGLE_WEB_CLIENT_ID));
+  }
 });

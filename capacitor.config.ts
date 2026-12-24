@@ -1,9 +1,10 @@
+import { GOOGLE_WEB_CLIENT_ID } from "./shared/googleOAuth";
 import type { CapacitorConfig } from '@capacitor/cli';
 
 // A Web OAuth client ID, not the iOS client ID. No guessed fallback.
 const googleWebClientId = process.env.VITE_GOOGLE_CLIENT_ID?.trim()
   || process.env.GOOGLE_CLIENT_ID?.trim()
-  || undefined;
+  || GOOGLE_WEB_CLIENT_ID;
 
 const config: CapacitorConfig = {
   appId: 'com.fayaflex.app',
@@ -57,7 +58,7 @@ const config: CapacitorConfig = {
       // Android's plugin reads clientId; iOS reads serverClientId.
       clientId: googleWebClientId,
       serverClientId: googleWebClientId,
-      forceCodeForRefreshToken: true,
+      forceCodeForRefreshToken: false,
     },
   },
 };

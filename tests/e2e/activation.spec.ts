@@ -6,7 +6,6 @@ declare global {
   interface Window {
     __journeyEvents: JourneyEvent[];
     __googleCredential: (response: { credential?: string }) => Promise<void>;
-    __googlePrompt: (notification: unknown) => void;
     __appleOutcome: "cancel" | "complete";
   }
 }
@@ -278,8 +277,13 @@ async function mockSocialSdks(page: Page) {
             initialize({ callback }: { callback: Window["__googleCredential"] }) {
               window.__googleCredential = callback;
             },
-            prompt(callback: Window["__googlePrompt"]) {
-              window.__googlePrompt = callback;
+            renderButton(container: HTMLElement, options: { click_listener: () => void }) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.dataset.testid = "button-google-signin";
+              button.textContent = "Continue with Google";
+              button.onclick = options.click_listener;
+              container.replaceChildren(button);
             },
           },
         },
@@ -1171,19 +1175,12 @@ test("Google signup intent can complete an existing account without duplicate ca
   await mockSocialSdks(page);
   await bypassTutorialAndProfile(page, String(state.user.id));
   await page.goto("/auth");
-  // If this deployment does not configure Google, the production component
-  // intentionally hides its social block. Report that boundary as skipped.
   await expect(page.getByTestId("button-login")).toBeVisible();
-  test.skip(await page.getByTestId("social-auth-buttons").count() === 0, "Google client ID is not configured");
   await expect(page.getByTestId("button-google-signin")).toBeEnabled();
   await page.getByTestId("button-switch-to-signup").click();
   await expect(page.getByTestId("social-auth-buttons")).toContainText("sign in to an existing one");
   await page.getByTestId("button-google-signin").click();
   await page.evaluate(() => {
-    window.__googlePrompt({
-      isDismissedMoment: () => true,
-      getDismissedReason: () => "credential_returned",
-    });
     void window.__googleCredential({ credential: "private-google-credential" });
     void window.__googleCredential({ credential: "private-google-credential" });
   });
@@ -1201,23 +1198,18 @@ test("Google signup intent can complete an existing account without duplicate ca
   expect(await journeyEvents(page, "auth_failed")).toEqual([]);
 });
 
-test("Google user dismissal is distinct from unavailable-provider failure", async ({ page }) => {
+test("Google popup retry after dismissal is distinct from missing credentials", async ({ page }) => {
   const state = emptyActivationState({ authenticated: false });
   await mockActivationApi(page, state);
   await mockSocialSdks(page);
   await page.goto("/auth");
   await expect(page.getByTestId("button-login")).toBeVisible();
-  test.skip(await page.getByTestId("social-auth-buttons").count() === 0, "Google client ID is not configured");
   await expect(page.getByTestId("button-google-signin")).toBeEnabled();
   await page.getByTestId("button-google-signin").click();
-  await page.evaluate(() => {
-    const dismissal = { isSkippedMoment: () => true, getSkippedReason: () => "user_cancel" };
-    window.__googlePrompt(dismissal);
-    window.__googlePrompt(dismissal);
-  });
+  // Closing the Google popup sends no callback. A second click must work.
   await expect(page.getByTestId("button-google-signin")).toBeEnabled();
   await page.getByTestId("button-google-signin").click();
-  await page.evaluate(() => window.__googlePrompt({ isNotDisplayed: () => true }));
+  await page.evaluate(() => window.__googleCredential({}));
   await expect(page.getByTestId("button-google-signin")).toBeEnabled();
   expect(await journeyEvents(page, "auth_cancelled")).toEqual([
     { name: "auth_cancelled", data: { method: "google", intent: "login" } },
@@ -1236,7 +1228,6 @@ test("Google backend failure does not complete or become a cancellation", async 
   await mockSocialSdks(page);
   await page.goto("/auth");
   await expect(page.getByTestId("button-login")).toBeVisible();
-  test.skip(await page.getByTestId("social-auth-buttons").count() === 0, "Google client ID is not configured");
   await expect(page.getByTestId("button-google-signin")).toBeEnabled();
   await page.getByTestId("button-google-signin").click();
   await page.evaluate(() => window.__googleCredential({ credential: "private-google-credential" }));

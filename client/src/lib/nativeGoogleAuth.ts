@@ -20,7 +20,7 @@ export async function signInWithNativeGoogle(
     await plugin.initialize({
       clientId,
       scopes: ["profile", "email"],
-      grantOfflineAccess: true,
+      grantOfflineAccess: false,
     });
   }
   // iOS initializes from its plist; its patched signIn requires serverClientId.
