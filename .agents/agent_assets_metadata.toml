@@ -1070,3 +1070,17 @@ mtime_ms = 1798310521097
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/435713fc-d2fb-4f3a-8695-e714e81efbc5/b033b18b-0280-4c19-a041-bbe48d59d5e5"
 storage_version_token = "1798310539097750"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "yRenpqxcuM_0AzCmX0fDf"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot05.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Scene 5: Fine. One block."
+description = "Cream trainers by the door · 4-second silent take · 1080 × 1920 MP4"
+logical_id = "22504fc5-aa1c-4feb-9bf2-76da8c8c3b23"
+content_hash = "sha256:503b6e314a23652a45d190a454ce78a3b345afc19d56aff7bb083d74790e9fea"
+size = 5021088
+mtime_ms = 1798313705555
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/22504fc5-aa1c-4feb-9bf2-76da8c8c3b23/d162c69d-e294-42fe-8225-1d205a46ed69"
+storage_version_token = "1798313724967038"
+content_type = "video/mp4"
