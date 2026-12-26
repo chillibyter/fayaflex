@@ -1098,3 +1098,17 @@ mtime_ms = 1798313875239
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/59a59106-c546-474b-9a20-061949f0986b/534bafea-a88e-45ab-8ed1-a48bb1b8d5f6"
 storage_version_token = "1798313892098692"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "Ry6EXrmGmvYvep3NTAKjs"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot07.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Scene 7: Sam’s reply"
+description = "Full four-second take · 1080 × 1920 · silent MP4 for review"
+logical_id = "ea9da45a-67e8-4ca8-bec3-d5ebd623d2b3"
+content_hash = "sha256:f496c64dedeb719ce34c8b6c0435bf0a74be3f704fc127bb84aae717998ab677"
+size = 4806114
+mtime_ms = 1798314089552
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/ea9da45a-67e8-4ca8-bec3-d5ebd623d2b3/71bc83fc-0498-422e-97f8-87aff69d8a5d"
+storage_version_token = "1798314120352855"
+content_type = "video/mp4"
