@@ -809,14 +809,14 @@ content_type = "text/markdown"
 id = "9ugEvdNutf9KYkosxOMq4"
 uri = "file://attached_assets/FayaFlex-January-2027.docx"
 type = "word_document"
-title = "FayaFlex | Your Turn — January 2027 campaign workbook"
-description = "Editable Word document with 17 numbered releases, all three scripts, captions, approval steps and measurement."
+title = "Your Turn · Updated campaign workbook"
+description = "Step 01 recorded as awaiting feedback, 26 December 2026."
 logical_id = "24a90042-8fc1-4f68-a6fb-5dd33fb5a54b"
-content_hash = "sha256:5b3d8f95ef354ab99f68775872bee82238c278f03618f4ea7cdbfaf4edd251c1"
-size = 10244
-mtime_ms = 1798298502356
-storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/24a90042-8fc1-4f68-a6fb-5dd33fb5a54b/2528cee0-c391-4528-ba6f-75cca2ac72c1"
-storage_version_token = "1798298509837013"
+content_hash = "sha256:57fd2dc0903fe8a915724209eb42a24d4c04cd8d58da0b7ef5bb06c80eba3229"
+size = 10267
+mtime_ms = 1798298605811
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/24a90042-8fc1-4f68-a6fb-5dd33fb5a54b/2310f657-1077-455e-82c4-3934d62d4a0b"
+storage_version_token = "1798298613125493"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 [[outputs]]
@@ -831,4 +831,18 @@ size = 20046
 mtime_ms = 1798298502275
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f2457405-1bdd-4ed8-a628-76f01752193e/e1c9d05c-9c1c-401c-a33c-00d2ee33e67b"
 storage_version_token = "1798298510534302"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "luJEja7f5DLB2j6yi2e5C"
+uri = "file://docs/fayaflex-01-monday-friend.md"
+type = "text"
+title = "Step 01 · Who’s your Monday friend?"
+description = "Draft 1 • Copy, layout and captions for review. No artwork or release approval."
+logical_id = "81c84908-6e18-4c60-b45e-a87cd9375f50"
+content_hash = "sha256:f59756634ca8185f98527abf1c08ef5fc5a4c50462c0e5782262dfd892ed6978"
+size = 2496
+mtime_ms = 1798298597941
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/81c84908-6e18-4c60-b45e-a87cd9375f50/edd935d7-d50f-456f-a6da-e21e8786a51e"
+storage_version_token = "1798298612417933"
 content_type = "text/markdown"
