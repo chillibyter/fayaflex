@@ -930,3 +930,45 @@ mtime_ms = 1768902957749
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/61d93d6c-3676-44c5-950d-50e6b0b4d939/622926d8-5f75-4fe9-b140-1e6625b783b6"
 storage_version_token = "1798301157199407"
 content_type = "image/png"
+
+[[outputs]]
+id = "LsTta9aEC--FHWJO9vAHX"
+uri = "file://attached_assets/FayaFlex-Monday-Feed.png"
+type = "image"
+title = "Who’s your Monday friend? • Feed poster"
+description = "1080 × 1350 • Instagram and Facebook"
+logical_id = "680b887a-5e6e-410f-8a57-627866a34f8e"
+content_hash = "sha256:0fec6e3b9d21b66032573cbda9565f10c6f141b64c795c7e313cc22f298828af"
+size = 1683558
+mtime_ms = 1798301442573
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/680b887a-5e6e-410f-8a57-627866a34f8e/5ec5309c-657f-4144-a016-0639e802a5eb"
+storage_version_token = "1798301453644418"
+content_type = "image/png"
+
+[[outputs]]
+id = "BD1DIVu8HMTOvsIsLQ3m1"
+uri = "file://attached_assets/FayaFlex-Monday-Story.png"
+type = "image"
+title = "Who’s your Monday friend? • Story"
+description = "1080 × 1920 • Space below the invitation for the Link sticker"
+logical_id = "e47d7a2f-4f0d-45ad-8660-4c923289393e"
+content_hash = "sha256:3cc1d73b279b1d4f06cac94fe442b76c1bf6263d17ae18c287c8ec7a4451b078"
+size = 1806519
+mtime_ms = 1798301444989
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/e47d7a2f-4f0d-45ad-8660-4c923289393e/54ccf8a3-df67-4d7f-8867-d83262999dd9"
+storage_version_token = "1798301454332941"
+content_type = "image/png"
+
+[[outputs]]
+id = "K3tLqfDHuSU9pm2fBfZRI"
+uri = "file://attached_assets/FayaFlex-Monday-Poster.pdf"
+type = "pdf"
+title = "FayaFlex • Clickable campaign poster"
+description = "The Join FayaFlex button opens https://fayaflex.com/auth"
+logical_id = "452281e1-b9ee-41b5-88a5-ebfe7b0a9ed6"
+content_hash = "sha256:fea2484f75e3e15e27276d8c56c17956fe753ac75a2f5f6a3d7fab74b1deca34"
+size = 3223109
+mtime_ms = 1798301443741
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/452281e1-b9ee-41b5-88a5-ebfe7b0a9ed6/bb25436f-9a35-42e6-beac-f45de6933f9a"
+storage_version_token = "1798301455232082"
+content_type = "application/pdf"
