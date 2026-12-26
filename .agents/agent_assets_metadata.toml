@@ -1196,3 +1196,57 @@ mtime_ms = 1798315505520
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/94435e7b-f1c7-4cd0-ad60-24d632658a74/70300d14-4f51-4889-bef9-b9968eb5e104"
 storage_version_token = "1798315513719672"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "9kzteHRuAe7lBEeWKhOZj"
+uri = "file://attached_assets/generated_audio/reel01-lace.mp3"
+type = "audio"
+title = "reel01 lace"
+description = "Generated sound effect: Single dry shoelace tug pulled quickly through sneaker eyelets, close-up foley, fabric friction, no music, no voices"
+logical_id = "b80459e5-fe1b-48c4-8864-908f4aa12c78"
+
+[[outputs]]
+id = "lEtWMtFvbUAjU5qC8N3_O"
+uri = "file://attached_assets/generated_audio/reel01-crowd.mp3"
+type = "audio"
+title = "reel01 crowd"
+description = "Generated sound effect: Outdoor marathon finish line crowd cheering and applauding, joyful, natural open-air ambience, no intelligible speech, no music"
+logical_id = "e198760d-4a0b-4daa-9c6d-b00169c1abc9"
+
+[[outputs]]
+id = "Z-azwbT7fOlYhPj8A3vm3"
+uri = "file://attached_assets/generated_audio/reel01-gate.mp3"
+type = "audio"
+title = "reel01 gate"
+description = "Generated sound effect: Garden gate metal latch clicking open once, close-up outdoor foley, crisp, no music, no voices"
+logical_id = "e200835b-2f0b-4e10-b76c-f1d124f2dbe4"
+
+[[outputs]]
+id = "ACJ5qZ3IIL9aboE3HPNj8"
+uri = "file://attached_assets/generated_audio/reel01-steps.mp3"
+type = "audio"
+title = "reel01 steps"
+description = "Generated sound effect: Relaxed walking pace sneaker footsteps on outdoor pavement, soft rubber soles, steady natural rhythm, close foley, no music, no voices"
+logical_id = "308d5880-4eeb-4523-862a-34c1762964fe"
+
+[[outputs]]
+id = "9mCBcKYrUdO8BCBXpUkkY"
+uri = "file://attached_assets/generated_audio/reel01-music.mp3"
+type = "audio"
+title = "reel01 music"
+description = "Generated music: Original light, warm South African amapiano instrumental at 112 BPM. Groove starts immediately on the first beat with no intro. Syncopated log drum bassline, airy swung shakers, play…"
+logical_id = "2d4548b8-09c0-40cd-974a-f4b0db2c98f9"
+
+[[outputs]]
+id = "uyComGElIL0ycbHRUDqOD"
+uri = "file://attached_assets/FayaFlex-Reel01-Amapiano.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • The walk that got me moving"
+description = "Full soundtrack preview · 24 seconds · 1080 × 1920 MP4 · stereo audio and captions"
+logical_id = "f186aef2-5045-47a9-b7f3-0095139fa262"
+content_hash = "sha256:7e4c8d4e45d6aefc0d511508ee624313c35d3d0deab3ed067271b79ecffff7df"
+size = 34291080
+mtime_ms = 1798315809016
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f186aef2-5045-47a9-b7f3-0095139fa262/89707803-b771-4d60-8ec5-bd1babf2a7ee"
+storage_version_token = "1798315817781072"
+content_type = "video/mp4"
