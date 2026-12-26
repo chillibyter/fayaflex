@@ -12,6 +12,6 @@ For Your Turn, the owner rejected the cartoon-style illustration and endorsed ph
 **Why:** The illustrated treatment did not meet their quality expectations.
 **How to apply:** Do not reuse the cartoon Story as a style reference. Use the photographic Pulse direction for subsequent assets, confirming each item separately.
 
-Campaign posters must visibly use FayaFlex branding, the Pulse design system and an actionable click path.
-**Why:** The owner rejected generic creative that offered no clickable route into FayaFlex.
+Campaign posters must visibly use FayaFlex branding, the Pulse design system and a clear **Download FayaFlex** call to action with App Store and Google Play badges on the closing creative.
+**Why:** The owner explicitly prioritised app downloads over sharing on both the Reel and carousel.
 **How to apply:** Give the real logo, typography and colour direction plus native link instructions per placement; never treat an image as a working button.

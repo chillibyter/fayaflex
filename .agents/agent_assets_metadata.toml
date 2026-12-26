@@ -1292,3 +1292,17 @@ mtime_ms = 1798316223944
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/36a1bcb2-03ae-4597-93c3-f07a058459e9/e3495034-5021-4f16-bcdc-10a66430bb7d"
 storage_version_token = "1798316244646753"
 content_type = "image/png"
+
+[[outputs]]
+id = "O1JTgrT9r5fdl2bHtx4ag"
+uri = "file://attached_assets/FayaFlex-Pledge-Slide02-Download.png"
+type = "image"
+title = "Slide 2 • Download FayaFlex"
+description = "Revised Instagram and Facebook carousel artwork · 1080 × 1350 PNG"
+logical_id = "70e1a5a6-be04-4700-8a1c-e21e7ddffc84"
+content_hash = "sha256:1f3aa5e7ce1936c91bda0e634f1e124db0edfb2dd1d72abcbb502412b0c7c2ec"
+size = 1541516
+mtime_ms = 1798316309328
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/70e1a5a6-be04-4700-8a1c-e21e7ddffc84/79ce1a65-22a2-4d3a-8abc-a9cedc194ee3"
+storage_version_token = "1798316324900777"
+content_type = "image/png"
