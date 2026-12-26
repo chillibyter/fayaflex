@@ -1376,3 +1376,17 @@ mtime_ms = 1798317731437
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/cb07af55-1ea4-4433-9d4e-19853b089648/8c9f0e77-168a-4c5f-b1b0-a8bac30d9b98"
 storage_version_token = "1798317738747739"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "k-bNsoBNt9h64oAYJwwq6"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel02-Shot03.mp4"
+type = "video"
+title = "Reel 2 · Scene 3 — Create a team"
+description = "Three-second voiced demo · 1080 × 1920 MP4"
+logical_id = "1cdb924c-59e9-4778-b4d1-40b2599d94aa"
+content_hash = "sha256:89864a483dd39864e7e4bc4fc23f995b0d5346036939bb883518893befd9b644"
+size = 558011
+mtime_ms = 1798318946472
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1cdb924c-59e9-4778-b4d1-40b2599d94aa/ea7aae44-b7da-4832-96c7-6531c9591a2a"
+storage_version_token = "1798318968153094"
+content_type = "video/mp4"
