@@ -1278,3 +1278,17 @@ mtime_ms = 1798316104079
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f1a71e30-c61f-4555-978f-b463b15414fa/de6231ba-9ce8-45cb-9752-24222bc0c74d"
 storage_version_token = "1798316124449686"
 content_type = "image/png"
+
+[[outputs]]
+id = "2E_yT8XHdNrSpHrDs2mEQ"
+uri = "file://attached_assets/FayaFlex-Pledge-Slide02.png"
+type = "image"
+title = "New Year friendship pledge • Slide 2"
+description = "The walking invitation · 1080 × 1350 PNG · Instagram and Facebook"
+logical_id = "36a1bcb2-03ae-4597-93c3-f07a058459e9"
+content_hash = "sha256:c2a081b9bb8a56df0629ee0689b7a799c1c8e911162d1ed789e8c72387f1666f"
+size = 1691172
+mtime_ms = 1798316223944
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/36a1bcb2-03ae-4597-93c3-f07a058459e9/e3495034-5021-4f16-bcdc-10a66430bb7d"
+storage_version_token = "1798316244646753"
+content_type = "image/png"
