@@ -846,3 +846,17 @@ mtime_ms = 1798298597941
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/81c84908-6e18-4c60-b45e-a87cd9375f50/edd935d7-d50f-456f-a6da-e21e8786a51e"
 storage_version_token = "1798298612417933"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "i3WmnZg7MQt8u3HGkswkH"
+uri = "file://attached_assets/monday-friend/story.png"
+type = "image"
+title = "Who’s your Monday friend? · FayaFlex"
+description = "Instagram and Facebook Story · 1080 × 1920 PNG"
+logical_id = "b048afbb-56b1-48cd-8073-3b28f144c3df"
+content_hash = "sha256:a4492f662b1454d449d21395c84f33a875a45db469ca2aafb0666654c32ace7f"
+size = 2184922
+mtime_ms = 1798299933309
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b048afbb-56b1-48cd-8073-3b28f144c3df/4e554abc-bee6-4fb3-9724-83058e1c97a3"
+storage_version_token = "1798299952706084"
+content_type = "image/png"
