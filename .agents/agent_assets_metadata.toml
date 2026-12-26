@@ -1014,3 +1014,17 @@ mtime_ms = 1798305696815
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/3731b007-a1ed-45bc-867d-56343fde48dd/5e94cbbe-f492-4da2-b15d-480ae8501460"
 storage_version_token = "1798305721601497"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "-BP6MFJj0KRQSvHj5sld6"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot03.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Scene 3: Sam’s walk"
+description = "3-second team feed mock-up · 1080 × 1920 · silent MP4"
+logical_id = "665a035b-11e3-4813-a43b-7379d634fffc"
+content_hash = "sha256:b5e976b52784b3f5cf8a54a5ef7cb5f104339ed55a7e47eaf0a075a9589f106d"
+size = 1046062
+mtime_ms = 1798307879769
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/665a035b-11e3-4813-a43b-7379d634fffc/e2d961a0-a719-409c-9214-e1a818f2a695"
+storage_version_token = "1798307900754808"
+content_type = "video/mp4"
