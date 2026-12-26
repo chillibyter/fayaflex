@@ -1084,3 +1084,17 @@ mtime_ms = 1798313705555
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/22504fc5-aa1c-4feb-9bf2-76da8c8c3b23/d162c69d-e294-42fe-8225-1d205a46ed69"
 storage_version_token = "1798313724967038"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "SqGAXPoMj9TCbYooyGY49"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot06.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Scene 6: The evening walk"
+description = "Four-second silent take · 1080 × 1920 MP4 · for review"
+logical_id = "59a59106-c546-474b-9a20-061949f0986b"
+content_hash = "sha256:9b2b34840d8559185e3f3f56d9ae7e25d1d6801be02683c311e693118f9efbc5"
+size = 5169550
+mtime_ms = 1798313875239
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/59a59106-c546-474b-9a20-061949f0986b/534bafea-a88e-45ab-8ed1-a48bb1b8d5f6"
+storage_version_token = "1798313892098692"
+content_type = "video/mp4"
