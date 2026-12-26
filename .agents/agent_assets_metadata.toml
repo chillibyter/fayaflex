@@ -860,3 +860,31 @@ mtime_ms = 1798299933309
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b048afbb-56b1-48cd-8073-3b28f144c3df/4e554abc-bee6-4fb3-9724-83058e1c97a3"
 storage_version_token = "1798299952706084"
 content_type = "image/png"
+
+[[outputs]]
+id = "ViNs0I9DNlyI7Y90eR4PZ"
+uri = "file://attached_assets/FayaFlex-Grok-Prompts.html"
+type = "html"
+title = "FayaFlex • Interactive Grok prompt book"
+description = "Open in a browser, jump to any of the 18 releases and copy each prompt individually."
+logical_id = "75114984-3cb7-43dc-8dd4-7519a24f3689"
+content_hash = "sha256:4275e2a953dbc174df8e5a5f1b0a4ddbc7882ad33b40e0b7d84a96e413cad84a"
+size = 54166
+mtime_ms = 1798300246403
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/75114984-3cb7-43dc-8dd4-7519a24f3689/3d01bc9e-465f-4c79-8a85-976ba2745bfb"
+storage_version_token = "1798300252568354"
+content_type = "text/html"
+
+[[outputs]]
+id = "eTB3Yv2cC0-gKAisaAa3G"
+uri = "file://attached_assets/FayaFlex-Grok-Prompts.docx"
+type = "word_document"
+title = "FayaFlex • January campaign prompts (Word)"
+description = "Editable version with 47 prompts, scene timings, scripts, captions and production notes."
+logical_id = "34f31584-a323-4df6-9529-b1836f352d06"
+content_hash = "sha256:6d95a32f9965906e81da74961fc0d6c33734918447c3c6089e5f50a575e4b266"
+size = 17615
+mtime_ms = 1798300246556
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/34f31584-a323-4df6-9529-b1836f352d06/c3d9a4c9-21dc-48da-a4b2-c57e586cdcaa"
+storage_version_token = "1798300253231101"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

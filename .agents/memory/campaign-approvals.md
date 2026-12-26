@@ -7,3 +7,7 @@ The owner endorsed the January 2027 friendship-first campaign direction but want
 **Why:** Approval of the ideas is not permission to generate all media or bypass review. The owner wants to preserve quality even if production needs separate scenes.
 
 **How to apply:** Prompt for the current step only. For Reels get script, scene and assembly approvals. For posts separate the copy/layout draft from final artwork. State generation limits and credit implications before rendering. After explicit final acceptance prompt for the next step. Publication and spending require separate approval.
+
+For Your Turn, the owner rejected the cartoon-style illustration and wants photographic, live-action creative with prompts for external production (likely Grok).
+**Why:** The illustrated treatment did not meet their quality expectations.
+**How to apply:** Do not reuse the cartoon Story as a style reference. Supply copy-ready prompts rather than generating replacements unless requested.
