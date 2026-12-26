@@ -1362,3 +1362,17 @@ mtime_ms = 1798317559740
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/6ca01172-694a-4c61-b913-b489c5e6f322/797cb82e-391e-4ac0-9471-da9d301f9bb2"
 storage_version_token = "1798317594419448"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "0uqahfc2Gk_eT3PPIldBf"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel02-Shot02-v2.mp4"
+type = "video"
+title = "Reel 2 · Scene 2 — Create Account"
+description = "Revised 3-second preview with a longer tap and a gentle fade · MP4"
+logical_id = "cb07af55-1ea4-4433-9d4e-19853b089648"
+content_hash = "sha256:5ab1ab528bdda6e93efe5a823068cf010bc61b9fc6469b0d0fc80e573727294f"
+size = 619405
+mtime_ms = 1798317731437
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/cb07af55-1ea4-4433-9d4e-19853b089648/8c9f0e77-168a-4c5f-b1b0-a8bac30d9b98"
+storage_version_token = "1798317738747739"
+content_type = "video/mp4"
