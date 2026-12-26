@@ -1154,3 +1154,17 @@ mtime_ms = 1798314549379
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9a99b364-b8f8-4d8d-aab7-aa0a7f0353c8/c30b4bde-7f68-49d3-86b6-d460d0a55f1e"
 storage_version_token = "1798314561901700"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "1kgh3V4mBV_j_i2mnUUm1"
+uri = "file://attached_assets/FayaFlex-Reel01-Captioned-Preview-v2.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Smoother opening"
+description = "Revised 24-second silent preview · 1080 × 1920 MP4"
+logical_id = "bebee4b2-0bc7-4e44-9603-ac1eb6ad4ed9"
+content_hash = "sha256:922b67a545745cc527906685a1744e06a7a377b449aedf0b68783ad396469f58"
+size = 33566469
+mtime_ms = 1798314744184
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/bebee4b2-0bc7-4e44-9603-ac1eb6ad4ed9/0d028de0-0781-4a22-bc59-6bfa41b52b24"
+storage_version_token = "1798314757182516"
+content_type = "video/mp4"
