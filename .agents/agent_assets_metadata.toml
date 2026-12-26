@@ -804,3 +804,31 @@ mtime_ms = 1798298043233
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/bc7bdf67-930e-44d7-bf2f-34a2081317a1/84cc7ddf-3ccd-4610-a6d8-4db0ecd72189"
 storage_version_token = "1798298048827319"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "9ugEvdNutf9KYkosxOMq4"
+uri = "file://attached_assets/FayaFlex-January-2027.docx"
+type = "word_document"
+title = "FayaFlex | Your Turn — January 2027 campaign workbook"
+description = "Editable Word document with 17 numbered releases, all three scripts, captions, approval steps and measurement."
+logical_id = "24a90042-8fc1-4f68-a6fb-5dd33fb5a54b"
+content_hash = "sha256:5b3d8f95ef354ab99f68775872bee82238c278f03618f4ea7cdbfaf4edd251c1"
+size = 10244
+mtime_ms = 1798298502356
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/24a90042-8fc1-4f68-a6fb-5dd33fb5a54b/2528cee0-c391-4528-ba6f-75cca2ac72c1"
+storage_version_token = "1798298509837013"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "HLio7SMDzg2NRQS-_OGHy"
+uri = "file://attached_assets/FayaFlex-January-2027.md"
+type = "text"
+title = "Your Turn — copy-friendly text version"
+description = "The same plan in plain Markdown for copying into messages, notes or your content calendar."
+logical_id = "f2457405-1bdd-4ed8-a628-76f01752193e"
+content_hash = "sha256:b11edd5001121d1b0376b651b0f8a87e29130e4528d8e5089a40d10538e23149"
+size = 20046
+mtime_ms = 1798298502275
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f2457405-1bdd-4ed8-a628-76f01752193e/e1c9d05c-9c1c-401c-a33c-00d2ee33e67b"
+storage_version_token = "1798298510534302"
+content_type = "text/markdown"
