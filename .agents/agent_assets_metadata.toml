@@ -1404,3 +1404,17 @@ mtime_ms = 1798319024243
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/dc2e731c-bbc1-4c2b-969e-92bb5a37804d/14a03de9-50df-4a91-8210-8b83a250fb03"
 storage_version_token = "1798319031572506"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "67JXofryTPCvW7Vd--vdn"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel02-Shot04.mp4"
+type = "video"
+title = "Reel 2 · Scene 4 — Invite friends on WhatsApp"
+description = "Three-second voiced demo · 1080 × 1920 MP4"
+logical_id = "80e2ecf8-9a72-401c-8076-46c50c42bdcd"
+content_hash = "sha256:df6731209d5f33fe142ea575a89246ea340e4272b8918fb4ef90aac5b7626b08"
+size = 623077
+mtime_ms = 1798319161625
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/80e2ecf8-9a72-401c-8076-46c50c42bdcd/e03b8727-efb7-44ec-86a3-fd4c93c88d1a"
+storage_version_token = "1798319183159487"
+content_type = "video/mp4"
