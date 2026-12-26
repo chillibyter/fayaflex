@@ -1140,3 +1140,17 @@ mtime_ms = 1798314374064
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9b2eae61-7cde-4ae7-affd-18c906ba4619/86540c6e-766f-4cbd-9ae7-779b590e4277"
 storage_version_token = "1798314383564339"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "_bhOeP9SE0Aa156g_O3l6"
+uri = "file://attached_assets/FayaFlex-Reel01-Captioned-Preview.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • The walk that got me moving"
+description = "24-second captioned preview · 1080 × 1920 · silent MP4"
+logical_id = "9a99b364-b8f8-4d8d-aab7-aa0a7f0353c8"
+content_hash = "sha256:6f754026ac3989ab88f2731e76b386aa037eee10e8a9696b71cd7d57f0f20cbb"
+size = 34780164
+mtime_ms = 1798314549379
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9a99b364-b8f8-4d8d-aab7-aa0a7f0353c8/c30b4bde-7f68-49d3-86b6-d460d0a55f1e"
+storage_version_token = "1798314561901700"
+content_type = "video/mp4"
