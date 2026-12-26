@@ -1112,3 +1112,17 @@ mtime_ms = 1798314089552
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/ea9da45a-67e8-4ca8-bec3-d5ebd623d2b3/71bc83fc-0498-422e-97f8-87aff69d8a5d"
 storage_version_token = "1798314120352855"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "WjeSGMu1xypmb2t0b8v2O"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Closing-Preview.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Branded ending"
+description = "2-second silent preview · 1080 × 1920 MP4 · 24 fps"
+logical_id = "54b60d5f-08ad-4423-b860-9f15eaa9966b"
+content_hash = "sha256:69b2a4348858ad8dc1b4e543ddc6218f4daff78cfe3ff98a261f05be125aec77"
+size = 2322657
+mtime_ms = 1798314189337
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/54b60d5f-08ad-4423-b860-9f15eaa9966b/e40682f6-88f9-4377-b9ed-39bb5f015e0a"
+storage_version_token = "1798314199062610"
+content_type = "video/mp4"
