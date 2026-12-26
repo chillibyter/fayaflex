@@ -1000,3 +1000,17 @@ mtime_ms = 1798305440306
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/d49724cb-3f21-44e5-8fb7-fab4eec7b1d8/1afc15dc-3a70-4ae6-8968-1c7ffa7c2a44"
 storage_version_token = "1798305492316834"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "o3_6d6XalTt7ABDzEgoly"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot02.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Scene 2: Still on the couch"
+description = "4-second silent take · 1080 × 1920 MP4 · for review"
+logical_id = "3731b007-a1ed-45bc-867d-56343fde48dd"
+content_hash = "sha256:b4f898d2dd15a77320946f8faefc5e61c34f3b5787852f5dced32607209e5fd0"
+size = 2562935
+mtime_ms = 1798305696815
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/3731b007-a1ed-45bc-867d-56343fde48dd/5e94cbbe-f492-4da2-b15d-480ae8501460"
+storage_version_token = "1798305721601497"
+content_type = "video/mp4"
