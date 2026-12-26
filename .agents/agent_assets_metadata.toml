@@ -986,3 +986,17 @@ mtime_ms = 1798305110667
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/70b9e664-5d66-48e6-8f53-947d296aa819/537362d4-c15f-4c9c-938b-a3b5011468b0"
 storage_version_token = "1798305120006602"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "h-VMQXxOE9oWz-yBEev5Y"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot01.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Marathon finish"
+description = "Opening shot for review · 4 seconds · 1080 × 1920 MP4 · silent, before editing"
+logical_id = "d49724cb-3f21-44e5-8fb7-fab4eec7b1d8"
+content_hash = "sha256:1df3c54aa16caa8a3a26013e8dfd63087d84cd6d5945e44f7bd4f95ffaf3dfe7"
+size = 17476848
+mtime_ms = 1798305440306
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/d49724cb-3f21-44e5-8fb7-fab4eec7b1d8/1afc15dc-3a70-4ae6-8968-1c7ffa7c2a44"
+storage_version_token = "1798305492316834"
+content_type = "video/mp4"
