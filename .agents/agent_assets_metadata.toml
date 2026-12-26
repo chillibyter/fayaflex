@@ -1042,3 +1042,17 @@ mtime_ms = 1798310254436
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/7c50bf3b-1857-4ad3-bffb-4a69afd21785/f5f61e2e-6d18-4de5-a031-b61ea55acc04"
 storage_version_token = "1798310270961869"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "pJJ8TmSiWTxrhhdOBNHZ5"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot04-Subtle.mp4"
+type = "video"
+title = "Scene 4 • Naledi’s quieter reaction"
+description = "Revised cut · 5 seconds · 1080 × 1920 · silent MP4"
+logical_id = "65324017-9d0a-4fdf-ae86-1b220861f58f"
+content_hash = "sha256:076c4c9272baa6ffa02e10186a2e2cc14f10eb717f5e2e38e05d2b83f2cf01ea"
+size = 8059074
+mtime_ms = 1798310348564
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/65324017-9d0a-4fdf-ae86-1b220861f58f/cf82735c-8dd9-49ae-ba81-b13373efe594"
+storage_version_token = "1798310357515965"
+content_type = "video/mp4"
