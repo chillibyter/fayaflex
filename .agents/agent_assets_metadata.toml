@@ -1334,3 +1334,17 @@ mtime_ms = 1798316726187
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/aff9eeab-e4ec-4a64-9cae-e4c6fd93c549/5ef49920-36af-4d84-96a2-a6bb7411a047"
 storage_version_token = "1798316750174469"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "jXA48D_rjkxndFUNvGC0m"
+uri = "file://attached_assets/FayaFlex-Reel02-Signup.mp3"
+type = "audio"
+title = "Reel 2 · Naledi’s sign-up voice sample"
+description = "“Sign up for FayaFlex.” · ElevenLabs · 1.44 seconds · MP3"
+logical_id = "b2212b47-ffd6-49bb-bb39-37ce1e5758c9"
+content_hash = "sha256:fc7eaf60b60f177c15bef318591bc9e554f4be00bd9acde78b3c36107a17d3fa"
+size = 23448
+mtime_ms = 1798317341579
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b2212b47-ffd6-49bb-bb39-37ce1e5758c9/6b0d1dc2-34ac-4b85-9d60-547b496bca48"
+storage_version_token = "1798317366369129"
+content_type = "audio/mpeg"
