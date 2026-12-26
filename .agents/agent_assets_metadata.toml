@@ -1168,3 +1168,17 @@ mtime_ms = 1798314744184
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/bebee4b2-0bc7-4e44-9603-ac1eb6ad4ed9/0d028de0-0781-4a22-bc59-6bfa41b52b24"
 storage_version_token = "1798314757182516"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "GY0NLK54_jVBH-QsOvYs0"
+uri = "file://attached_assets/reel01-voice-test/FayaFlex-Voice-Test.mp3"
+type = "audio"
+title = "FayaFlex Reel 01 • Three-voice test"
+description = "Sam, Naledi, then your closing line · 8 seconds · volume-balanced MP3"
+logical_id = "ae1e6b9b-4395-4db8-8650-3a5e8ded2b33"
+content_hash = "sha256:00c32210fe52a4b96e8aafba6f92717537727b3634bba9804211f5188b469177"
+size = 190633
+mtime_ms = 1798315401600
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/ae1e6b9b-4395-4db8-8650-3a5e8ded2b33/43d2d3a1-8d9d-4e8f-a2c6-2d9ccfe99d1b"
+storage_version_token = "1798315406952081"
+content_type = "audio/mpeg"
