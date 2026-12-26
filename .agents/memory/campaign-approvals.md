@@ -11,3 +11,7 @@ The owner endorsed the January 2027 friendship-first campaign direction but want
 For Your Turn, the owner rejected the cartoon-style illustration and wants photographic, live-action creative with prompts for external production (likely Grok).
 **Why:** The illustrated treatment did not meet their quality expectations.
 **How to apply:** Do not reuse the cartoon Story as a style reference. Supply copy-ready prompts rather than generating replacements unless requested.
+
+Campaign posters must visibly use FayaFlex branding, the Pulse design system and an actionable click path.
+**Why:** The owner rejected generic creative that offered no clickable route into FayaFlex.
+**How to apply:** Give the real logo, typography and colour direction plus native link instructions per placement; never treat an image as a working button.

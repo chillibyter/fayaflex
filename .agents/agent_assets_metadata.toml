@@ -902,3 +902,31 @@ mtime_ms = 1798300826040
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9d7b6693-a536-4c61-a13c-7518526598b4/8dca8406-3797-4b1c-9d70-c70a0cb64b95"
 storage_version_token = "1798300833638716"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "As8BkueF-9mNA1myFH1hI"
+uri = "file://attached_assets/FayaFlex-Monday-Pulse.pdf"
+type = "pdf"
+title = "Who’s your Monday friend? • Revised Step 01"
+description = "Pulse brand reference, clickable signup button, revised Grok prompts and social link instructions."
+logical_id = "b92629fe-b150-4ce5-8b70-c1658033fff8"
+content_hash = "sha256:74bb224698c6a9db8dbabaf22ff09ef9792a84345bb5c3db6935b00c87a05b79"
+size = 356524
+mtime_ms = 1798301143116
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b92629fe-b150-4ce5-8b70-c1658033fff8/56cf4378-640b-4ff3-8e54-183a6b8ccc44"
+storage_version_token = "1798301156510220"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "De7NiJ-a-JTpjohQci_Gm"
+uri = "file://client/public/fayaflex-logo.png"
+type = "image"
+title = "FayaFlex • Original app logo"
+description = "1024 × 1024 PNG for the Story and feed layouts."
+logical_id = "61d93d6c-3676-44c5-950d-50e6b0b4d939"
+content_hash = "sha256:cf7648731d3d3b54701c03b1f86ca2fe6dc7c70c6877147f6b49bbdfd58defbb"
+size = 270511
+mtime_ms = 1768902957749
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/61d93d6c-3676-44c5-950d-50e6b0b4d939/622926d8-5f75-4fe9-b140-1e6625b783b6"
+storage_version_token = "1798301157199407"
+content_type = "image/png"
