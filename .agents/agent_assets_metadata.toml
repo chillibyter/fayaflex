@@ -972,3 +972,17 @@ mtime_ms = 1798301443741
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/452281e1-b9ee-41b5-88a5-ebfe7b0a9ed6/bb25436f-9a35-42e6-beac-f45de6933f9a"
 storage_version_token = "1798301455232082"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "YsVnPuKZpF-i_A8yY0zBy"
+uri = "file://attached_assets/FayaFlex-Reel-01-Script.pdf"
+type = "pdf"
+title = "Reel 01 • The walk that got me moving"
+description = "Draft 1 • 24-second script, seven timed shots, production notes and social captions."
+logical_id = "70b9e664-5d66-48e6-8f53-947d296aa819"
+content_hash = "sha256:adf34c036205685f8ebf1a55ed2c69505042895b49d3588312fc64bd46d1658d"
+size = 355410
+mtime_ms = 1798305110667
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/70b9e664-5d66-48e6-8f53-947d296aa819/537362d4-c15f-4c9c-938b-a3b5011468b0"
+storage_version_token = "1798305120006602"
+content_type = "application/pdf"
