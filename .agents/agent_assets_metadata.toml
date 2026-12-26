@@ -1264,3 +1264,17 @@ mtime_ms = 1798315935131
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b85c5457-747f-4d22-b8ec-1ac51dd0b8dd/2b171b75-a456-409b-becb-38e27975a5f2"
 storage_version_token = "1798315945496440"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "UmCcSFIZ52e-TjAkJ_5m6"
+uri = "file://attached_assets/FayaFlex-Pledge-Slide01.png"
+type = "image"
+title = "Who’s walking into 2027 with you? • Slide 1"
+description = "FayaFlex New Year friendship pledge · 1080 × 1350 PNG · Instagram and Facebook"
+logical_id = "f1a71e30-c61f-4555-978f-b463b15414fa"
+content_hash = "sha256:25ba65493e772d8af1d29f99b16de788093732bd7f7e8be682a2dc2e1133391b"
+size = 1644827
+mtime_ms = 1798316104079
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f1a71e30-c61f-4555-978f-b463b15414fa/de6231ba-9ce8-45cb-9752-24222bc0c74d"
+storage_version_token = "1798316124449686"
+content_type = "image/png"
