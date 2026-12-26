@@ -1348,3 +1348,17 @@ mtime_ms = 1798317341579
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b2212b47-ffd6-49bb-bb39-37ce1e5758c9/6b0d1dc2-34ac-4b85-9d60-547b496bca48"
 storage_version_token = "1798317366369129"
 content_type = "audio/mpeg"
+
+[[outputs]]
+id = "f4hXXv1QUGhfKGnNPiIhs"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel02-Shot02.mp4"
+type = "video"
+title = "Reel 2 · Scene 2 — Sign up for FayaFlex"
+description = "Two-second vertical demo with Naledi’s approved voice-over · 1080 × 1920 MP4"
+logical_id = "6ca01172-694a-4c61-b913-b489c5e6f322"
+content_hash = "sha256:d84d799248afd0a194892a5ddebf8f4ad7cb5fe60294139191119e3fd2dce47c"
+size = 475480
+mtime_ms = 1798317559740
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/6ca01172-694a-4c61-b913-b489c5e6f322/797cb82e-391e-4ac0-9471-da9d301f9bb2"
+storage_version_token = "1798317594419448"
+content_type = "video/mp4"
