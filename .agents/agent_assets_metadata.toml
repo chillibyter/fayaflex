@@ -790,3 +790,17 @@ mtime_ms = 1798090310260
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/110ae22a-469d-4ac2-bcc3-b6be0401bb89/5f0e1af3-d788-49df-8d29-4adc73cca4f3"
 storage_version_token = "1798090317980143"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "xS1cvUGBebGMgSpKdTz18"
+uri = "file://attached_assets/creator_brief_FayaFlex_January.md"
+type = "text"
+title = "Your Turn — January filming guide"
+description = "Three scripts, nine alternative openings, Facebook and Instagram captions, filming instructions and launch checklist."
+logical_id = "bc7bdf67-930e-44d7-bf2f-34a2081317a1"
+content_hash = "sha256:efc8d7d5c0fb015094a44d0923890e73b31f0a393c409e5a53bf543431f0165e"
+size = 9380
+mtime_ms = 1798298043233
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/bc7bdf67-930e-44d7-bf2f-34a2081317a1/84cc7ddf-3ccd-4610-a6d8-4db0ecd72189"
+storage_version_token = "1798298048827319"
+content_type = "text/markdown"
