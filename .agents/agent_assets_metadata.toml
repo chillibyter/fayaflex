@@ -1056,3 +1056,17 @@ mtime_ms = 1798310348564
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/65324017-9d0a-4fdf-ae86-1b220861f58f/cf82735c-8dd9-49ae-ba81-b13373efe594"
 storage_version_token = "1798310357515965"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "jGOEgTX9rY1J7wGl4_JNB"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot04-Take2.mp4"
+type = "video"
+title = "Scene 4 • Naledi’s reaction, Take 2"
+description = "New six-second take · 1080 × 1920 · silent MP4"
+logical_id = "435713fc-d2fb-4f3a-8695-e714e81efbc5"
+content_hash = "sha256:52860fcc896a9964e91f585e5dee4860cbaeb5ab38297e14f631e0912a3987b7"
+size = 7043184
+mtime_ms = 1798310521097
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/435713fc-d2fb-4f3a-8695-e714e81efbc5/b033b18b-0280-4c19-a041-bbe48d59d5e5"
+storage_version_token = "1798310539097750"
+content_type = "video/mp4"
