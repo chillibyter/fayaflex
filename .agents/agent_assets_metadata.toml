@@ -1320,3 +1320,17 @@ mtime_ms = 1798316414876
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/645f5f87-5269-441d-8a92-58c775e65d60/2c956437-b7a6-4f85-81f0-11890671df9d"
 storage_version_token = "1798316426475951"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "EE2uAMK--GoBUMGmhEyrY"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel02-Shot01.mp4"
+type = "video"
+title = "Reel 2 · Scene 1 — The group chat with trainers on"
+description = "4-second silent preview · 1080 × 1920 MP4 · Demo feed and café close-up"
+logical_id = "aff9eeab-e4ec-4a64-9cae-e4c6fd93c549"
+content_hash = "sha256:01fe134e40c98fd66e2aaafd898334f3b5540cf9d558bd34a070b938c6b8b7f9"
+size = 1465315
+mtime_ms = 1798316726187
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/aff9eeab-e4ec-4a64-9cae-e4c6fd93c549/5ef49920-36af-4d84-96a2-a6bb7411a047"
+storage_version_token = "1798316750174469"
+content_type = "video/mp4"
