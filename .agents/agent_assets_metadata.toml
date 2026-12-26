@@ -1028,3 +1028,17 @@ mtime_ms = 1798307879769
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/665a035b-11e3-4813-a43b-7379d634fffc/e2d961a0-a719-409c-9214-e1a818f2a695"
 storage_version_token = "1798307900754808"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "H_VmXOdqoeZOAzMB44dj0"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Shot04.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Scene 4: Wait. That Sam?"
+description = "Full 6-second take · 1080 × 1920 · silent MP4 for review"
+logical_id = "7c50bf3b-1857-4ad3-bffb-4a69afd21785"
+content_hash = "sha256:8617ff45fb20838aae3185c6cf884d5a2e7278101fbaddc57ef0226d2494b3f4"
+size = 7753034
+mtime_ms = 1798310254436
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/7c50bf3b-1857-4ad3-bffb-4a69afd21785/f5f61e2e-6d18-4de5-a031-b61ea55acc04"
+storage_version_token = "1798310270961869"
+content_type = "video/mp4"
