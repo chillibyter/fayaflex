@@ -1306,3 +1306,17 @@ mtime_ms = 1798316309328
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/70e1a5a6-be04-4700-8a1c-e21e7ddffc84/79ce1a65-22a2-4d3a-8abc-a9cedc194ee3"
 storage_version_token = "1798316324900777"
 content_type = "image/png"
+
+[[outputs]]
+id = "2XjLRg_dPkBOsTbN1VxRj"
+uri = "file://attached_assets/FayaFlex-Reel-02-Script.pdf"
+type = "pdf"
+title = "Reel 02 • The group chat with trainers on"
+description = "18-second script, six timed shots, screen recording notes and both social captions."
+logical_id = "645f5f87-5269-441d-8a92-58c775e65d60"
+content_hash = "sha256:ecfccf8f958f8c21e11073516e6abe8b5d8da9b1a9c82c41cc259bd226110c07"
+size = 355660
+mtime_ms = 1798316414876
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/645f5f87-5269-441d-8a92-58c775e65d60/2c956437-b7a6-4f85-81f0-11890671df9d"
+storage_version_token = "1798316426475951"
+content_type = "application/pdf"
