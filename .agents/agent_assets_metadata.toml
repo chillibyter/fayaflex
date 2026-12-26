@@ -1390,3 +1390,17 @@ mtime_ms = 1798318946472
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1cdb924c-59e9-4778-b4d1-40b2599d94aa/ea7aae44-b7da-4832-96c7-6531c9591a2a"
 storage_version_token = "1798318968153094"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "k2HTqWxR5-71wsF6IcTxI"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel02-Shot03-v2.mp4"
+type = "video"
+title = "Reel 2 · Scene 3 — Longer team name hold"
+description = "4-second preview · 1080 × 1920 MP4"
+logical_id = "dc2e731c-bbc1-4c2b-969e-92bb5a37804d"
+content_hash = "sha256:66140982bbfd391f4cc727a1331ea6b74e38ac65c57b49348dc86662d6b1692b"
+size = 654955
+mtime_ms = 1798319024243
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/dc2e731c-bbc1-4c2b-969e-92bb5a37804d/14a03de9-50df-4a91-8210-8b83a250fb03"
+storage_version_token = "1798319031572506"
+content_type = "video/mp4"
