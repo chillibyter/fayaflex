@@ -6,4 +6,5 @@ requires-python = ">=3.11"
 dependencies = [
     "matplotlib>=3.10.9",
     "python-pptx>=1.0.2",
+    "reportlab>=5.2.0",
 ]

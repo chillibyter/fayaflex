@@ -888,3 +888,17 @@ mtime_ms = 1798300246556
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/34f31584-a323-4df6-9529-b1836f352d06/c3d9a4c9-21dc-48da-a4b2-c57e586cdcaa"
 storage_version_token = "1798300253231101"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "5UQqBCeVVG8EHiZxski9g"
+uri = "file://attached_assets/FayaFlex-Grok-Prompts.pdf"
+type = "pdf"
+title = "FayaFlex January 2027 • Grok Prompt Book"
+description = "Downloadable PDF · 22 pages · 18 campaign releases · 47 copy-ready prompts"
+logical_id = "9d7b6693-a536-4c61-a13c-7518526598b4"
+content_hash = "sha256:f8e0eea076a0090dd54205c572afb47e5cee4e34e06f1d5f2c3efeef79b14f9c"
+size = 99011
+mtime_ms = 1798300826040
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9d7b6693-a536-4c61-a13c-7518526598b4/8dca8406-3797-4b1c-9d70-c70a0cb64b95"
+storage_version_token = "1798300833638716"
+content_type = "application/pdf"
