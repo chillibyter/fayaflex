@@ -1126,3 +1126,17 @@ mtime_ms = 1798314189337
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/54b60d5f-08ad-4423-b860-9f15eaa9966b/e40682f6-88f9-4377-b9ed-39bb5f015e0a"
 storage_version_token = "1798314199062610"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "bX3XHxBoDEHQQMPvTwWTe"
+uri = "file://attached_assets/generated_videos/FayaFlex-Reel01-Download-Ending.mp4"
+type = "video"
+title = "FayaFlex Reel 01 • Download ending"
+description = "2-second preview with the App Store and Google Play badges · 1080 × 1920 MP4"
+logical_id = "9b2eae61-7cde-4ae7-affd-18c906ba4619"
+content_hash = "sha256:a61a86e06616b77d43b42512b315f322ed576b90655e27810532e7790a7c3379"
+size = 2309328
+mtime_ms = 1798314374064
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/9b2eae61-7cde-4ae7-affd-18c906ba4619/86540c6e-766f-4cbd-9ae7-779b590e4277"
+storage_version_token = "1798314383564339"
+content_type = "video/mp4"
