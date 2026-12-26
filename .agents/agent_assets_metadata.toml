@@ -1250,3 +1250,17 @@ mtime_ms = 1798315809016
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f186aef2-5045-47a9-b7f3-0095139fa262/89707803-b771-4d60-8ec5-bd1babf2a7ee"
 storage_version_token = "1798315817781072"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "n-pBLdfc6Qzy2NBJv-bIf"
+uri = "file://attached_assets/FayaFlex-Step03-Friendship-Pledge.pdf"
+type = "pdf"
+title = "Step 03 • New Year friendship pledge"
+description = "Draft 1 · Two-slide copy, photo direction and captions for Instagram and Facebook."
+logical_id = "b85c5457-747f-4d22-b8ec-1ac51dd0b8dd"
+content_hash = "sha256:ae3d0fbfbb4193530a5f1d9e57dbc4c9b92fe76683da761698b82ae2d122bd7b"
+size = 353057
+mtime_ms = 1798315935131
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b85c5457-747f-4d22-b8ec-1ac51dd0b8dd/2b171b75-a456-409b-becb-38e27975a5f2"
+storage_version_token = "1798315945496440"
+content_type = "application/pdf"
