@@ -123,12 +123,14 @@ test("mixed chronological timeline keeps real member/team destinations and exist
   await expect(join.getByRole("heading")).toContainText("Milo Keene joined the team");
   const human = page.getByTestId("feed-card-post-1");
   await expect(human).toContainText("Morning session complete.");
+  await expect(human.locator("[data-reaction]")).toHaveCount(1);
+  await expect(human.getByText("Earlier likes")).toHaveCount(0);
+  await human.getByRole("button", { name: "Comment, 1 comment" }).click();
   await expect(human.getByText("Earlier likes", { exact: true })).toBeVisible();
   await expect(human.getByRole("button", { name: "Earlier likes, 7" })).toBeVisible();
   await human.getByTestId("button-likers-post-1").click();
   await expect(page.getByTestId("liker-post-1-earlier-member")).toContainText("Ellis Vale");
   await page.keyboard.press("Escape");
-  await human.getByTestId("button-comments-post-1").click();
   await expect(human).toContainText("Good effort, team.");
   await expect(human.getByTestId("input-comment-post-1")).toBeVisible();
   expect(state.legacyReads).toBe(0);
@@ -140,29 +142,29 @@ test("event and human reactions use the real PUT contract, show optimism, and ro
   state.holdReaction = true;
   await page.goto("/feed");
   const rank = page.locator('[data-feed-key="event:rank-1"]');
-  const strong = rank.locator('[data-reaction="strong"]');
-  await strong.click();
-  await expect(strong).toHaveAttribute("aria-pressed", "true");
-  await expect(strong).toHaveAccessibleName("Strong reaction, 3 people reacted, you reacted");
+  const eventLike = rank.locator('[data-reaction="fire"]');
+  await eventLike.click();
+  await expect(eventLike).toHaveAttribute("aria-pressed", "true");
+  await expect(eventLike).toHaveAccessibleName("Like, 4 likes");
   await expect.poll(() => state.requests.length).toBe(1);
   expect(state.requests[0]).toEqual({
-    method: "PUT", path: "/api/team-feed/event/rank-1/reaction", body: { reaction: "strong" },
+    method: "PUT", path: "/api/team-feed/event/rank-1/reaction", body: { reaction: "fire" },
   });
   await expect(page.getByRole("button", { name: "Refresh timeline", exact: true })).toBeDisabled();
   state.releaseReactions.shift()!();
   await expect(rank.getByRole("group")).toHaveAttribute("aria-busy", "false");
-  await expect(strong).toHaveAccessibleName("Strong reaction, 3 people reacted, you reacted");
-  await strong.click();
+  await expect(eventLike).toHaveAccessibleName("Like, 4 likes");
+  await eventLike.click();
   await expect.poll(() => state.requests.length).toBe(2);
   expect(state.requests[1].body).toEqual({ reaction: null });
   state.releaseReactions.shift()!();
   await expect(rank.getByRole("group")).toHaveAttribute("aria-busy", "false");
-  await expect(strong).toHaveAttribute("aria-pressed", "false");
+  await expect(eventLike).toHaveAttribute("aria-pressed", "false");
   const human = page.getByTestId("feed-card-post-1");
   const fire = human.locator('[data-reaction="fire"]');
   state.failReaction = true;
   await fire.click();
-  await expect(fire).toHaveAccessibleName("Fire reaction, 1 person reacted, you reacted");
+  await expect(fire).toHaveAccessibleName("Like, 2 likes");
   await expect.poll(() => state.requests.length).toBe(3);
   expect(state.requests[2]).toEqual({
     method: "PUT", path: "/api/team-feed/post/post-1/reaction", body: { reaction: "fire" },
@@ -170,7 +172,7 @@ test("event and human reactions use the real PUT contract, show optimism, and ro
   state.releaseReactions.shift()!();
   await expect(human.getByRole("alert")).toContainText("previous reaction was restored");
   await expect(fire).toHaveAttribute("aria-pressed", "false");
-  await expect(human.getByRole("button", { name: "Earlier likes, 7" })).toBeVisible();
+  await expect(fire).toHaveAccessibleName("Like, 1 like");
   await expect(page.locator("body")).not.toContainText("private reaction failure");
 });
 
@@ -231,11 +233,11 @@ test("both themes retain readable cards and keyboard reactions on a mobile viewp
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const card = page.locator('[data-feed-key="event:join-1"]');
     await expect(card.getByRole("heading")).toBeVisible();
-    const clap = card.locator('[data-reaction="clap"]');
-    const wasSelected = await clap.getAttribute("aria-pressed");
-    await clap.focus();
+    const like = card.locator('[data-reaction="fire"]');
+    const wasSelected = await like.getAttribute("aria-pressed");
+    await like.focus();
     await page.keyboard.press("Enter");
-    await expect(clap).toHaveAttribute("aria-pressed", wasSelected === "true" ? "false" : "true");
+    await expect(like).toHaveAttribute("aria-pressed", wasSelected === "true" ? "false" : "true");
     await expect(card.getByRole("group")).toHaveAttribute("aria-busy", "false");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `/tmp/team-feed-${theme}.png`, fullPage: true });

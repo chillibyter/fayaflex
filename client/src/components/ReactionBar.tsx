@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Flame, MessageCircle } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { trackEvent } from "@/lib/analytics";
@@ -20,6 +21,7 @@ export interface ReactionBarProps {
   onPersist: (next: Reaction | null, previous: Reaction | null) => Promise<void>;
   location?: ReactionLocation;
   disabled?: boolean;
+  variant?: "feed" | "reactions";
   analytics?: ReactionAnalytics;
   onHaptic?: () => void | Promise<void>;
 }
@@ -50,7 +52,7 @@ export default function ReactionBar(props: ReactionBarProps) {
 
 function ReactionState({
   counts, selection, onPersist, location = "team_feed", disabled = false,
-  analytics = trackEvent, onHaptic = supportedVibration,
+  variant = "feed", analytics = trackEvent, onHaptic = supportedVibration,
 }: ReactionBarProps) {
   const signature = JSON.stringify([counts.strong, counts.fire, counts.clap, selection]);
   const incoming = useRef({ signature, version: 0 });
@@ -109,6 +111,33 @@ function ReactionState({
     }
   }
 
+  // A viewer can have only one reaction per item. Treat any prior choice
+  // as a like so the first tap removes it instead of switching its type.
+  const liked = current.selection !== null;
+  const total = current.counts.strong + current.counts.fire + current.counts.clap;
+  if (variant === "feed") {
+    return (
+      <div className="pulse-reaction" data-reaction-state={busy ? "saving" : "idle"}>
+        <div role="group" aria-label="Likes" aria-busy={busy}>
+          <button
+            type="button"
+            className="feed-action"
+            data-reaction="fire"
+            aria-label={`Like, ${valid ? total : "unavailable"} ${total === 1 ? "like" : "likes"}`}
+            aria-pressed={liked}
+            aria-disabled={busy || disabled || !valid}
+            disabled={disabled || !valid}
+            onClick={() => void choose(current.selection ?? "fire")}
+          >
+            <Flame size={22} fill={liked ? "currentColor" : "none"} aria-hidden="true" />
+            {valid ? total : "—"}
+          </button>
+        </div>
+        {error?.version === version && <p className="pulse-reaction__error" role="alert">{error.message}</p>}
+      </div>
+    );
+  }
+
   return (
     <div className="pulse-reaction" data-reaction-state={busy ? "saving" : "idle"}>
       <div className="pulse-reaction__bar" role="group" aria-label="Reactions" aria-busy={busy}>
@@ -137,5 +166,18 @@ function ReactionState({
       {!valid && <span className="pulse-reaction__message" role="status">Reactions unavailable.</span>}
       {error?.version === version && <p className="pulse-reaction__error" role="alert">{error.message}</p>}
     </div>
+  );
+}
+
+export function FeedCommentButton({ postId, count, expanded, onClick }: {
+  postId: string; count: number; expanded: boolean; onClick: () => void;
+}) {
+  return (
+    <button type="button" className="feed-action" data-testid={`button-comments-${postId}`}
+      aria-label={`Comment, ${count} ${count === 1 ? "comment" : "comments"}`}
+      aria-expanded={expanded} onClick={onClick}>
+      <MessageCircle size={22} aria-hidden="true" />
+      {count}
+    </button>
   );
 }

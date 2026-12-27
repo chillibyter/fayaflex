@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/tokens.css";
-import ReactionBar, { type Reaction, type ReactionCounts, type ReactionAnalytics } from "./components/ReactionBar";
+import ReactionBar, { FeedCommentButton, type Reaction, type ReactionCounts, type ReactionAnalytics } from "./components/ReactionBar";
 import { PulseButton } from "./components/ui/pulse-button";
 
 type Mode = "successful" | "failure" | "deferred";
@@ -22,6 +22,7 @@ function Fixture({ theme, mode }: { theme: string; mode: Mode }) {
     <article data-testid={`reaction-${theme}-${mode}`}>
       <h3>{mode} · isolated fixture</h3>
       <ReactionBar
+        variant="reactions"
         identityKey={`${theme}-${mode}-${identity}`}
         counts={snapshot.counts}
         selection={snapshot.selection}
@@ -65,9 +66,24 @@ function Fixture({ theme, mode }: { theme: string; mode: Mode }) {
     </article>
   );
 }
+function FeedExample({ dark }: { dark: boolean }) {
+  const [expanded, toggle] = useState(false);
+  return <section data-theme={dark ? "dark" : "light"}>
+    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      <ReactionBar identityKey="example" counts={{ strong: 2, fire: 4, clap: 1 }}
+        selection={dark ? "strong" : null} onPersist={async () => {}}
+        analytics={() => {}} onHaptic={() => {}} />
+      <FeedCommentButton postId={dark ? "dark" : "light"} count={3}
+        expanded={expanded} onClick={() => toggle(!expanded)} />
+    </div>
+    {expanded && <span>Comments open</span>}
+  </section>;
+}
 function Preview() {
   return (
     <main>
+      <FeedExample dark={false} />
+      <FeedExample dark />
       <h1>ReactionBar · Edition 04</h1>
       <p>Fictional counts and local promises only. Injected analytics/haptics record here, never in production telemetry or native plugins. No real data is read or saved.</p>
       {(["light", "dark"] as const).map(theme => (

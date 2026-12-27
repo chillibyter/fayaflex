@@ -1,3 +1,4 @@
+import { FeedCommentButton } from "@/components/ReactionBar";
 import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import { isVideoAttachment, videoPoster } from "@shared/timelineAnnouncement";
 import { postFailureMessage } from "@/lib/post-feedback";
@@ -21,13 +22,10 @@ import { TeamBadge } from "@/components/TeamBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import {
-  MessageCircle,
   Trash2,
   ImagePlus,
   Send,
   X,
-  ChevronDown,
-  ChevronUp,
   Share2,
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiX as SiXIcon, SiTiktok } from "react-icons/si";
@@ -523,26 +521,14 @@ export function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
   const actions = (
     <>
       <Separator />
-      <div className="flex flex-wrap items-center gap-1 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1 px-2 py-1">
         {reactions}
-        <span className="text-xs text-muted-foreground">Earlier likes</span>
-        <LikersPopover postId={post.id} count={post.likeCount} />
-
-        <Button
-          variant="ghost"
-          size="sm"
-          data-testid={`button-comments-${post.id}`}
+        <FeedCommentButton
+          postId={post.id}
+          count={post.commentCount}
+          expanded={showComments}
           onClick={() => (showComments ? setShowComments(false) : openComments())}
-          className="flex items-center gap-1.5 px-2"
-        >
-          <MessageCircle className="h-5 w-5 text-muted-foreground" />
-          <span className="text-sm tabular-nums">{post.commentCount}</span>
-          {showComments ? (
-            <ChevronUp className="h-3 w-3 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="h-3 w-3 text-muted-foreground" />
-          )}
-        </Button>
+        />
 
         {canShare && (
           <div className="ml-auto">
@@ -666,6 +652,7 @@ export function FeedCard({ post, currentUserId, isTopBurner, reactions }: {
       {/* Comments section */}
       {showComments && (
         <div className="border-t border-border">
+          {post.likeCount > 0 && <LikersPopover postId={post.id} count={post.likeCount} />}
           {/* Comment input */}
           <div className="flex gap-2 p-3">
             <Textarea
@@ -1083,8 +1070,9 @@ function LikersPopover({ postId, count }: { postId: string; count: number }) {
           disabled={count === 0}
           aria-label={`Earlier likes, ${count}`}
           data-testid={`button-likers-${postId}`}
-          className="px-2 -ml-1"
+          className="mx-2 gap-1 text-muted-foreground"
         >
+          <span>Earlier likes</span>
           <span className="text-sm tabular-nums">{count}</span>
         </Button>
       </PopoverTrigger>
