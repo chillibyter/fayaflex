@@ -1432,3 +1432,17 @@ mtime_ms = 1798365361567
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/904b9b9b-8fa1-40b8-a910-c86d17e5e290/12b11565-42ec-4f67-8f3b-b54983238f06"
 storage_version_token = "1798365375294327"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "iJRfi24IgO7k0f97xizvs"
+uri = "file://generated-artifacts/FayaFlex-Apple-2026-09-28-to-2026-12-26.csv"
+type = "table"
+title = "FayaFlex · Apple first-time downloads"
+description = "Validated import file for Apple App Store. 90 daily totals, 28 September–26 December 2026. No campaign breakdown."
+logical_id = "57f13028-5670-431c-854b-031b8c1b2a02"
+content_hash = "sha256:8f42f8baf6b9b7fe370af708d0571da71b68213077848b5ed28e1ad3b8276ed1"
+size = 1932
+mtime_ms = 1798385418751
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/57f13028-5670-431c-854b-031b8c1b2a02/7009216e-c4ac-4bf8-ab10-8e4dd735cf5d"
+storage_version_token = "1798385425075297"
+content_type = "text/csv"

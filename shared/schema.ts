@@ -1201,3 +1201,10 @@ export const createStakeSchema = z.object({
   metric: z.enum(["calories", "steps", "workouts"]).default("calories"),
 });
 export type CreateStakeInput = z.infer<typeof createStakeSchema>;
+
+// One complete, replaceable source snapshot per store reporting date.
+export const storeDownloadDays = pgTable('store_download_days', {
+  store: text('store').$type<import('./storeDownloads').Store>().notNull(),
+  day: date('day').notNull(),
+  entries: jsonb('entries').$type<import('./storeDownloads').Entry[]>().notNull(),
+}, t => [uniqueIndex('store_download_day_unique').on(t.store,t.day)]);

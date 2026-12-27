@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { eq } from "drizzle-orm";
 import { users } from "../shared/schema";
+import { storeDownloadRoute } from "./storeDownloadRoute";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { isConfiguredPlatformOwner } from "./globalChallengeLogic";
@@ -9,10 +10,12 @@ import { activationReportHandler } from "./activationReport";
 import { buildFunnelReport, funnelDatabaseQuery, funnelHandler, loadSyncCounts } from "./funnelReport";
 
 export function registerGrowthReviewRoutes(app: Express) {
-  app.get("/api/admin/funnel", isAuthenticated, funnelHandler(async userId => {
+  const isOwner = async (userId: string) => {
     const [actor] = await db.select({ owner: users.isPlatformOwner }).from(users).where(eq(users.id, userId));
     return !!actor && (actor.owner === true || isConfiguredPlatformOwner(userId));
-  }, async () => {
+  };
+  app.post("/api/admin/store-downloads", isAuthenticated, storeDownloadRoute(db, isOwner));
+  app.get("/api/admin/funnel", isAuthenticated, funnelHandler(isOwner, async () => {
     const asOf = new Date();
     const [database, analytics] = await Promise.allSettled([
       db.execute(funnelDatabaseQuery(process.env.FAYAFLEX_OWNER_USER_ID?.trim() || "", asOf)),

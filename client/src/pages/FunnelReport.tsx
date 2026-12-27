@@ -1,3 +1,4 @@
+import StoreDownloads from "@/components/StoreDownloads";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import type { CSSProperties } from "react";
@@ -195,6 +196,12 @@ export default function FunnelReport() {
           </p>
         </header>
 
+        {/* Preserve a selected file across the focus recheck after the file picker closes. */}
+        {user && report.isSuccess && !report.isError && (
+          <div hidden={!data}>
+            <StoreDownloads key={user.id} owner={user.id} />
+          </div>
+        )}
         {loading ? (
           <section style={panel} aria-busy="true" aria-label="Loading weekly engagement report">
             <p role="status" className="body">Verifying owner access and loading weekly figures…</p>
