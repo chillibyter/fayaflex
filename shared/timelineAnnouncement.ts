@@ -24,7 +24,18 @@ export const SUMMER_CHALLENGE_ANNOUNCEMENT = {
 
 export const summerChallengeCaption = "The FayaFlex Summer Challenge is here!\n\n15 December 2026 to 2 January 2027\nTop individual wins R1,000. Winning team wins R2,000.\n\nEnter before 15 December: open Challenges and tap the Summer Challenge. Join as an individual or with your team. Let's finish the year strong!";
 
+export const MONDAY_FRIEND = {
+  postId: "faya-monday-friend-2026-12",
+  slug: "monday-friend",
+  imagePath: "/monday-friend.jpg",
+  confirmation: "POST_OFFICIAL_MONDAY_FRIEND_TO_ALL_TIMELINES",
+  caption: `Who is the friend who gets you moving when you would rather stay in bed?
+Tag your Monday friend.
+#FayaFlex #MondayFriend`,
+} as const;
+
 export const officialAnnouncementIds: string[] = [
+  MONDAY_FRIEND.postId,
   TIMELINE_ANNOUNCEMENT.postId,
   OCTOBER_WINNERS_ANNOUNCEMENT.postId,
   SUMMER_CHALLENGE_ANNOUNCEMENT.postId,

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, SUMMER_CHALLENGE_ANNOUNCEMENT, isVideoAttachment } from "@shared/timelineAnnouncement";
+import { MONDAY_FRIEND, TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, SUMMER_CHALLENGE_ANNOUNCEMENT, isVideoAttachment } from "@shared/timelineAnnouncement";
 import { apiRequest } from "@/lib/queryClient";
 import { postFailureMessage } from "@/lib/post-feedback";
 import { Button } from "@/components/ui/button";
@@ -16,10 +16,10 @@ function validatePreview(value: unknown): Preview {
   return result;
 }
 
-export default function TimelineAnnouncementCard({ ownerId, winners = false, summer = false }: { ownerId: string; winners?: boolean; summer?: boolean }) {
-  const path = `/api/feed/announcements/${summer ? "summer-challenge" : winners ? "october-winners" : "prize-reminder"}`;
-  const config = summer ? SUMMER_CHALLENGE_ANNOUNCEMENT : winners ? OCTOBER_WINNERS_ANNOUNCEMENT : TIMELINE_ANNOUNCEMENT;
-  const imageAlt = summer ? "FayaFlex Summer Challenge promo video" : winners ? "FayaFlex October winners: Johann Pretorius and Jenni Case gets fit" : "FayaFlex October challenge Instagram banner: Team up. Or go solo.";
+export default function TimelineAnnouncementCard({ ownerId, monday = false, winners = false, summer = false }: { ownerId: string; monday?: boolean; winners?: boolean; summer?: boolean }) {
+  const path = `/api/feed/announcements/${monday ? MONDAY_FRIEND.slug : summer ? "summer-challenge" : winners ? "october-winners" : "prize-reminder"}`;
+  const config = monday ? MONDAY_FRIEND : summer ? SUMMER_CHALLENGE_ANNOUNCEMENT : winners ? OCTOBER_WINNERS_ANNOUNCEMENT : TIMELINE_ANNOUNCEMENT;
+  const imageAlt = monday ? "Who is your Monday friend? A runner ties a shoe on a rain-soaked track." : summer ? "FayaFlex Summer Challenge promo video" : winners ? "FayaFlex October winners: Johann Pretorius and Jenni Case gets fit" : "FayaFlex October challenge Instagram banner: Team up. Or go solo.";
   const media = (url: string, className: string) => isVideoAttachment(url)
     ? <video src={url} poster={SUMMER_CHALLENGE_ANNOUNCEMENT.posterPath} controls playsInline muted preload="metadata" aria-label={imageAlt} className={className} />
     : <img src={url} alt={imageAlt} className={className} />;
@@ -48,8 +48,8 @@ export default function TimelineAnnouncementCard({ ownerId, winners = false, sum
   });
   const data = preview.data;
   const canPost = !!data && !data.posted && !preview.isError && !preview.isFetching && !post.isPending;
-  return <Card data-testid={summer ? "summer-announcement" : winners ? "winners-announcement" : "timeline-announcement"}><CardContent className="space-y-3 p-5">
-    <h2 className="font-semibold">{summer ? "Post the Summer Challenge video to everyone's timeline" : winners ? "Post the October winners to everyone's timeline" : "Post the Instagram banner to everyone's timeline"}</h2>
+  return <Card data-testid={monday ? "monday-friend-announcement" : summer ? "summer-announcement" : winners ? "winners-announcement" : "timeline-announcement"}><CardContent className="space-y-3 p-5">
+    <h2 className="font-semibold">{monday ? "Post Monday Friend to everyone’s timeline" : summer ? "Post the Summer Challenge video to everyone's timeline" : winners ? "Post the October winners to everyone's timeline" : "Post the Instagram banner to everyone's timeline"}</h2>
     <p className="text-sm text-muted-foreground">One official post from FayaFlex, using the FayaFlex name and logo—not your personal profile. Visible to all members, even those outside your teams. No push notification will be sent.</p>
     {preview.isLoading && <p role="status">Loading announcement…</p>}
     {preview.isError && <p role="alert">Could not confirm announcement status. {postFailureMessage(preview.error, "announcement")}</p>}

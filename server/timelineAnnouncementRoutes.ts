@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { isAuthenticated } from "./auth";
 import { feedPosts, users } from "../shared/schema";
-import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, octoberWinnersCaption, SUMMER_CHALLENGE_ANNOUNCEMENT, summerChallengeCaption } from "../shared/timelineAnnouncement";
+import { MONDAY_FRIEND, TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, octoberWinnersCaption, SUMMER_CHALLENGE_ANNOUNCEMENT, summerChallengeCaption } from "../shared/timelineAnnouncement";
 import { announcementCaption, timelineAnnouncementHandler, type AnnouncementStore } from "./timelineAnnouncement";
 
 function createStore(postId: string): AnnouncementStore {
@@ -31,6 +31,7 @@ return store;
 
 export function registerTimelineAnnouncementRoutes(app: Express) {
   for (const config of [
+    MONDAY_FRIEND,
     { ...TIMELINE_ANNOUNCEMENT, slug: "prize-reminder", caption: announcementCaption },
     { ...OCTOBER_WINNERS_ANNOUNCEMENT, slug: "october-winners", caption: octoberWinnersCaption },
     { ...SUMMER_CHALLENGE_ANNOUNCEMENT, slug: "summer-challenge", caption: summerChallengeCaption },

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { announcementCaption, timelineAnnouncementHandler, type AnnouncementStore } from "./timelineAnnouncement";
-import { TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, octoberWinnersCaption } from "../shared/timelineAnnouncement";
+import { MONDAY_FRIEND, TIMELINE_ANNOUNCEMENT, OCTOBER_WINNERS_ANNOUNCEMENT, octoberWinnersCaption } from "../shared/timelineAnnouncement";
 
 function fixture(owner = true, config = { ...TIMELINE_ANNOUNCEMENT, caption: announcementCaption } as { postId: string; imagePath: string; confirmation: string; caption: string }) {
   let stored: { id: string; createdAt: Date } | undefined;
@@ -85,4 +85,17 @@ test("confirmation, JSON and same-origin website are mandatory", async () => {
     assert.equal(r.statusCode, 403);
   }
   assert.equal(f.writes(), 0);
+});
+test('Monday Friend previews without posting and publishes just once as FayaFlex', async () => {
+  const f = fixture(true, MONDAY_FRIEND);
+  const preview = await f.run();
+  assert.equal(preview.body.caption, 'Who is the friend who gets you moving when you would rather stay in bed?\nTag your Monday friend.\n#FayaFlex #MondayFriend');
+  assert.equal(preview.body.imageUrl, '/monday-friend.jpg');
+  assert.equal(f.writes(), 0);
+  assert.equal((await fixture(false, MONDAY_FRIEND).run(true)).statusCode, 403);
+  await f.run(true);
+  const {body} = await f.run(true);
+  assert.equal(f.writes(), 1);
+  const {feedAttribution} = await import('./feedAttribution');
+  assert.equal(feedAttribution({id:body.postId,userId:'owner'}, {}, 'member').isOfficial,true);
 });
