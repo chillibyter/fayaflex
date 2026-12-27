@@ -131,12 +131,15 @@ test("deferred suggestions never clobber typed text or photos and normal posts k
   await expect(composer.getByAltText("Preview")).toHaveCount(0);
 });
 
-test("untouched prefill uses the exact prompt, binds edited captions to sharing, and waits for confirmation", async ({ page }) => {
+test("the caption stays empty until Use workout, binds edited captions to sharing, and waits for confirmation", async ({ page }) => {
   const state = await mockComposer(page);
   state.holdPosts = true;
   await page.goto("/feed");
   const composer = page.getByTestId("compose-box");
   await expect(composer).toContainText("Share your strength training session (38 min, 246 cal)?");
+  await expect(composer.getByTestId("workout-suggestion")).toBeVisible();
+  await expect(composer.getByTestId("input-compose")).toHaveValue("");
+  await composer.getByRole("button", { name: "Use workout", exact: true }).click();
   await expect(composer.getByTestId("input-compose")).toHaveValue(recordedWorkout.content);
   expect(state.writes).toHaveLength(0);
   await composer.getByTestId("input-compose").fill("A steady session with the crew.");
@@ -168,6 +171,9 @@ test("already-shared confirmation keeps the draft and photo without permitting a
   await page.goto("/feed");
   const composer = page.getByTestId("compose-box");
   const caption = composer.getByTestId("input-compose");
+  await expect(composer.getByTestId("workout-suggestion")).toBeVisible();
+  await expect(caption).toHaveValue("");
+  await composer.getByRole("button", { name: "Use workout", exact: true }).click();
   await expect(caption).toHaveValue(recordedWorkout.content);
   await caption.fill("Keeping this caption for later.");
   await composer.getByTestId("input-file-feed").setInputFiles(photo);
@@ -198,6 +204,9 @@ test("failed sharing keeps the binding and draft; timeline recovery refreshes th
   state.failPosts = true;
   await page.goto("/feed");
   const composer = page.getByTestId("compose-box");
+  await expect(composer.getByTestId("workout-suggestion")).toBeVisible();
+  await expect(composer.getByTestId("input-compose")).toHaveValue("");
+  await composer.getByRole("button", { name: "Use workout", exact: true }).click();
   await expect(composer.getByTestId("input-compose")).toHaveValue(recordedWorkout.content);
   await composer.getByTestId("button-post").click();
   await expect(composer.getByRole("alert")).toContainText("Your draft has been kept");
@@ -302,7 +311,8 @@ test("workout-first composer supports keyboard dismissal and fits mobile in both
     await page.goto("/feed");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const composer = page.getByTestId("compose-box");
-    await expect(composer.getByTestId("input-compose")).toHaveValue(recordedWorkout.content);
+    await expect(composer.getByTestId("workout-suggestion")).toBeVisible();
+    await expect(composer.getByTestId("input-compose")).toHaveValue("");
     await composer.screenshot({ path: `/tmp/workout-composer-${theme}.png` });
     await page.setViewportSize({ width: 320, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

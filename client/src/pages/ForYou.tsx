@@ -736,7 +736,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
   const [selectedWorkout, setSelectedWorkout] = useState<WorkoutShareCandidate | null>(null);
   const [dismissedWorkouts, setDismissedWorkouts] = useState<Set<string>>(() => new Set());
   const [needsNormalChoice, setNeedsNormalChoice] = useState(false);
-  const draftTouched = useRef(false);
   const activeComposer = useRef(true);
   const [checkingTimeline, setCheckingTimeline] = useState(false);
   const postLock = useRef(false);
@@ -761,16 +760,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
   const suggestedWorkout = selectedWorkout ?? availableWorkout;
 
   useEffect(() => {
-    if (availableWorkout && !suggestions.isFetching && !draftTouched.current && !content && !imageFile &&
-        !selectedWorkout && !needsNormalChoice && !postLock.current) {
-      // Only an untouched, empty draft may be filled by an asynchronous result.
-      draftTouched.current = true;
-      setSelectedWorkout(availableWorkout);
-      setContent(availableWorkout.content);
-    }
-  }, [availableWorkout, suggestions.isFetching, content, imageFile, selectedWorkout, needsNormalChoice]);
-
-  useEffect(() => {
     const onFocus = () => { if (!postLock.current) void refetchSuggestions(); };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
@@ -778,10 +767,9 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
 
   const dismissSuggestion = (writeNormal: boolean) => {
     if (postLock.current) return;
-    draftTouched.current = true;
     if (suggestedWorkout) setDismissedWorkouts(previous => new Set(previous).add(suggestedWorkout.id));
     const editedWorkoutDraft = !!selectedWorkout && (content !== selectedWorkout.content || !!imageFile);
-    // An untouched prefill had an empty generic draft before it arrived.
+    // Only clear the workout caption if the author has not edited it.
     if (selectedWorkout && content === selectedWorkout.content) setContent("");
     setSelectedWorkout(null);
     setNeedsNormalChoice(!writeNormal && editedWorkoutDraft);
@@ -792,7 +780,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
 
   const clearDraft = () => {
     if (postLock.current) return;
-    draftTouched.current = true;
     if (selectedWorkout) setDismissedWorkouts(previous => new Set(previous).add(selectedWorkout.id));
     setSelectedWorkout(null);
     setNeedsNormalChoice(false);
@@ -818,7 +805,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
     retry: false,
     onSuccess: (result, variables) => {
       if (!activeComposer.current) return;
-      draftTouched.current = true;
       const candidateId = variables.candidateId;
       if (candidateId !== null) {
         setDismissedWorkouts(previous => new Set(previous).add(candidateId));
@@ -863,7 +849,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
       return;
     }
     setFeedback(null);
-    draftTouched.current = true;
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
   };
@@ -877,7 +862,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
 
   const handlePost = async () => {
     if (postLock.current || needsNormalChoice) return;
-    draftTouched.current = true;
     const trimmed = content.trim();
     if (!trimmed && !imageFile) {
       setFeedback({ kind: "error", message: "Write a caption or attach a photo before posting." });
@@ -955,7 +939,6 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
             <div className="flex flex-wrap gap-2">
               {!selectedWorkout && <Button size="sm" variant="outline" disabled={isBusy || !!content.trim() || !!imageFile || needsNormalChoice} onClick={() => {
                 if (postLock.current || content.trim() || imageFile) return;
-                draftTouched.current = true;
                 setSelectedWorkout(suggestedWorkout);
                 setContent(suggestedWorkout.content);
                 setFeedback(null);
@@ -974,7 +957,7 @@ function ComposeBox({ currentUser }: { currentUser: any }) {
             ref={composeRef}
             placeholder="Share an achievement, workout, or update…"
             value={content}
-            onChange={(e) => { draftTouched.current = true; setContent(e.target.value); setFeedback(null); }}
+            onChange={(e) => { setContent(e.target.value); setFeedback(null); }}
             disabled={isBusy}
             aria-label="Post caption"
             aria-describedby="compose-help compose-feedback compose-suggestion"
