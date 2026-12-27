@@ -1418,3 +1418,17 @@ mtime_ms = 1798319161625
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/80e2ecf8-9a72-401c-8076-46c50c42bdcd/e03b8727-efb7-44ec-86a3-fd4c93c88d1a"
 storage_version_token = "1798319183159487"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "SCXDdZdnzPEYLwRw13k00"
+uri = "file://attached_assets/presentations/FayaFlex_Usage_and_Journeys_27_Dec_2026.pptx"
+type = "slides"
+title = "FayaFlex · App usage and member journeys"
+description = "23-slide PowerPoint • Through 27 December 2026, 11:48 SAST • Registrations, download-page traffic, engagement, all 34 observed website events and recommendations."
+logical_id = "904b9b9b-8fa1-40b8-a910-c86d17e5e290"
+content_hash = "sha256:5ede7b238ff21c3cdb289a53336a641f6f9d4cc684f202f4f697f93da37b2dfa"
+size = 7117866
+mtime_ms = 1798365361567
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/904b9b9b-8fa1-40b8-a910-c86d17e5e290/12b11565-42ec-4f67-8f3b-b54983238f06"
+storage_version_token = "1798365375294327"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
