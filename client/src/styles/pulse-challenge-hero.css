@@ -1,129 +1,76 @@
-/* FayaFlex Edition 04 ZIP layout, with approved contrast-safe ink.
-   Shared theme tokens/fonts are already installed at the application root. */
 .ff-challenge {
-  position: relative;
-  padding: 24px 24px 20px;
-  background: linear-gradient(135deg, var(--flame-start) 0%, var(--flame-mid) 70%, var(--flame-tip) 100%);
-  color: #0a2317;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-flame);
-  overflow: hidden;
-  isolation: isolate;
-}
-.ff-challenge::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(60% 80% at 110% -10%, rgba(255,255,255,0.3) 0%, transparent 60%);
-  pointer-events: none;
-  z-index: -1;
-}
-.ff-challenge__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #0a2317;
-  margin-bottom: 8px;
+  overflow: hidden;
 }
-.ff-challenge__eyebrow::before {
-  content: '●';
-  color: #0a2317;
-  font-size: 10px;
+.ff-challenge__summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
 }
+.ff-challenge__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg,var(--flame-start),var(--flame-tip));
+  color: #0a2317;
+}
+.ff-challenge__body { flex: 1; min-width: 0; }
 .ff-challenge__title {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 16px;
+  font: 800 16px/1.25 var(--font-display);
+  letter-spacing: -.02em;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .ff-challenge__meta {
   display: flex;
-  gap: 24px;
-  margin-bottom: 20px;
-}
-.ff-challenge__stat-label {
-  font-family: var(--font-sans);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #0a2317;
-  display: block;
-  margin-bottom: 2px;
-}
-.ff-challenge__stat-value {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 900;
-  color: #0a2317;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-.ff-challenge__footer {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-muted);
 }
-.ff-challenge__gap {
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  color: #0a2317;
-}
+.ff-challenge__meta > * + *::before { content: '·'; margin: 0 6px; }
+.ff-challenge__meta strong { color: var(--brand-deep); }
+.ff-challenge__actions { display: flex; align-items: center; border-top: 1px solid var(--line); }
 .ff-challenge__cta {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex: 1;
   justify-content: center;
+  align-items: center;
   gap: 6px;
-  padding: 10px 18px;
-  background: #fff;
-  color: #0a2317;
-  border-radius: var(--radius-full);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 700;
+  min-height: 44px;
+  padding: 4px;
+  background: transparent;
+  color: var(--brand-deep);
+  font: 700 13px/1.3 var(--font-sans);
   text-decoration: none;
-  border: 0;
   cursor: pointer;
+  text-align: center;
 }
-
-/* Task25 functional extensions only: wrapping, touch, focus, and states.
-   Preserve the gradient and white CTA; use accessible ink in both themes. */
-.ff-challenge { min-width: 0; }
-.ff-challenge__title,
-.ff-challenge__stat-value,
-.ff-challenge__gap { overflow-wrap: anywhere; }
-.ff-challenge__meta { flex-wrap: wrap; }
-.ff-challenge__meta > div { min-width: 0; flex: 1 1 90px; }
-.ff-challenge__stat-value { display: block; }
-.ff-challenge__footer { flex-wrap: wrap; }
-.ff-challenge__gap { flex: 1 1 160px; }
-.ff-challenge__cta { min-height: 44px; min-width: 44px; box-sizing: border-box; }
-.ff-challenge__cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.ff-challenge__actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.ff-challenge__skeleton {
-  display: block;
-  width: 78%;
-  height: 28px;
-  margin: 12px 0 20px;
-  border-radius: var(--radius-xs);
-  background: rgba(255,255,255,0.3);
-  animation: ff-challenge-loading 1.4s ease-in-out infinite alternate;
-}
-.ff-challenge__skeleton--meta { width: 92%; height: 48px; }
-@keyframes ff-challenge-loading { from { opacity: .45; } to { opacity: 1; } }
+.ff-challenge__cta + .ff-challenge__cta { border-left: 1px solid var(--line); }
+.ff-challenge__cta:hover, .ff-challenge__summary:hover { background: var(--surface-sunken); }
+.ff-challenge :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.ff-challenge__notice, .ff-challenge__eyebrow { display: block; padding: 12px 16px; font-size: 14px; }
+.ff-challenge__skeleton { display: block; width: 65%; height: 12px; margin: 0 16px 14px; border-radius: 6px; background: var(--surface-sunken); }
+.ff-challenge__skeleton--meta { width: 40%; }
+.ff-challenge__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 359px) {
-  .ff-challenge__meta { gap: 16px; }
-  .ff-challenge__meta > div { flex-basis: 96px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ff-challenge *, .ff-challenge::before { animation: none; transition: none; }
+  .ff-challenge__summary { gap: 8px; padding-inline: 10px; }
+  .ff-challenge__meta > * + *::before { margin: 0 4px; }
 }

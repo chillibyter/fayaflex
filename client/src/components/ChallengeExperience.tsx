@@ -61,7 +61,7 @@ export default function ChallengeExperience({ detail, children, owner, eligibili
       <div className="fi-main">
         <div className="fi-primary-col">
           {children}
-          <section className="fi-card" aria-labelledby="standings-title">
+          <section className="fi-card" id="standings" tabIndex={-1} style={{ scrollMarginTop: "1rem" }} aria-labelledby="standings-title">
             <div className="fi-section-heading"><div><span className="fi-kicker">The community</span><h2 id="standings-title">{finished ? "Final results" : "Standings"}</h2><p>{challenge.phase === "ended" ? "Provisional until the owner finalizes results." : finished ? "Locked after owner review." : "Scores may change until reviewed."}</p></div><span className="fi-pill">{finished ? "Final" : challenge.phase === "ended" ? "In review" : challenge.phase === "active" ? "Live board" : statusText[challenge.phase]}</span></div>
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList className="fi-tabs w-full" aria-label="Standings category"><TabsTrigger value="teams">Teams</TabsTrigger><TabsTrigger value="individuals">Individuals</TabsTrigger></TabsList>

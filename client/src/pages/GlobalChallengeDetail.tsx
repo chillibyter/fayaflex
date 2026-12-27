@@ -70,13 +70,23 @@ export default function GlobalChallengeDetail() {
   const list = useGlobalChallenges();
   const action = useGlobalChallengeAction();
   const challenge = detail.data?.challenge;
-  // Invitation pushes open "#join": bring the entry card into view once the challenge has loaded.
-  const challengeLoaded = !!challenge;
+  // Wait for both queries and account verification before navigating to a section.
+  const anchored = useRef<string | null>(null);
   useEffect(() => {
-    if (!challengeLoaded || window.location.hash !== "#join") return;
-    const frame = requestAnimationFrame(() => document.getElementById("join")?.scrollIntoView({ block: "start" }));
+    const targetId = window.location.hash.slice(1);
+    if (targetId !== "standings" && targetId !== "join") return;
+    const key = `${id}:${targetId}`;
+    if (anchored.current === key || !document.getElementById(targetId)) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      anchored.current = key;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    });
     return () => cancelAnimationFrame(frame);
-  }, [id, challengeLoaded]);
+  }, [id, authLoading, authFetching, authError, user?.id, challenge, list.data, list.isFetching,
+      list.isError, detail.isFetching, detail.isError]);
   useEffect(() => {
     setTeamId(detail.data?.entry?.teamId ?? "individual");
   }, [id, detail.data?.entry?.teamId]);

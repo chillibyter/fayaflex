@@ -123,12 +123,12 @@ test("real Home orders setup, PulseStrip, hero and ForYou; removes old promo and
   await before(page.getByTestId("card-pulse-team-rank"), hero(page));
   await before(hero(page), page.getByRole("heading", { name: "For You", exact: true }));
   await expect(page.getByTestId("ring-pulse-calories")).toBeVisible();
-  const cta = hero(page).getByRole("link", { name: "View standings" });
-  await expect(cta).toHaveAttribute("href", "/global-challenges/published-challenge");
+  const cta = hero(page).getByRole("link", { name: "Leaderboard" });
+  await expect(cta).toHaveAttribute("href", "/global-challenges/published-challenge#standings");
   await cta.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/global-challenges\/published-challenge$/);
-  await expect(page.getByRole("heading", { name: "Standings", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/global-challenges\/published-challenge#standings$/);
+  await expect(page.getByRole("heading", { name: "Standings", exact: true })).toBeInViewport();
   expect(state.writes).toEqual([]);
 });
 
@@ -201,10 +201,11 @@ for (const theme of ["light", "dark"]) {
       await feedReady(page);
       await before(hero(page), page.getByRole("heading", { name: "For You", exact: true }));
       const bounds = (await hero(page).boundingBox())!;
+      expect(bounds.height).toBeLessThan(165);
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      const cta = hero(page).getByRole("link", { name: "View standings" });
+      const cta = hero(page).getByRole("link", { name: "Leaderboard" });
       const target = (await cta.boundingBox())!;
       expect(target.height).toBeGreaterThanOrEqual(44);
       expect(target.width).toBeGreaterThanOrEqual(44);

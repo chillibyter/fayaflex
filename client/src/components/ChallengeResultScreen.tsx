@@ -63,7 +63,7 @@ export default function ChallengeResultScreen({ detail, userId, viewToggle, owne
       <p className="cr-sub">End date included. This challenge is closed.</p>
     </section>
     <div className="cr-layout"><div className="cr-main">
-      {!result ? <section className="cr-card" data-testid="challenge-entry-journey" aria-labelledby="missing-result-title"><h2 id="missing-result-title">Final results unavailable</h2><p role="alert">The frozen result snapshot could not be loaded. Live standings are not a substitute for finalized results.</p><p role="status" className="cr-muted">Results are finalized. Entry, team changes and withdrawal are closed. {entry && "Your registered choice is locked."} Your history and entry have not been changed.</p><button type="button" className="cr-retry" disabled={retrying} onClick={retry}>{retrying ? "Retrying…" : "Retry final results"}</button></section> : <>
+      {!result ? <section className="cr-card" id="standings" tabIndex={-1} data-testid="challenge-entry-journey" aria-labelledby="missing-result-title"><h2 id="missing-result-title">Final results unavailable</h2><p role="alert">The frozen result snapshot could not be loaded. Live standings are not a substitute for finalized results.</p><p role="status" className="cr-muted">Results are finalized. Entry, team changes and withdrawal are closed. {entry && "Your registered choice is locked."} Your history and entry have not been changed.</p><button type="button" className="cr-retry" disabled={retrying} onClick={retry}>{retrying ? "Retrying…" : "Retry final results"}</button></section> : <>
         <section className="cr-card cr-own" data-testid="challenge-entry-journey" aria-labelledby="own-result-title">
           <span className="cr-kicker">Your part in it</span><h2 id="own-result-title">{entry ? "Your final result" : "Cheering from the sidelines"}</h2>
           {entry ? <>
@@ -75,7 +75,7 @@ export default function ChallengeResultScreen({ detail, userId, viewToggle, owne
           </> : <p>You did not have a matching entry in this challenge. Explore the community's final results, then find a challenge that works for you.</p>}
           <p role="status" className="cr-note cr-muted">Results are finalized. Entry, team changes and withdrawal are closed.</p>
         </section>
-        <section className="cr-card" aria-labelledby="final-standings-title">
+        <section className="cr-card" id="standings" tabIndex={-1} style={{ scrollMarginTop: "1rem" }} aria-labelledby="final-standings-title">
           <div className="cr-heading"><div><span className="cr-kicker">The shared effort</span><h2 id="final-standings-title">Final standings</h2><p className="cr-muted">{score(result.entriesCount)} registered entrants · frozen at finalization</p></div><span className="cr-seal">Locked results</span></div>
           <Tabs value={tab} onValueChange={onTabChange}>
             <TabsList className="cr-tabs" aria-label="Final standings category"><TabsTrigger value="teams">Teams</TabsTrigger><TabsTrigger value="individuals">Individuals</TabsTrigger></TabsList>

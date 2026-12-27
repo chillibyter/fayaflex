@@ -63,10 +63,10 @@ test("live card uses actual individual rank and registered team; CTA navigates w
   await expect(team(page)).toHaveText("Sea Point Striders");
   await expect(hero(page)).toContainText("Individual rank");
   await expect(hero(page)).not.toContainText("cal/day");
-  const cta = hero(page).getByRole("link", { name: "View standings" });
-  await expect(cta).toHaveAttribute("href", "/global-challenges/published-challenge");
+  const cta = hero(page).getByRole("link", { name: "Leaderboard" });
+  await expect(cta).toHaveAttribute("href", "/global-challenges/published-challenge#standings");
   await cta.click();
-  await expect(page).toHaveURL(/\/global-challenges\/published-challenge$/);
+  await expect(page).toHaveURL(/\/global-challenges\/published-challenge#standings$/);
   expect(state.writes).toEqual([]);
 });
 
@@ -82,6 +82,8 @@ test("upcoming, no-entry, solo, missing rows, ended and final states are truthfu
   await expect(rank(page)).toHaveText("Not entered");
   await expect(team(page)).toHaveText("Not entered");
   await expect(hero(page).getByRole("link", { name: "View challenge" })).toBeVisible();
+  await expect(hero(page).getByRole("link", { name: "All challenges" })).toHaveAttribute("href", "/global-challenges");
+  await expect(hero(page).getByRole("link", { name: "Leaderboard" })).toHaveAttribute("href", /#standings$/);
   await update(details({ entry: { userId: HERO_USER, teamId: null } }));
   await expect(team(page)).toHaveText("Solo entry");
   await update(details({ individuals: [], teams: [] }));
@@ -181,7 +183,7 @@ test("clock crosses stale upcoming/start and inclusive end; foreground refresh a
   await expect(page.getByTestId("challenge-hero-clock")).toHaveText("1m");
   await page.clock.runFor(1001);
   await expect(hero(page)).toContainText("Awaiting results");
-  await expect(page.getByTestId("challenge-hero-clock")).not.toContainText("-");
+  await expect(page.getByTestId("challenge-hero-clock")).toHaveCount(0);
   await fixtureAction(page, "unmount");
   await page.clock.runFor(60_001);
   await expect(hero(page)).toHaveCount(0);
@@ -200,17 +202,18 @@ test("both supplied themes fit long names at 320/390; reduced motion, keyboard a
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       const bounds = (await hero(page).boundingBox())!;
+      expect(bounds.height).toBeLessThan(165);
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      const cta = hero(page).getByRole("link");
+      const cta = hero(page).getByRole("link", { name: "Leaderboard" });
       const target = (await cta.boundingBox())!;
       expect(target.height).toBeGreaterThanOrEqual(44);
       expect(target.width).toBeGreaterThanOrEqual(44);
       await cta.focus();
       await expect(cta).toBeFocused();
       const styling = await hero(page).evaluate(el => ({
-        background: getComputedStyle(el).backgroundImage,
+        background: getComputedStyle(el.querySelector(".ff-challenge__icon")!).backgroundImage,
         animation: getComputedStyle(el).animationName,
       }));
       expect(styling.background).toContain(theme === "light" ? "rgb(255, 107, 31)" : "rgb(255, 122, 58)");

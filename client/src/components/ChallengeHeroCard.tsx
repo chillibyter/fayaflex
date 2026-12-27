@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { ChartNoAxesColumn, ChevronRight, Layers, Trophy } from "lucide-react";
 import { Link } from "wouter";
 import type { GlobalChallengeDetails } from "@shared/globalChallenge";
 import { heroCountdown, heroPhase, heroSnapshot } from "@/lib/challenge-hero";
@@ -24,11 +25,9 @@ export function ChallengeHeroCard(props: ChallengeHeroCardProps) {
   if (props.state !== "ready") {
     const failed = props.state === "error";
     return <section className="ff-challenge" aria-labelledby={titleId} data-testid="challenge-hero">
-      <span className="ff-challenge__eyebrow">Global challenges</span>
-      <h2 className="ff-challenge__title" id={titleId}>{failed ? "Challenge unavailable" : "Your next challenge awaits"}</h2>
-      <p className="ff-challenge__gap" role={failed ? "alert" : undefined}>{failed
-        ? "We couldn’t verify your challenge. Try again or browse challenges."
-        : "No published challenges to show right now. Check back for the next one."}</p>
+      <h2 className="ff-challenge__title ff-challenge__notice" role={failed ? "alert" : undefined} id={titleId}>
+        {failed ? "Challenge unavailable" : "No published challenges right now"}
+      </h2>
       <div className="ff-challenge__actions">
         {failed && <button type="button" className="ff-challenge__cta" onClick={props.onRetry}>Try again</button>}
         <Link className="ff-challenge__cta" href="/global-challenges">Browse challenges <span aria-hidden="true">→</span></Link>
@@ -42,18 +41,30 @@ export function ChallengeHeroCard(props: ChallengeHeroCardProps) {
   const clock = heroCountdown(challenge, now);
   const status = phase === "active" ? "Live challenge" : phase === "upcoming" ? "Upcoming challenge"
     : phase === "finalized" ? "Final results" : "Awaiting results";
+  const path = `/global-challenges/${encodeURIComponent(challenge.id)}`;
   return <section className="ff-challenge" aria-labelledby={titleId} data-testid="challenge-hero">
-    <span className="ff-challenge__eyebrow">{status}</span>
-    <h2 className="ff-challenge__title" id={titleId}>{challenge.title}</h2>
-    <div className="ff-challenge__meta">
-      <div><span className="ff-challenge__stat-label">Individual rank</span><span className="ff-challenge__stat-value" data-testid="challenge-hero-rank">{snapshot.rank}</span></div>
-      <div><span className="ff-challenge__stat-label">{clock.label}</span><span className="ff-challenge__stat-value" data-testid="challenge-hero-clock">{clock.value}</span></div>
-      <div><span className="ff-challenge__stat-label">Registered team</span><span className="ff-challenge__stat-value" data-testid="challenge-hero-team">{snapshot.team}</span></div>
-    </div>
-    <div className="ff-challenge__footer">
-      <span className="ff-challenge__gap">{snapshot.explanation}</span>
-      <Link className="ff-challenge__cta" href={`/global-challenges/${encodeURIComponent(challenge.id)}`}>
-        {phase === "upcoming" || !detail.entry ? "View challenge" : phase === "finalized" ? "View results" : "View standings"} <span aria-hidden="true">→</span>
+    <Link href={path} className="ff-challenge__summary" aria-label={`View challenge: ${challenge.title}`} aria-describedby={`${titleId}-info ${titleId}-extra`}>
+      <span className="ff-challenge__icon"><Trophy size={20} aria-hidden="true" /></span>
+      <div className="ff-challenge__body">
+        <h2 className="ff-challenge__title" id={titleId}>{challenge.title}</h2>
+        <div className="ff-challenge__meta" id={`${titleId}-info`}>
+          <span>{status}</span>
+          {(phase === "active" || phase === "upcoming") && <span>
+            {phase === "active" ? <><span className="ff-challenge__sr">Time left: </span><span data-testid="challenge-hero-clock">{clock.value}</span> left</> : <>Starts in <span data-testid="challenge-hero-clock">{clock.value}</span></>}
+          </span>}
+          {detail.entry && snapshot.rank.startsWith("#") && <strong><span className="ff-challenge__sr">Individual rank </span><span data-testid="challenge-hero-rank">{snapshot.rank}</span></strong>}
+        </div>
+        <span className="ff-challenge__sr" id={`${titleId}-extra`}>
+          {!snapshot.rank.startsWith("#") && <span data-testid="challenge-hero-rank">{snapshot.rank}</span>}
+          <span data-testid="challenge-hero-team">{snapshot.team}</span> {snapshot.explanation}
+        </span>
+      </div>
+      <ChevronRight size={18} aria-hidden="true" />
+    </Link>
+    <div className="ff-challenge__actions">
+      <Link className="ff-challenge__cta" href="/global-challenges"><Layers size={16} aria-hidden="true" />All challenges</Link>
+      <Link className="ff-challenge__cta" href={`${path}#standings`}>
+        <ChartNoAxesColumn size={17} aria-hidden="true" />{phase === "finalized" ? "View results" : "Leaderboard"}
       </Link>
     </div>
   </section>;
