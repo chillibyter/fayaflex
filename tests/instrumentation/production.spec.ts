@@ -67,8 +67,7 @@ test.afterEach(async ({ page }, info) => {
     : title.includes("human reactions") ? "reaction_added" : null;
   if (family) {
     const count = () => captured.get(page)!.filter(event => event.event === family).length;
-    if (family === "reaction_added") await expect.poll(count).toBeGreaterThan(0);
-    else await expect.poll(count).toBe(1);
+    await expect.poll(count).toBe(1);
     for (const event of captured.get(page)!.filter(event => event.event === family))
       expect(event.properties.environment).toBe("production");
   }

@@ -70,15 +70,22 @@ export async function saveReaction(tx: Tx, userId: string, type: TargetType, id:
   reaction: z.infer<typeof reactionValue> | null) {
   if (!await authorizeReaction(tx, userId, type, id)) return null;
   const target = type === "post" ? teamFeedReactions.postId : teamFeedReactions.eventId;
+  // The write itself determines whether anything changed, including concurrent retries.
+  let changed: boolean;
   if (reaction === null) {
-    await tx.delete(teamFeedReactions).where(and(eq(target, id), eq(teamFeedReactions.userId, userId)));
+    const removed = await tx.delete(teamFeedReactions).where(and(eq(target, id), eq(teamFeedReactions.userId, userId)))
+      .returning({ reaction: teamFeedReactions.reaction });
+    changed = removed.length > 0;
   } else {
-    await tx.insert(teamFeedReactions).values({
+    const saved = await tx.insert(teamFeedReactions).values({
       userId, postId: type === "post" ? id : null, eventId: type === "event" ? id : null, reaction,
-    }).onConflictDoUpdate({ target: [target, teamFeedReactions.userId], set: { reaction } });
+    }).onConflictDoUpdate({ target: [target, teamFeedReactions.userId], set: { reaction },
+      setWhere: sql`${teamFeedReactions.reaction} IS DISTINCT FROM ${reaction}`,
+    }).returning({ reaction: teamFeedReactions.reaction });
+    changed = saved.length > 0;
   }
   const summaries = await reactionSummaries(tx, userId, type === "post" ? [id] : [], type === "event" ? [id] : []);
-  return reactionSummarySchema.parse(summaries.get(`${type}:${id}`));
+  return { ...reactionSummarySchema.parse(summaries.get(`${type}:${id}`)), changed };
 }
 
 /** Stable keyset pagination over BOTH streams before applying the page limit. */

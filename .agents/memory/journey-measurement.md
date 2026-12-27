@@ -81,3 +81,9 @@ The user asked for a re-permission prompt when access is revoked. On Android it 
 **Why:** iOS hides read-permission status, and an empty today (early morning) is normal; a week of nothing on a phone that counts steps is the strongest available hint.
 
 **How to apply:** Keep automatic prompts snoozed for a day after "Not now"; member-started syncs always prompt. Do not treat the iOS prompt as a denial metric.
+
+Android notification permission: a first refusal may surface as a transition from prompt to prompt-with-rationale, not denied.
+
+**Why:** Capacitor caches the Android rationale flag after refusal; its callback reads back that state. An unchanged rationale can mean dismissal. A first dismissal can be indistinguishable from denial.
+
+**How to apply:** Test the full state sequence, not just terminal results, and distinguish plugin simulations from physical-device evidence.

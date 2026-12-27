@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Flame, MessageCircle } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { trackEvent } from "@/lib/analytics";
 import "@/styles/pulse-reaction.css";
 
 export type Reaction = "strong" | "fire" | "clap";
@@ -22,6 +21,7 @@ export interface ReactionBarProps {
   location?: ReactionLocation;
   disabled?: boolean;
   variant?: "feed" | "reactions";
+  /** Optional local preview observer. Production events belong to the persistence layer. */
   analytics?: ReactionAnalytics;
   onHaptic?: () => void | Promise<void>;
 }
@@ -52,7 +52,7 @@ export default function ReactionBar(props: ReactionBarProps) {
 
 function ReactionState({
   counts, selection, onPersist, location = "team_feed", disabled = false,
-  variant = "feed", analytics = trackEvent, onHaptic = supportedVibration,
+  variant = "feed", analytics, onHaptic = supportedVibration,
 }: ReactionBarProps) {
   const signature = JSON.stringify([counts.strong, counts.fire, counts.clap, selection]);
   const incoming = useRef({ signature, version: 0 });
@@ -106,7 +106,7 @@ function ReactionState({
       // Effects must not turn a confirmed save into a rollback. No identifiers,
       // counts, health data or error text enter telemetry. Removal emits nothing.
       const safeLocation = location === "home_feed" ? "home_feed" : "team_feed";
-      void Promise.resolve().then(() => analytics("reaction_added", { reaction: next, location: safeLocation })).catch(() => {});
+      void Promise.resolve().then(() => analytics?.("reaction_added", { reaction: next, location: safeLocation })).catch(() => {});
       void Promise.resolve().then(() => onHaptic()).catch(() => {});
     }
   }

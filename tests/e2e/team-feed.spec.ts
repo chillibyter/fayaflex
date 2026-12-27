@@ -91,8 +91,9 @@ async function mockTeamFeed(page: Page) {
       const counts = { ...item.reactions.counts };
       if (item.reactions.selection) counts[item.reactions.selection] -= 1;
       if (body.reaction) counts[body.reaction as keyof typeof counts] += 1;
+      const changed = item.reactions.selection !== body.reaction;
       item.reactions = { counts, selection: body.reaction };
-      return reply(item.reactions);
+      return reply({ ...item.reactions, changed });
     }
     if (path === "/api/feed") { state.legacyReads += 1; return reply([]); }
     if (path === "/api/feed/top-burner-today") return reply({ userId: null, calories: 0 });

@@ -132,17 +132,19 @@ async function initNativePush() {
     const { PushNotifications } = await import("@capacitor/push-notifications");
 
     const perm = await PushNotifications.checkPermissions();
-    let granted = perm.receive === "granted";
-    if (!granted) {
-      const req = await PushNotifications.requestPermissions();
-      granted = req.receive === "granted";
-      // Only the member's answer to the prompt, not every app start.
-      trackEvent("push_permission_answered", { platform, granted });
+    let permission = perm.receive;
+    // A registration attempt or resume is not evidence of a new decision.
+    if (permission === "prompt" || permission === "prompt-with-rationale") {
+      permission = (await PushNotifications.requestPermissions()).receive;
+      // Android stores the first refusal as rationale while a second ask is possible.
+      // An unchanged rationale is not evidence of a second decision.
+      const firstRefusal = platform === "android" && perm.receive === "prompt" && permission === "prompt-with-rationale";
+      if (permission === "granted" || permission === "denied" || firstRefusal) {
+        trackEvent("push_permission_answered", { platform, granted: permission === "granted" });
+      }
     }
-
-    if (!granted) {
-      console.log("[Push] Native push permission not granted");
-      writeStatus({ permission: "denied", registered: false });
+    if (permission !== "granted") {
+      writeStatus({ permission: permission === "denied" || permission === "prompt-with-rationale" ? "denied" : "prompt", registered: false });
       return false;
     }
     writeStatus({ permission: "granted" });
@@ -236,7 +238,11 @@ async function initWebPush() {
     let subscription = await reg.pushManager.getSubscription();
 
     if (!subscription) {
-      const perm = await Notification.requestPermission();
+      const before = Notification.permission;
+      const perm = before === "default" ? await Notification.requestPermission() : before;
+      if (before === "default" && (perm === "granted" || perm === "denied")) {
+        trackEvent("push_permission_answered", { platform: "web", granted: perm === "granted" });
+      }
       if (perm !== "granted") {
         console.log("[Push] Web push permission not granted");
         writeStatus({ permission: perm === "denied" ? "denied" : "prompt", registered: false });
@@ -294,11 +300,11 @@ export async function initPushNotifications() {
       if (!resumeListenerAttached) {
         try {
           const { App } = await import("@capacitor/app");
-          App.addListener("appStateChange", (state) => {
-            if (state.isActive) {
+          await App.addListener("appStateChange", (state) => {
+            if (state.isActive && activeUserId()) {
               const s = readStatus();
               if (!s.registered) {
-                initNativePush().catch(() => {});
+                initPushNotifications().catch(() => {});
               }
             }
           });

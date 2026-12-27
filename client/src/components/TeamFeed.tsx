@@ -100,8 +100,15 @@ function AccountTeamFeed({
     try {
       await qc.cancelQueries({ queryKey, exact: true });
       const response = await apiRequest("PUT", `/api/team-feed/${item.type}/${encodeURIComponent(item.id)}/reaction`, { reaction });
-      const summary = reactionSummarySchema.parse(await response.json());
-      trackEvent(reaction ? "reaction_added" : "reaction_removed", { reaction: reaction ?? "none", item_type: item.type });
+      const result = await response.json();
+      const summary = reactionSummarySchema.parse(result);
+      if (summary.selection !== reaction) throw new Error("Unconfirmed reaction");
+      // Older servers can confirm the selection but not whether this PUT changed it.
+      if (result.changed === true) {
+        trackEvent(reaction ? "reaction_added" : "reaction_removed", {
+          reaction: reaction ?? "none", item_type: item.type, location: "team_feed",
+        });
+      }
       const needsRefresh = qc.getQueryState(queryKey)?.isInvalidated;
       // Patch every occurrence, never refetch over another pending reaction.
       qc.setQueryData<InfiniteData<TeamFeedPage>>(queryKey, old => old ? {

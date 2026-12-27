@@ -117,14 +117,14 @@ test("database: ordered mixed pagination, access controls, idempotent reactions 
       assert.equal(await saveReaction(tx, "solo", "event", "event", "fire"), null);
       for (const type of ["post", "event"] as const) {
         const id = type === "post" ? "peer" : "event";
-        assert.equal((await saveReaction(tx, "viewer", type, id, "strong"))!.counts.strong, 1);
-        assert.equal((await saveReaction(tx, "viewer", type, id, "strong"))!.counts.strong, 1);
+        assert.equal((await saveReaction(tx, "viewer", type, id, "strong"))!.changed, true);
+        assert.equal((await saveReaction(tx, "viewer", type, id, "strong"))!.changed, false);
         const switched = (await saveReaction(tx, "viewer", type, id, "fire"))!;
-        assert.deepEqual(switched, { counts: { strong: 0, fire: 1, clap: 0 }, selection: "fire" });
+        assert.deepEqual(switched, { changed: true, counts: { strong: 0, fire: 1, clap: 0 }, selection: "fire" });
         await saveReaction(tx, "peer", type, id, "clap");
         const removed = (await saveReaction(tx, "viewer", type, id, null))!;
-        assert.deepEqual(removed, { counts: { strong: 0, fire: 0, clap: 1 }, selection: null });
-        assert.deepEqual(await saveReaction(tx, "viewer", type, id, null), removed);
+        assert.deepEqual(removed, { changed: true, counts: { strong: 0, fire: 0, clap: 1 }, selection: null });
+        assert.deepEqual(await saveReaction(tx, "viewer", type, id, null), { ...removed, changed: false });
       }
       const summaries = await reactionSummaries(tx, "peer", ["peer"], ["event"]);
       assert.equal(summaries.get("post:peer")!.selection, "clap");

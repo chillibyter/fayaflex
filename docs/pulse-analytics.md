@@ -29,7 +29,7 @@ All events carry `schema_version=pulse_v1`, `environment`, and
 | `sync_fail` | Existing failed sync events with a categorical reason |
 | `challenge_joined` | Confirmed global challenge entry only, not updates/withdrawals |
 | `post_created` | Contract and ingestion verified; surface wiring remains later journey work |
-| `reaction_added` | Contract and ingestion verified; surface wiring remains later journey work |
+| `reaction_added` | Feed emits on changed PUT only; see journey-quality.md for verification boundaries |
 | `challenge_created` | Contract and ingestion verified; surface wiring remains later journey work |
 | `stake_set` | Contract and ingestion verified; surface wiring remains later journey work |
 
