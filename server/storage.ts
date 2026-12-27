@@ -1,3 +1,4 @@
+import { linkComposerPost, recordAcceptance, recordFirstReply } from "./inviteOutcomes";
 import {
   users,
   teams,
@@ -292,7 +293,7 @@ export interface IStorage {
     userId: string,
     content: string,
     imageUrl?: string | null,
-    extras?: { routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
+    extras?: { composer?: boolean; routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
   ): Promise<FeedPost>;
   getFeed(userId: string, limit?: number, offset?: number, postIds?: string[]): Promise<FeedPostWithMeta[]>;
   deleteFeedPost(postId: string, userId: string): Promise<void>;
@@ -626,26 +627,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTeamByInviteCode(code: string): Promise<Team | undefined> {
-    console.log(`[Storage] Looking for team with invite code: "${code}"`);
-    
-    // Try exact match first (most common case - codes are lowercase hex)
-    let [team] = await db.select().from(teams).where(eq(teams.inviteCode, code.toLowerCase()));
-    if (team) {
-      console.log(`[Storage] Found team with lowercase match: ${team.name}`);
-      return team;
-    }
-    
-    // Fallback: try exact match with original case
-    [team] = await db.select().from(teams).where(eq(teams.inviteCode, code));
-    if (team) {
-      console.log(`[Storage] Found team with exact match: ${team.name}`);
-      return team;
-    }
-    
-    // Debug: list all teams and their invite codes
-    const allTeams = await db.select({ id: teams.id, name: teams.name, inviteCode: teams.inviteCode }).from(teams).limit(10);
-    console.log(`[Storage] No team found. Available teams:`, allTeams.map(t => ({ name: t.name, code: t.inviteCode })));
-    
+    const [lower] = await db.select().from(teams).where(eq(teams.inviteCode, code.toLowerCase()));
+    if (lower) return lower;
+    const [exact] = await db.select().from(teams).where(eq(teams.inviteCode, code));
+    if (exact) return exact;
     return undefined;
   }
 
@@ -764,7 +749,8 @@ export class DatabaseStorage implements IStorage {
       const memberCount = countResult[0]?.count ?? 0;
       if (memberCount >= maxMembers) return "full" as const;
 
-      await tx.insert(teamMembers).values({ teamId, userId });
+      const [membership] = await tx.insert(teamMembers).values({ teamId, userId }).returning({ id: teamMembers.id });
+      await recordAcceptance(tx, membership.id);
       return "joined" as const;
     });
   }
@@ -2246,23 +2232,26 @@ export class DatabaseStorage implements IStorage {
     userId: string,
     content: string,
     imageUrl?: string | null,
-    extras?: { routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
+    extras?: { composer?: boolean; routePolyline?: string | null; routePrivacy?: string | null; createdAt?: Date | null },
   ): Promise<FeedPost> {
-    const [post] = await db
-      .insert(feedPosts)
-      .values({
-        userId,
-        content,
-        imageUrl: imageUrl ?? null,
-        routePolyline: extras?.routePolyline ?? null,
-        routePrivacy: extras?.routePrivacy ?? null,
-        // Allow backdating (e.g. auto-posted synced workouts use the workout's
-        // real start time) so a batch of older workouts lands in chronological
-        // order rather than flooding the top of the feed. Falls back to now().
-        ...(extras?.createdAt ? { createdAt: extras.createdAt } : {}),
-      })
-      .returning();
-    return post;
+    return db.transaction(async tx => {
+      const [post] = await tx
+        .insert(feedPosts)
+        .values({
+          userId,
+          content,
+          imageUrl: imageUrl ?? null,
+          routePolyline: extras?.routePolyline ?? null,
+          routePrivacy: extras?.routePrivacy ?? null,
+          // Allow backdating (e.g. auto-posted synced workouts use the workout's
+          // real start time) so a batch of older workouts lands in chronological
+          // order rather than flooding the top of the feed. Falls back to now().
+          ...(extras?.createdAt ? { createdAt: extras.createdAt } : {}),
+        })
+        .returning();
+      if (extras?.composer) await linkComposerPost(tx, post.id);
+      return post;
+    });
   }
 
   async getFeed(userId: string, limit: number = 30, offset: number = 0, requestedPostIds?: string[]): Promise<FeedPostWithMeta[]> {
@@ -2469,8 +2458,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async addFeedPostComment(postId: string, userId: string, content: string): Promise<FeedPostComment> {
-    const [comment] = await db.insert(feedPostComments).values({ postId, userId, content }).returning();
-    return comment;
+    return db.transaction(async tx => {
+      const [comment] = await tx.insert(feedPostComments).values({ postId, userId, content }).returning();
+      if (content.trim()) await recordFirstReply(tx, comment.id);
+      return comment;
+    });
   }
 
   async getFeedPostComments(postId: string): Promise<(FeedPostComment & { user: User })[]> {

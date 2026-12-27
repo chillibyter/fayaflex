@@ -1,3 +1,4 @@
+import { recordFirstReply } from "./inviteOutcomes";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
@@ -69,9 +70,18 @@ test("database: candidates, ownership, automatic/manual races, retries, exclusio
   const rollback = new Error("ROLLBACK_FIXTURES");
   try {
     await db.transaction(async tx => {
-      for (const table of ["workout_share_candidates", "feed_posts", "synced_workouts", "health_calorie_corrections", "activities"]) {
+      for (const table of ["workout_share_candidates", "feed_posts", "synced_workouts", "health_calorie_corrections", "activities", "invite_posts", "invite_acceptances", "team_members", "teams", "users", "feed_post_comments"]) {
         await tx.execute(sql.raw(`CREATE TEMP TABLE ${table} (LIKE public.${table} INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS) ON COMMIT DROP`));
       }
+      await tx.execute(sql`INSERT INTO users(id,username,email) VALUES ('peer','peer','peer@sample.local')`);
+      await tx.execute(sql`INSERT INTO teams(id,name,owner_id,invite_code) VALUES ('a','A','peer','fixture')`);
+      await tx.execute(sql`INSERT INTO team_members(id,team_id,user_id) VALUES ('joined','a','viewer'),('other','a','peer')`);
+      await tx.execute(sql`INSERT INTO invite_acceptances(membership_id) VALUES ('joined')`);
+      const commentOn = async (post: string) => {
+        await tx.execute(sql`INSERT INTO feed_post_comments(id,post_id,user_id,content) VALUES (${post},${post},'peer','Well done')`);
+        await recordFirstReply(tx, post);
+        return (await tx.execute(sql`SELECT replied_at FROM invite_acceptances`)).rows[0].replied_at;
+      };
       const candidate = await rememberWorkoutInTransaction(tx, input);
       assert.equal((await rememberWorkoutInTransaction(tx, input)).id, candidate.id);
       assert.equal((await readWorkoutSuggestion(tx, "viewer", now))!.id, candidate.id);
@@ -88,6 +98,8 @@ test("database: candidates, ownership, automatic/manual races, retries, exclusio
       assert.equal(manualFirst.created, true);
       assert.deepEqual(await shareWorkoutInTransaction(tx, "viewer", second.id, { automatic: true }, now),
         { id: manualFirst.id, created: false });
+      assert.equal(await commentOn(posted.id), null, "automatic post stays excluded after a manual retry");
+      assert.ok(await commentOn(manualFirst.id), "manually shared workout earns a first reply");
       const saved = await tx.execute(sql`SELECT content, route_polyline, created_at FROM feed_posts WHERE id = ${manualFirst.id}`);
       assert.equal(saved.rows[0].content, "My caption");
       assert.equal(saved.rows[0].route_polyline, "privacy-processed-only");

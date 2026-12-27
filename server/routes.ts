@@ -1509,15 +1509,12 @@ IMPORTANT RULES:
       const { inviteCode } = validation.data;
       const cleanCode = inviteCode.trim().toLowerCase();
       
-      console.log(`[Teams] Join attempt with code: "${cleanCode}" (original: "${inviteCode}")`);
 
       const team = await storage.getTeamByInviteCode(cleanCode);
       if (!team) {
-        console.log(`[Teams] Team not found for code: "${cleanCode}"`);
         return res.status(404).json({ message: "Invalid invite code" });
       }
       
-      console.log(`[Teams] Found team: ${team.name} (${team.id})`)
 
       // Atomic join: count + insert in one transaction with row-level lock
       // on the team. Without this, two concurrent joiners can both pass the
@@ -4875,7 +4872,7 @@ IMPORTANT RULES:
       if (!content.trim() && !imageUrl) {
         return res.status(400).json({ message: "Post must have text or an image" });
       }
-      const post = await storage.createFeedPost(userId, content, imageUrl);
+      const post = await storage.createFeedPost(userId, content, imageUrl, { composer: true });
       res.status(201).json(post);
     } catch (err: any) {
       console.error("[Feed] POST /api/feed/posts error:", err);

@@ -1,3 +1,4 @@
+import { inviteReportQuery } from "./inviteOutcomes";
 import type { Express } from "express";
 import { eq } from "drizzle-orm";
 import { users } from "../shared/schema";
@@ -14,6 +15,15 @@ export function registerGrowthReviewRoutes(app: Express) {
     const [actor] = await db.select({ owner: users.isPlatformOwner }).from(users).where(eq(users.id, userId));
     return !!actor && (actor.owner === true || isConfiguredPlatformOwner(userId));
   };
+  app.get("/api/admin/invite-outcomes", isAuthenticated, async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      if (!req.user?.id || !await isOwner(req.user.id)) return res.sendStatus(403);
+      const { rows } = await db.execute(inviteReportQuery(new Date()));
+      return res.json(rows.map(({ week, status, accepted, replied }) => status === "unavailable"
+        ? { week, status } : { week, status, accepted, replied }));
+    } catch { return res.sendStatus(503); }
+  });
   app.post("/api/admin/store-downloads", isAuthenticated, storeDownloadRoute(db, isOwner));
   app.get("/api/admin/funnel", isAuthenticated, funnelHandler(isOwner, async () => {
     const asOf = new Date();

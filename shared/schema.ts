@@ -1208,3 +1208,17 @@ export const storeDownloadDays = pgTable('store_download_days', {
   day: date('day').notNull(),
   entries: jsonb('entries').$type<import('./storeDownloads').Entry[]>().notNull(),
 }, t => [uniqueIndex('store_download_day_unique').on(t.store,t.day)]);
+
+// One row per confirmed invite membership; retain anonymous totals on departure.
+export const inviteAcceptances = pgTable('invite_acceptances', {
+  id: varchar('id').primaryKey().default(sql`gen_random_uuid()`),
+  membershipId: varchar('membership_id').unique().references(() => teamMembers.id, { onDelete: 'set null' }),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  repliedAt: timestamp('replied_at', { withTimezone: true }),
+}, table => [index('invite_acceptances_time').on(table.acceptedAt)]);
+
+// Positive provenance: only manual composer posts made during the response window.
+export const invitePosts = pgTable('invite_posts', {
+  postId: varchar('post_id').notNull().references(() => feedPosts.id, { onDelete: 'cascade' }),
+  acceptanceId: varchar('acceptance_id').notNull().references(() => inviteAcceptances.id, { onDelete: 'cascade' }),
+}, table => [uniqueIndex('invite_posts_pair').on(table.postId, table.acceptanceId)]);

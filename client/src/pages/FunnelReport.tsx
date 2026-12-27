@@ -1,3 +1,4 @@
+import InviteOutcomes from "@/components/InviteOutcomes";
 import StoreDownloads from "@/components/StoreDownloads";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -281,6 +282,7 @@ export default function FunnelReport() {
               })}
             </section>
 
+            {user && <InviteOutcomes key={user.id} owner={user.id} />}
             <section style={panel} aria-labelledby="funnel-limits">
               <h2 id="funnel-limits" className="heading-md">Sources, estimates and limits</h2>
               <p className="body-sm">

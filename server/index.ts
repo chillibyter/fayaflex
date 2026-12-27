@@ -103,7 +103,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse && path !== "/api/admin/store-downloads") {
+      if (capturedJsonResponse && path !== "/api/admin/store-downloads" && path !== "/api/admin/invite-outcomes" && path !== "/api/teams/join") {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 

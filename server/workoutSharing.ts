@@ -1,3 +1,4 @@
+import { linkComposerPost } from "./inviteOutcomes";
 import type { Express, Request, Response } from "express";
 import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -100,6 +101,7 @@ export async function shareWorkoutInTransaction(
     // Preserve existing manual-post timing and synced-workout backdating.
     createdAt: candidate.activityId ? now : new Date(Math.min(candidate.occurredAt.getTime(), now.getTime())),
   }).returning({ id: feedPosts.id });
+  if (!options.automatic) await linkComposerPost(tx, post.id);
   await tx.update(workoutShareCandidates).set({ postedId: post.id }).where(eq(workoutShareCandidates.id, candidateId));
   if (!candidate.activityId) {
     await tx.update(syncedWorkouts).set({ feedPostId: post.id }).where(and(
