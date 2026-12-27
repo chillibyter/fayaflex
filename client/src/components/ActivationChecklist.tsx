@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActivationProgress } from "@/hooks/use-activation-progress";
 import { activationState } from "@/lib/growth-progress";
+import { onActivationChoice, type ActivationAction } from "@/lib/activation-action";
 import { trackEvent } from "@/lib/analytics";
 
 type ActivationChecklistProps = {
@@ -13,11 +14,9 @@ type ActivationChecklistProps = {
   blocked?: boolean;
 };
 
-type ActivationAction = "connect_health" | "log_activity" | "join_team";
-
 const nextSteps: Record<ActivationAction, string> = {
   connect_health: "Next: choose a health provider and finish its permission steps. Opening Devices alone does not connect it.",
-  log_activity: "Next: save positive activity dated on or after signup. Setup completes when the server confirms meaningful activity.",
+  log_activity: "Next: save positive activity dated on or after signup. Steps or calories count.",
   join_team: "Next: join a team with an invite code, or create your own. Browsing teams alone does not add you to one.",
 };
 
@@ -25,9 +24,12 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
   const [location, navigate] = useLocation();
   const presentationHidden = location === "/";
   const deferKey = `fayaflex_activation_deferred_${userId}`;
-  const [deferred, setDeferred] = useState(
+  const [savedDeferred, setDeferred] = useState(
     () => localStorage.getItem(deferKey) === "true",
   );
+  const [openedOnTrack, setOpenedOnTrack] = useState(false);
+  const deferred = location === "/track" ? !openedOnTrack : savedDeferred;
+  useEffect(() => { setOpenedOnTrack(false); }, [location]);
   const actionKey = `fayaflex_activation_action_${userId}`;
   const [selectedAction, setSelectedAction] = useState<ActivationAction | null>(() => {
     const saved = localStorage.getItem(actionKey);
@@ -86,9 +88,22 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
     }
   }, [blocked, isLoading, statusUnavailable, completionAction, deferred, exposedKey, completedKey, presentationHidden]);
 
+  useEffect(() => onActivationChoice(action => {
+    if (blocked || (activated && !needsTeamParticipation)) return;
+    setOpenedOnTrack(false);
+    setDeferred(true);
+    localStorage.setItem(deferKey, "true");
+    if (!activated && !statusUnavailable && !isLoading) {
+      setSelectedAction(action);
+      localStorage.setItem(actionKey, action);
+      sessionStorage.setItem(exposedKey, "true");
+      trackEvent("activation_action_selected", { action });
+    }
+  }), [blocked, activated, needsTeamParticipation, statusUnavailable, isLoading, deferKey, actionKey, exposedKey]);
+
   if (presentationHidden || blocked || (activated && !needsTeamParticipation)) return null;
   if (isLoading) return (
-    <div className="fixed bottom-20 right-3 z-40 w-64 rounded-xl border bg-background p-4 shadow-lg" aria-busy="true" data-testid="activation-loading">
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-3 z-40 w-64 rounded-xl border bg-background p-4 shadow-lg" aria-busy="true" data-testid="activation-loading">
       <p className="mb-2 text-xs text-muted-foreground" role="status">Checking activity progress…</p>
       <Skeleton className="h-4 w-full" />
     </div>
@@ -96,6 +111,7 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
 
   const deferChecklist = () => {
     localStorage.setItem(deferKey, "true");
+    setOpenedOnTrack(false);
     setDeferred(true);
   };
 
@@ -106,6 +122,7 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
 
   const expandChecklist = () => {
     localStorage.removeItem(deferKey);
+    setOpenedOnTrack(true);
     setDeferred(false);
   };
 
@@ -130,14 +147,14 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
   ] : [
     {
       label: healthConnected ? "Health connected" : "Connect Health",
-      description: healthConnected ? "Connection confirmed; positive activity is still needed" : "Choose a provider, allow access, then connect",
+      description: healthConnected ? "Sync now — positive activity is still needed" : "Choose a provider, allow access, then connect",
       icon: HeartPulse,
       onClick: () => startAction("/track?tab=devices", "connect_health"),
       testId: "button-activation-connect-health",
     },
     {
-      label: "Log an Activity",
-      description: "Save positive activity dated on or after signup",
+      label: "Log an Activity manually",
+      description: "Enter steps or calories without a device",
       icon: Activity,
       onClick: () => startAction("/track?tab=manual", "log_activity"),
       testId: "button-activation-log-activity",
@@ -155,12 +172,12 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
     <div
       className={
         deferred
-          ? "fixed bottom-20 right-3 z-40"
+          ? "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-3 z-40"
           : "fixed inset-0 z-[190] flex items-center justify-center bg-background/90 p-4 backdrop-blur-sm"
       }
       data-testid="activation-checklist"
     >
-      <Card className={deferred ? "w-auto rounded-full shadow-lg" : "w-full max-w-md shadow-xl"}>
+      <Card className={deferred ? "w-auto rounded-full shadow-lg" : "w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-xl"}>
         <CardContent className={deferred ? "p-0" : "p-5"}>
           {deferred ? (
             <button
@@ -176,11 +193,11 @@ export default function ActivationChecklist({ userId, blocked = false }: Activat
             <>
               <div className="mb-4">
                 <p className="text-sm font-medium text-primary">{needsTeamParticipation ? "Activity confirmed" : "Start with real activity"}</p>
-                <h2 className="text-xl font-bold">{needsTeamParticipation ? "Make the next move together" : "Make FayaFlex yours"}</h2>
+                <h2 className="text-xl font-bold">{needsTeamParticipation ? "Make the next move together" : "Record your first activity"}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {needsTeamParticipation
                     ? "You've recorded meaningful activity. No active teammate is recorded yet. Invite someone through Teams or find a team to move with."
-                    : "Connecting health and joining a team help you get ready. Setup completes only after the server confirms positive activity on or after signup—not an app open."}
+                    : "Sync your steps or calories, or enter them manually. Joining a team is optional."}
                 </p>
                 {selectedAction && !needsTeamParticipation && (
                   <p className="mt-2 rounded-md bg-primary/5 p-2 text-sm" data-testid="text-activation-next-step">

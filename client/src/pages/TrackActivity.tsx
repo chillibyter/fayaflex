@@ -1,3 +1,5 @@
+import { useLocation, useSearch } from "wouter";
+import { chooseActivation } from "@/lib/activation-action";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,7 +29,8 @@ import { Capacitor } from "@capacitor/core";
 export default function TrackActivity() {
   // Default to Manual Entry on web, Fitness Devices on mobile apps
   const isMobile = Capacitor.isNativePlatform();
-  const requestedTab = new URLSearchParams(window.location.search).get("tab");
+  const [, navigate] = useLocation();
+  const requestedTab = new URLSearchParams(useSearch()).get("tab");
   const defaultTab = requestedTab === "devices" || requestedTab === "manual"
     ? requestedTab
     : isMobile ? "devices" : "manual";
@@ -65,6 +68,7 @@ export default function TrackActivity() {
     onSuccess: () => {
       trackEvent("activity_logged", { source: "manual", location: "track_activity" });
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/activation/progress"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/progress/chart"] });
       setCalories(0);
@@ -141,8 +145,11 @@ export default function TrackActivity() {
   return (
     <div className="min-h-screen bg-background">
       <PageHeader title="Track Activity" backPath="/" />
-      <div className="px-4 pt-4 pb-4">
-        <Tabs key={defaultTab} defaultValue={defaultTab} className="w-full">
+      <div className="mx-auto max-w-screen-md px-4 pt-4 pb-24">
+        <Tabs value={defaultTab} onValueChange={tab => {
+          chooseActivation(tab === "manual" ? "log_activity" : "connect_health");
+          navigate(`/track?tab=${tab}`, { replace: true });
+        }} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="manual" className="data-[state=active]:bg-primary data-[state=active]:text-white" data-testid="tab-manual-entry">
               Manual Entry
@@ -154,8 +161,8 @@ export default function TrackActivity() {
 
           <TabsContent value="manual">
             <div className="relative">
-              <Card className="absolute right-0 top-0 z-10 w-32 shadow-lg">
-                <CardContent className="p-3 text-center">
+              <Card className="mb-4 sm:absolute sm:right-0 sm:top-0 sm:z-10 sm:w-32">
+                <CardContent className="flex flex-wrap items-center justify-between gap-2 p-3 text-center sm:block">
                   <p className="text-xs text-muted-foreground font-medium mb-1">Today's Summary</p>
                   <div className="flex items-center justify-center gap-1 text-primary font-bold">
                     <span>{todayCalories}</span>
@@ -170,7 +177,8 @@ export default function TrackActivity() {
                 </CardContent>
               </Card>
 
-              <form onSubmit={handleSubmit} className="space-y-5 pr-36">
+              <form onSubmit={handleSubmit} className="space-y-5 sm:pr-36">
+                <p className="text-sm text-muted-foreground">Enter steps or calories. No device needed.</p>
                 <div>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -186,11 +194,13 @@ export default function TrackActivity() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Calories Burned</Label>
+                  <Label htmlFor="manual-calories">Calories Burned</Label>
                   <div className="flex gap-2 items-center">
                     <Input
                       type="number"
-                      value={calories}
+                      id="manual-calories"
+                      min={0} inputMode="numeric" placeholder="0"
+                      value={calories || ""}
                       onChange={(e) => setCalories(Number(e.target.value))}
                       className="flex-1"
                       data-testid="input-calories"
@@ -213,11 +223,13 @@ export default function TrackActivity() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Steps</Label>
+                  <Label htmlFor="manual-steps">Steps</Label>
                   <div className="flex gap-2 items-center">
                     <Input
                       type="number"
-                      value={steps}
+                      id="manual-steps"
+                      min={0} inputMode="numeric" placeholder="0"
+                      value={steps || ""}
                       onChange={(e) => setSteps(Number(e.target.value))}
                       className="flex-1"
                       data-testid="input-steps"
@@ -232,7 +244,7 @@ export default function TrackActivity() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Workout Type</Label>
+                  <Label>Workout Type (Optional)</Label>
                   <Select value={workoutType} onValueChange={setWorkoutType}>
                     <SelectTrigger data-testid="select-workout-type">
                       <SelectValue placeholder="Select Workout" />

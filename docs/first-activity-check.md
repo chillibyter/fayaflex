@@ -1,0 +1,11 @@
+# First activity — 27 December 2026
+
+The 11:48 SAST report estimated 3 of 6 non-owner December signups with positive steps or calories within 24 hours. December is incomplete. Two complete Monday–Sunday cohorts with 24 hours of follow-up were 0/1 (7–13 Dec) and 3/5 (14–20 Dec). Three December signups had activity on day 1; two on day 7. These overlapping date counts are not additional first activities or proof of app opens. Current activity timestamps can change; absent evidence is not proof that no first activity happened.
+
+Before the change, at 17:30 SAST, December website analytics showed 14 checklist views, 5 action selections, 5 completions and 10 manual logging events. For 7–13 Dec the completion labels were health 1 and manual 0; for 14–20 Dec, health 3 and manual 1. These are observed event counts, not signup cohorts. Anonymous owner/test traffic cannot be reliably excluded. No refreshed production member data was accessible for this check. Do not divide events by accounts, treat the last choice as the source of activity or count repeat saves as new activations.
+
+Home previously separated manual entry from Health with the team option. Navigation could open another checklist on top of the form and saves could wait for polling or navigation. Home choices and tab switches can now contribute action selections, so raw event volumes across this change have different coverage.
+
+After release compare two equally long complete signup weeks, waiting at least 24 hours beyond the last signup. Exclude identifiable owners and tests. Use server evidence of positive activity from signup day through today, saved within 24 hours. Report first source only where verified; otherwise label unknown. Keep subsequent active dates separate. No post-release improvement or native event delivery has been measured here.
+
+Device verification: at narrow widths in both themes, start with Home after the profile gate, try both choices, switch tabs, defer and reopen, then try denied or unavailable access, an empty sync and a successful sync. Check failed manual save retains input. On a successful qualifying save or sync, verify the compact prompt changes without navigation, then Home shows recorded activity. Repeat with an already active profile and check no new first completion. Use isolated test accounts, not production writes.

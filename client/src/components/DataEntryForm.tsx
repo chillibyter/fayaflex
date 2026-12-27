@@ -57,6 +57,7 @@ export default function DataEntryForm() {
     onSuccess: () => {
       trackEvent("activity_logged", { source: "manual", location: "data_entry_form" });
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/activation/progress"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/progress/chart"] });
       setCalories(0);

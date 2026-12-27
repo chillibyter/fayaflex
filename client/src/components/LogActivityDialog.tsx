@@ -62,6 +62,7 @@ export default function LogActivityDialog({ open, onOpenChange }: Props) {
     onSuccess: () => {
       trackEvent("activity_logged", { source: "manual", location: "log_activity_dialog" });
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/activation/progress"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/progress/chart"] });
       queryClient.invalidateQueries({ queryKey: ["/api/feed"] });

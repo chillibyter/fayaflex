@@ -1,3 +1,4 @@
+import { chooseActivation } from "@/lib/activation-action";
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,6 +73,7 @@ function GarminCard({
       }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/activation/progress'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
@@ -251,6 +253,10 @@ export function HealthDevices() {
   const [isNativePlatform, setIsNativePlatform] = useState(false);
   const [providerName, setProviderName] = useState<'apple_health' | 'android_health' | 'huawei_health'>('android_health');
   const [logOpen, setLogOpen] = useState(false);
+  const logManually = () => {
+    chooseActivation("log_activity");
+    setLogOpen(true);
+  };
   const [healthCheckPending, setHealthCheckPending] = useState(true);
   const [healthCheckFailed, setHealthCheckFailed] = useState(false);
 
@@ -363,6 +369,7 @@ export function HealthDevices() {
       }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/activation/progress'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
@@ -435,6 +442,7 @@ export function HealthDevices() {
       }
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/activation/progress'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
       queryClient.invalidateQueries({ queryKey: ['/api/goals/suggested'] });
@@ -501,7 +509,7 @@ export function HealthDevices() {
         <h2 className="text-2xl font-bold">Health Tracking</h2>
         <p>Your connected sources and sync status could not be loaded. Check your internet connection and retry.</p>
         <Button onClick={() => void retryDevices()} data-testid="button-retry-devices">Retry</Button>
-        <Button variant="outline" onClick={() => setLogOpen(true)} data-testid="button-health-log-manually">Log manually</Button>
+        <Button variant="outline" onClick={logManually} data-testid="button-health-log-manually">Log manually</Button>
         <LogActivityDialog open={logOpen} onOpenChange={setLogOpen} />
       </div>
     );
@@ -527,7 +535,7 @@ export function HealthDevices() {
         </p>
       </div>
       <div className="rounded-md bg-muted p-4 space-y-2" data-testid="health-sync-guidance">
-        <Button variant="outline" size="sm" onClick={() => setLogOpen(true)} data-testid="button-health-log-manually">Log activity manually</Button>
+        <Button variant="outline" size="sm" onClick={logManually} data-testid="button-health-log-manually">Log activity manually</Button>
         <details className="space-y-2">
           <summary className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             Learn more
@@ -649,6 +657,10 @@ export function HealthDevices() {
                   <p className="text-sm text-muted-foreground" role="status">No new data returned. It may already be synced. Check health-app sharing permissions and sync your device with its health app, then retry.</p>
                 )}
 
+                {(connectNativeMutation.isError || syncMutation.isError ||
+                  (syncMutation.data ?? connectNativeMutation.data)?.outcome === 'no_new_data') && (
+                  <Button variant="outline" onClick={logManually} data-testid="button-health-recovery-manual">Log manually instead</Button>
+                )}
                 <div className="flex gap-2 flex-wrap">
                   {!isConnected ? (
                     <Button

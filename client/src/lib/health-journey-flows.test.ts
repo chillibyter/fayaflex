@@ -81,14 +81,25 @@ async function load(source: string, h: Harness) {
     '@/hooks/use-auth': 'export const useAuth = () => ({user:h.user});',
     '@/hooks/use-toast': 'export const useToast = () => ({toast: v => h.toasts.push(v)});',
     '@tanstack/react-query': 'export const useQuery = h.query; export const useMutation = h.mutation;',
-    'wouter': 'export const Link="Link"; export const useLocation = () => ["/", path => h.navigations.push(path)];',
+    'wouter': 'export const useSearch=()=>window.location.search; export const Link="Link"; export const useLocation = () => [new URL(window.location.href).pathname, path => h.navigations.push(path)];',
     '@/components/LogActivityDialog': 'export default "LogActivityDialog";',
     '@/components/LogSheet': 'export default "LogSheet";',
+    '@/hooks/use-activation-progress': 'export const useActivationProgress = () => h.queries.progress;',
+    '@/styles/pulse-setup.css': '',
+    '@/components/ui/skeleton': 'export const Skeleton="Skeleton";',
+    '@/components/PageHeader': 'export default "PageHeader";',
+    '@/components/HealthDevices': 'export const HealthDevices="HealthDevices";',
+    '@/components/ui/calendar': 'export const Calendar="Calendar";',
+    '@/components/ui/tabs': 'export const Tabs="Tabs", TabsList="TabsList", TabsTrigger="TabsTrigger", TabsContent="TabsContent";',
+    '@/components/ui/select': 'export const Select="Select",SelectContent="SelectContent",SelectItem="SelectItem",SelectTrigger="SelectTrigger",SelectValue="SelectValue";',
+    '@/components/ui/popover': 'export const Popover="Popover",PopoverContent="PopoverContent",PopoverTrigger="PopoverTrigger";',
+    '@/components/ui/input': 'export const Input="Input";',
+    '@/components/ui/label': 'export const Label="Label";',
     '@/components/ui/card': 'export const Card="Card", CardContent="CardContent", CardDescription="CardDescription", CardHeader="CardHeader", CardTitle="CardTitle";',
     '@/components/ui/button': 'export const Button="Button";',
     '@/components/ui/badge': 'export const Badge="Badge";',
     '@/components/ui/alert-dialog': ['AlertDialog', 'AlertDialogAction', 'AlertDialogCancel', 'AlertDialogContent', 'AlertDialogDescription', 'AlertDialogFooter', 'AlertDialogHeader', 'AlertDialogTitle'].map(name => `export const ${name}="${name}";`).join(''),
-    'lucide-react': ['Home', 'User', 'Trophy', 'Users', 'Plus', 'RefreshCw', 'Loader2', 'Smartphone', 'Activity', 'CheckCircle', 'XCircle', 'Settings', 'Footprints', 'Flame', 'Dumbbell', 'Heart', 'MapPin', 'Shield', 'Info', 'Watch', 'ExternalLink'].map(name => `export const ${name}="${name}";`).join(''),
+    'lucide-react': ['HeartPulse','Sparkles','ChevronRight','Minus','CalendarIcon','Camera','X','Home', 'User', 'Trophy', 'Users', 'Plus', 'RefreshCw', 'Loader2', 'Smartphone', 'Activity', 'CheckCircle', 'XCircle', 'Settings', 'Footprints', 'Flame', 'Dumbbell', 'Heart', 'MapPin', 'Shield', 'Info', 'Watch', 'ExternalLink'].map(name => `export const ${name}="${name}";`).join(''),
   };
   if (!bundles.has(source)) {
     bundles.set(source, build({
@@ -112,7 +123,8 @@ async function load(source: string, h: Harness) {
       history: { replaceState: (_a: any, _b: any, value: string) => { href = value; } },
       open: () => {},
     },
-    localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
+    sessionStorage: { getItem: (key:string) => storage.get(key) ?? null, setItem: (key:string,value:string) => storage.set(key,value) },
+    localStorage: { removeItem: (key:string) => storage.delete(key), getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
     setTimeout: (fn: () => any) => { h.timeouts.push(fn); return h.timeouts.length; },
     clearTimeout: () => {},
     setInterval: (fn: () => any) => { h.intervals.push(fn); return h.intervals.length; },
@@ -230,6 +242,7 @@ test('auto sync measures acknowledged outcomes once across full/today, not each 
   assert.equal(h.events[0].data.location, 'automatic_sync');
   assert.equal(h.calls.length, 3);
   assert.ok(storage.has('ufc_last_auto_sync'));
+  assert.ok(h.invalidations.some(i=>i.queryKey[0]==='/api/activation/progress'));
   h.api = async () => Response.json({ synced: 0, feedPosted: 0 });
   await hook.syncToday();
   await hook.syncToday();
@@ -293,8 +306,11 @@ test('device connection honors false permission result and never uploads or coun
   const h = fixture();
   h.health.requestPermissions = async () => false;
   const { module } = await load('client/src/components/HealthDevices.tsx', h);
-  h.render(module.HealthDevices);
+  const tree = h.render(module.HealthDevices);
   await runMutation(h.mutations[0]);
+  find(tree, 'button-health-log-manually')!.props.onClick();
+  assert.ok(h.states.includes(true));
+  assert.equal(h.invalidations.length, 0);
   assert.deepEqual(eventNames(h), ['health_connect_started', 'health_permission_requested', 'health_permission_attention', 'health_connect_failed']);
   assert.equal(h.calls.length, 0);
   assert.equal(h.events.at(-1)!.data.reason, 'permission_unavailable');
@@ -309,6 +325,7 @@ test('device connection with zero calories does not falsely infer denied calorie
   assert.deepEqual(eventNames(h), ['health_connect_started', 'health_permission_requested', 'health_connected']);
   assert.ok(find(tree, 'button-health-log-manually'));
   assert.ok(find(tree, 'health-sync-guidance'));
+  assert.ok(h.invalidations.some(i => i.queryKey[0] === '/api/activation/progress'));
   assert.ok(!JSON.stringify(h.toasts).includes('Calorie Permission Needed'));
 });
 
@@ -427,4 +444,69 @@ test('manual Android sync with access off shows the prompt straight away', async
   h.render(module.HealthDevices);
   await runMutation(h.mutations[1]);
   assert.deepEqual(JSON.parse(JSON.stringify(h.prompts)), [{ provider: 'android_health', reason: 'revoked', userInitiated: true }]);
+});
+
+for (const platform of ['web', 'iOS', 'Android']) {
+  test(`${platform}: manual retry preserves input until success and immediately checks server evidence`, async () => {
+    const h = fixture();
+    h.native = platform !== 'web';
+    h.provider = platform === 'iOS' ? 'apple_health' : 'android_health';
+    h.queries['/api/activities'] = { data: [] };
+    const { module, context } = await load('client/src/pages/TrackActivity.tsx', h);
+    const tabs = () => h.render(module.default).props.children[1].props.children;
+    assert.equal(tabs().props.value, h.native ? 'devices' : 'manual');
+    context.window.location.href = 'https://example.test/track?tab=manual';
+    assert.equal(tabs().props.value, 'manual');
+    find(tabs(), 'input-steps')!.props.onChange({ target: { value: '120' } });
+    const mutation = h.mutations.at(-1);
+    mutation.onError(new Error('Save failed'));
+    assert.equal(find(tabs(), 'input-steps')!.props.value, 120);
+    assert.equal(h.invalidations.length, 0);
+    mutation.onSuccess();
+    assert.equal(find(tabs(), 'input-steps')!.props.value, '');
+    assert.ok(h.invalidations.some(i => i.queryKey[0] === '/api/activation/progress'));
+    assert.deepEqual(eventNames(h), ['activity_logged']);
+  });
+}
+
+test('Home keeps both paths together, even on progress errors, and marks only verified activity', async () => {
+  const h = fixture();
+  const progress = h.queries.progress = {isSuccess:true, isError:false, data:{healthConnected:true,teamJoined:true,hasMeaningfulActivity:false,activeTeammates:0}};
+  const { module } = await load('client/src/components/SetupProgressStrip.tsx',h);
+  const account = module.default({userId:'test'});
+  const home = () => h.render(account.type,account.props);
+  const tree = home();
+  assert.equal(find(tree,'pulse-setup-health')!.props.href,'/track?tab=devices');
+  assert.equal(find(tree,'pulse-setup-workout')!.props.href,'/track?tab=manual');
+  assert.doesNotMatch(find(tree,'pulse-setup-workout')!.props.className,/--done/);
+  progress.isError = true;
+  assert.match(JSON.stringify(home()), /tab=manual/);
+  progress.isError = false;
+  progress.data.hasMeaningfulActivity = true;
+  assert.match(find(home(),'pulse-setup-workout')!.props.className,/--done/);
+});
+
+test('tracking starts compact, can be resumed, and reacts to fresh evidence only once', async () => {
+  const h = fixture();
+  const progress = h.queries.progress = {isSuccess:true, isFetching:false, refetch:async()=>{},data:{healthConnected:true,teamJoined:true,hasMeaningfulActivity:false,activeTeammates:0}};
+  const {module,context}=await load('client/src/components/ActivationChecklist.tsx',h);
+  context.window.location.href='https://example.test/track?tab=devices';
+  const render=()=>h.render(module.default,{userId:'fixture'});
+  const tree=render();
+  // Mount effects register exposure; do not rerun location effects on each state update.
+  h.effects.forEach(effect=>effect());
+  find(tree,'button-open-activation')!.props.onClick();
+  find(render(),'button-activation-log-activity')!.props.onClick();
+  assert.equal(h.navigations[0],'/track?tab=manual');
+  assert.equal(find(render(),'button-open-activation')!.props.children[1],'Resume setup');
+  progress.isFetching=true;
+  progress.data.hasMeaningfulActivity=true;
+  assert.ok(find(render(),'activation-loading'));
+  assert.ok(!eventNames(h).includes('activation_completed'));
+  progress.isFetching=false;
+  assert.equal(find(render(),'button-open-activation')!.props.children[1],'Move together');
+  h.effects.forEach(effect=>effect());
+  assert.equal(eventNames(h).filter(e=>e==='activation_completed').length,1);
+  progress.data.activeTeammates=1;
+  assert.equal(render(),null);
 });

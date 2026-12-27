@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { chooseActivation } from "@/lib/activation-action";
 import { Link } from "wouter";
 import { useActivationProgress } from "@/hooks/use-activation-progress";
 import "@/styles/pulse-setup.css";
@@ -35,25 +36,26 @@ function AccountSetupProgress({ userId }: SetupProgressStripProps) {
       doneMeta: "Connected",
     },
     {
+      id: "workout",
+      label: progress.data?.hasMeaningfulActivity ? "First activity" : "Log manually",
+      done: verified && progress.data?.hasMeaningfulActivity === true,
+      href: "/track?tab=manual",
+      meta: "Steps or calories",
+      doneMeta: "Recorded",
+    },
+    {
       id: "team",
       label: "Join or create a team",
       done: verified && progress.data?.teamJoined === true,
       href: verified && progress.data?.teamJoined ? "/teams" : "/team-selection",
-      meta: "Choose a team",
+      meta: "Optional",
       doneMeta: "Joined",
-    },
-    {
-      id: "workout",
-      label: "Log your first workout",
-      done: verified && progress.data?.hasMeaningfulActivity === true,
-      href: "/track?tab=manual",
-      meta: "Log activity",
-      doneMeta: "Recorded",
     },
   ];
   const completed = steps.filter(step => step.done).length;
   const complete = verified && completed === 3;
-  const firstIncomplete = steps.findIndex(step => !step.done);
+  const firstActivity = verified && !progress.data?.hasMeaningfulActivity;
+  const firstIncomplete = firstActivity ? -1 : steps.findIndex(step => !step.done);
 
   if (complete && dismissal.saved) return null;
 
@@ -73,7 +75,7 @@ function AccountSetupProgress({ userId }: SetupProgressStripProps) {
   return (
     <section className="pulse-setup" aria-label="Finish setup" aria-busy={checking} data-testid="pulse-setup">
       <div className="pulse-setup__header">
-        <h2 className="pulse-setup__title">Finish setup</h2>
+        <h2 className="pulse-setup__title">{firstActivity ? "Record your first activity" : "Finish setup"}</h2>
         {verified && <span className="pulse-setup__count" data-testid="pulse-setup-count">{completed} of 3</span>}
       </div>
       {checking ? (
@@ -88,12 +90,17 @@ function AccountSetupProgress({ userId }: SetupProgressStripProps) {
           <p className="pulse-setup__message" role="status">
             We couldn't verify your setup progress. No steps are marked complete.
           </p>
+          <Link className="pulse-setup__step" href="/track?tab=devices" onClick={() => chooseActivation("connect_health")}>Connect health data</Link>
+          <Link className="pulse-setup__step" href="/track?tab=manual" onClick={() => chooseActivation("log_activity")}>Log manually</Link>
           <button className="pulse-setup__action" type="button" onClick={() => void progress.refetch()}>
             Check progress again
           </button>
         </div>
       ) : (
         <>
+          {firstActivity && <p className="pulse-setup__message">
+            {progress.data?.healthConnected ? "Health is connected. Sync your steps or calories, or add them manually." : "Choose either option. You don’t need a device or team to log activity."}
+          </p>}
           <ol className="pulse-setup__steps">
             {steps.map((step, index) => {
               const active = !step.done && index === firstIncomplete;
@@ -102,6 +109,10 @@ function AccountSetupProgress({ userId }: SetupProgressStripProps) {
                 <li key={step.id}>
                   <Link
                     href={step.href}
+                    onClick={event => {
+                      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      chooseActivation(step.id === "health" ? "connect_health" : step.id === "workout" ? "log_activity" : "join_team");
+                    }}
                     className={[
                       "pulse-setup__step",
                       step.done && "pulse-setup__step--done",

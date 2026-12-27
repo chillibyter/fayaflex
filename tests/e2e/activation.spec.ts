@@ -410,8 +410,8 @@ test("logging positive manual activity completes activation and leaves a partici
     date: expect.any(String),
   }));
   await expect.poll(() => state.hasMeaningfulActivity).toBe(true);
-  // Returning from the flow rechecks the dedicated progress endpoint; the
-  // successful activity POST itself is not a client-side completion signal.
+  // The activity write must trigger progress verification without a reload.
+  await expect(page.getByTestId("button-open-activation")).toHaveText("Move together", {timeout:5000});
   await page.goto("/feed");
   await expect(page.getByTestId("button-open-activation")).toHaveText("Move together");
   await page.getByTestId("button-open-activation").click();
@@ -1268,4 +1268,25 @@ test("Apple popup cancellation, backend failure, and existing-account completion
     { name: "auth_completed", data: { method: "apple", intent: "signup" } },
   ]);
   expect(await journeyEvents(page, "auth_started")).toHaveLength(3);
+});
+test('Home offers either path without reopening setup over the tracking form', async ({page}) => {
+  const state = emptyActivationState();
+  await mockActivationApi(page, state);
+  await bypassTutorialAndProfile(page, String(state.user.id));
+  await page.setViewportSize({width: 360, height: 640});
+  await page.goto('/');
+  await expect(page.getByTestId('pulse-setup-workout')).toContainText('Log manually');
+  await page.getByTestId('pulse-setup-health').click();
+  await expect(page.getByTestId('button-health-log-manually')).toBeVisible();
+  await expect(page.getByTestId('button-open-activation')).toBeVisible();
+  await page.getByTestId('button-open-activation').click();
+  await page.getByTestId('button-activation-log-activity').click();
+  await expect(page.getByTestId('tab-manual-entry')).toHaveAttribute('data-state','active');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByTestId('input-steps').fill('125');
+  await page.getByTestId('button-submit-entry').click();
+  await expect(page.getByTestId('button-open-activation')).toHaveText('Move together');
+  await expect.poll(() => journeyEvents(page,'activation_completed')).toEqual([
+    {name:'activation_completed', data:{action:'log_activity',definition:'positive_activity_v2'}},
+  ]);
 });

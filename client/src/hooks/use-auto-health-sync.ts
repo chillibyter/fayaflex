@@ -48,6 +48,7 @@ export function useAutoHealthSync() {
   const invalidateTodayQueries = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
     queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/activation/progress'] });
     queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
     queryClient.invalidateQueries({ queryKey: ['/api/progress/chart'] });
     queryClient.invalidateQueries({ queryKey: ['/api/stats/daily-breakdown'] });
