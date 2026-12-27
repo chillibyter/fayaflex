@@ -107,6 +107,8 @@ async function journeyEvents(page: Page): Promise<Event[]> {
 function assertSafeEvents(events: Event[]) {
   const allowed: Record<string, string[]> = {
     location: ["challenge_list", "challenge_detail"], role: ["owner", "participant"],
+    source: ["direct", "direct_join", "direct_standings", "list", "home"],
+    destination: ["join", "detail", "standings"], method: ["category", "shortcut", "anchor"], board: ["live", "final"],
     content: ["available", "empty"], entry_status: ["entered", "not_entered"],
     registration: ["open", "closed"], entry_type: ["team", "individual"],
     reason: ["eligibility", "authentication", "permission", "unavailable", "registration_closed", "request_failed"],
@@ -155,6 +157,7 @@ test("list to individual entry has one measured start/success, no duplicates, an
   ]);
   expect(events[0].data.location).toBe("challenge_list");
   expect(events[1].data.location).toBe("challenge_detail");
+  expect(events[2].data.source).toBe("list");
   assertSafeEvents(events);
 });
 
@@ -228,7 +231,7 @@ test("a team entry persists after reload without another entry request or succes
   expect(state.posts).toEqual([{ teamId: "journey-team" }]);
   const beforeReload = await journeyEvents(page);
   expect(beforeReload.filter(event => event.name === "global_challenge_entry_succeeded")).toEqual([
-    { name: "global_challenge_entry_succeeded", data: { location: "challenge_detail", entry_type: "team", role: "participant" } },
+    { name: "global_challenge_entry_succeeded", data: { location: "challenge_detail", entry_type: "team", role: "participant", source: "direct", destination: "detail" } },
   ]);
   assertSafeEvents(beforeReload);
   await page.reload();
@@ -236,7 +239,7 @@ test("a team entry persists after reload without another entry request or succes
   await expect(journey.getByRole("button", { name: "Update team" })).toBeDisabled();
   expect(state.posts).toHaveLength(1);
   expect(await journeyEvents(page)).toEqual([
-    { name: "global_challenge_viewed", data: { location: "challenge_detail", role: "participant", entry_status: "entered", registration: "open" } },
+    { name: "global_challenge_viewed", data: { location: "challenge_detail", role: "participant", source: "direct", destination: "detail", entry_status: "entered", registration: "open" } },
   ]);
 });
 
@@ -500,4 +503,22 @@ test("draft details are unavailable in normal view and restored in owner view", 
   await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Owner view", exact: true }).click();
   await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
+});
+test('direct entry and standings navigation focus the right sections without entering', async ({page}) => {
+  const state = createState();
+  await installJourney(page, state);
+  await page.goto(`/global-challenges/${challengeId}#join`);
+  await expect(page.locator('#join')).toBeFocused();
+  expect((await journeyEvents(page))[0].data.source).toBe('direct_join');
+  await page.evaluate(() => { window.location.hash='standings'; });
+  await expect(page.locator('#standings')).toBeFocused();
+  await page.goBack();
+  await expect(page.locator('#join')).toBeFocused();
+  await page.goForward();
+  await expect(page.locator('#standings')).toBeFocused();
+  await page.getByRole('tab',{name:'Teams',exact:true}).click();
+  const events = await journeyEvents(page);
+  expect(events.map(e=>e.name)).toEqual(['global_challenge_viewed','global_challenge_standings_opened','global_challenge_standings_opened']);
+  assertSafeEvents(events);
+  expect(state.posts).toEqual([]);
 });

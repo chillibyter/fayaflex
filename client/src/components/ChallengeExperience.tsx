@@ -13,13 +13,14 @@ import "./challenge-experience-hero.css";
 const standingScore = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0
   ? value.toLocaleString() : "Unavailable";
 
-export default function ChallengeExperience({ detail, children, owner, eligibility, allocation, viewToggle }: {
+export default function ChallengeExperience({ detail, children, owner, eligibility, allocation, viewToggle, onBoardCategory }: {
   detail: ChallengeDetails;
   children: ReactNode;
   owner: ReactNode;
   eligibility: ReactNode;
   allocation: ReactNode;
   viewToggle?: ReactNode;
+  onBoardCategory?: () => void;
 }) {
   const [tab, setTab] = useState("individuals");
   const { user } = useAuth();
@@ -63,7 +64,7 @@ export default function ChallengeExperience({ detail, children, owner, eligibili
           {children}
           <section className="fi-card" id="standings" tabIndex={-1} style={{ scrollMarginTop: "1rem" }} aria-labelledby="standings-title">
             <div className="fi-section-heading"><div><span className="fi-kicker">The community</span><h2 id="standings-title">{finished ? "Final results" : "Standings"}</h2><p>{challenge.phase === "ended" ? "Provisional until the owner finalizes results." : finished ? "Locked after owner review." : "Scores may change until reviewed."}</p></div><span className="fi-pill">{finished ? "Final" : challenge.phase === "ended" ? "In review" : challenge.phase === "active" ? "Live board" : statusText[challenge.phase]}</span></div>
-            <Tabs value={tab} onValueChange={setTab}>
+            <Tabs value={tab} onValueChange={value => { setTab(value); onBoardCategory?.(); }}>
               <TabsList className="fi-tabs w-full" aria-label="Standings category"><TabsTrigger value="teams">Teams</TabsTrigger><TabsTrigger value="individuals">Individuals</TabsTrigger></TabsList>
               <TabsContent value="teams">{standings.length ? standings.map(row => {
                 const ownTeam = !!user?.id && detail.entry?.userId === user.id &&

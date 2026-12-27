@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { DiscoveryVisit, discoverySource, challengeSection } from "@/lib/challenge-discovery";
+import { useLocationProperty } from "wouter/use-browser-location";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { challengeEntryCutoff, challengeJoinCutoff, challengeJoinCutoffDate } from "@shared/globalChallenge";
 import { isDecemberChallenge, DECEMBER_VERIFICATION_CONFIRMATION } from "@shared/decemberChallenge";
@@ -63,30 +65,18 @@ export default function GlobalChallengeDetail() {
   const { user, error: authError, isLoading: authLoading } = useAuth();
   const authFetching = useIsFetching({ queryKey: ["/api/auth/user"], exact: true }) > 0;
   const entryLock = useRef(false);
-  const viewedChallenge = useRef<string | null>(null);
+  const hash = useLocationProperty(() => window.location.hash, () => "");
+  const visit = useMemo(() => ({
+    journey: new DiscoveryVisit(),
+    source: discoverySource(window.history.state, window.location.hash),
+    destination: challengeSection(window.location.hash) ?? "detail",
+  }), [id, user?.id]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const detail = useGlobalChallenge(id);
   const list = useGlobalChallenges();
   const action = useGlobalChallengeAction();
   const challenge = detail.data?.challenge;
-  // Wait for both queries and account verification before navigating to a section.
-  const anchored = useRef<string | null>(null);
-  useEffect(() => {
-    const targetId = window.location.hash.slice(1);
-    if (targetId !== "standings" && targetId !== "join") return;
-    const key = `${id}:${targetId}`;
-    if (anchored.current === key || !document.getElementById(targetId)) return;
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById(targetId);
-      if (!target) return;
-      anchored.current = key;
-      target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: "start" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [id, authLoading, authFetching, authError, user?.id, challenge, list.data, list.isFetching,
-      list.isError, detail.isFetching, detail.isError]);
   useEffect(() => {
     setTeamId(detail.data?.entry?.teamId ?? "individual");
   }, [id, detail.data?.entry?.teamId]);
@@ -120,16 +110,45 @@ export default function GlobalChallengeDetail() {
   const canEnter = canChange || (canJoin && !detail.data?.entry);
   const teams = useMyTeams(!!canEnter);
   const busy = action.isPending || pendingEntry !== null;
-  useEffect(() => {
-    if (!challenge || !detail.data || !list.data || detail.isError || list.isError || viewedChallenge.current === id) return;
-    viewedChallenge.current = id;
-    trackEvent("global_challenge_viewed", {
-      location: "challenge_detail",
-      role: canManage ? "owner" : "participant",
-      entry_status: detail.data.entry ? "entered" : "not_entered",
-      registration: canEnter ? "open" : "closed",
+  const role = canManage || user?.isPlatformOwner ? "owner" : "participant";
+  const entryStatus = detail.data?.entry ? "entered" : "not_entered";
+  const ready = !authLoading && !authFetching && !authError && !!user?.id &&
+    !detail.isError && !list.isError && !detail.isFetching && !list.isFetching &&
+    list.data?.currentUserId === user.id && challenge?.id === id && !!detail.data &&
+    (detail.data.entry === null || detail.data.entry?.userId === user.id) &&
+    (challenge.status !== "draft" || ownerView);
+  const trackBoard = (method: "anchor" | "shortcut" | "category") => {
+    if (challenge?.status !== "published" && challenge?.status !== "finalized") return;
+    trackEvent("global_challenge_standings_opened", {
+      location: "challenge_detail", role, source: visit.source, destination: visit.destination, method,
+      entry_status: entryStatus, board: challenge.status === "finalized" ? "final" : "live",
     });
-  }, [id, challenge, detail.data, list.data, detail.isError, list.isError, canManage, canEnter]);
+  };
+  const onBoardCategory = () => {
+    if (visit.journey.open("category")) trackBoard("category");
+  };
+  function focusSection(section: "join" | "standings") {
+    const target = document.getElementById(section);
+    if (!target) return false;
+    if (section === "standings" && !target.querySelector('[role="tablist"]')) return false;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+    return true;
+  }
+  useEffect(() => {
+    if (!ready || !visit.journey.view()) return;
+    trackEvent("global_challenge_viewed", {
+      location: "challenge_detail", role, source: visit.source, destination: visit.destination,
+      entry_status: entryStatus, registration: canEnter ? "open" : "closed",
+    });
+  }, [ready, visit, role, entryStatus, canEnter]);
+  useEffect(() => {
+    if (!ready) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === hash && visit.journey.navigate(hash, focusSection)) trackBoard("anchor");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, visit, hash, role, entryStatus, challenge?.status, challenge?.results]);
 
   const changeEntry = async (operation: EntryOperation) => {
     if (entryLock.current || action.isPending || !challenge) return;
@@ -153,7 +172,7 @@ export default function GlobalChallengeDetail() {
     const dimensions = {
       location: "challenge_detail",
       entry_type: (operation === "withdraw" ? existingEntry?.teamId : teamId !== "individual") ? "team" : "individual",
-      role: canManage ? "owner" : "participant",
+      role, source: visit.source, destination: visit.destination,
     };
     trackEvent(`${entryEvents[operation]}_started`, dimensions);
     try {
@@ -164,8 +183,8 @@ export default function GlobalChallengeDetail() {
       });
       // Entry mutations return authoritative detail. Cancel older reads so a
       // stale pre-entry snapshot cannot expose a second "Enter" button.
-      if (!result?.challenge || !Object.prototype.hasOwnProperty.call(result, "entry") ||
-        (operation === "withdraw" ? result.entry !== null : !result.entry)) {
+      if (result?.challenge?.id !== id || !Object.prototype.hasOwnProperty.call(result, "entry") ||
+        (operation === "withdraw" ? result.entry !== null : !result.entry || result.entry.userId !== user?.id || result.entry.teamId !== (teamId === "individual" ? null : teamId))) {
         throw new Error("Entry confirmation unavailable");
       }
       const queryKey = [`/api/global-challenges/${id}`, user?.id];
@@ -245,13 +264,13 @@ export default function GlobalChallengeDetail() {
       </CardContent></Card>;
   if (challenge.status === "finalized") return <ChallengeResultScreen
     detail={detail.data} userId={user.id} viewToggle={viewToggle} owner={owner}
-    tab={resultTab} onTabChange={setResultTab} retrying={detail.isFetching || list.isFetching}
+    tab={resultTab} onTabChange={tab => { setResultTab(tab); onBoardCategory(); }} retrying={detail.isFetching || list.isFetching}
     retry={() => { void detail.refetch(); void list.refetch(); }} />;
   return (
     <>
-    <ChallengeExperience detail={detail.data}
+    <ChallengeExperience detail={detail.data} onBoardCategory={onBoardCategory}
       viewToggle={viewToggle} eligibility={eligibility} allocation={null} owner={owner}>
-      <Card id="join" className="fi-card fi-action fi-entry-card scroll-mt-4" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
+      <Card id="join" tabIndex={-1} className="fi-card fi-action fi-entry-card scroll-mt-4" data-testid="challenge-entry-journey" aria-busy={pendingEntry !== null}><CardHeader><div className="fi-action-head"><span className="fi-icon-tile"><Flag size={21} /></span><div><span className="fi-kicker">Your next step</span><CardTitle className="text-2xl">{entry ? "Your entry" : canEnter ? "Find your place in the challenge" : "Entry unavailable"}</CardTitle></div></div></CardHeader><CardContent className="space-y-3 pt-0">
         {entry && <p className="text-sm">You're entered{entry.teamId ? ` with ${teams.data?.find(t => t.id === entry.teamId)?.name ?? "your team"}` : " as an individual"}. {canChange ? `You can change your team or withdraw ${registrationText}.` : "Your registered choice is locked."}</p>}
         {entryFeedback && <p role={entryFeedback.kind === "error" ? "alert" : "status"} className={`text-sm ${entryFeedback.kind === "error" ? "text-destructive" : "font-medium"}`}>{entryFeedback.message}</p>}
         {pendingEntry && <p role="status" className="text-sm text-muted-foreground">{pendingEntry === "enter" ? "Submitting your entry…" : pendingEntry === "update" ? "Saving your team choice…" : "Withdrawing your entry…"} Please wait for confirmation.</p>}
@@ -278,6 +297,9 @@ export default function GlobalChallengeDetail() {
             </div>
           </>}
         {entryFeedback?.kind === "error" && <Button variant="outline" size="sm" disabled={busy || detail.isFetching} onClick={() => { detail.refetch(); teams.refetch(); }}>{detail.isFetching ? "Refreshing entry…" : "Refresh entry status"}</Button>}
+        {challenge.status === "published" && <Button variant="outline" className="w-full" onClick={() => {
+          if (focusSection("standings") && visit.journey.open("shortcut")) trackBoard("shortcut");
+        }}>View standings</Button>}
         {entry && challenge.status === "published" && <div className="space-y-2 border-t pt-3">{challenge.phase === "ended"
           ? <p className="text-sm font-medium">Next: review the standings below while the owner reviews and finalizes results. New activity will not count for this ended challenge.</p>
           : <><p className="text-sm font-medium">Next: build your score during the challenge window.</p><div className="flex flex-wrap gap-3 text-sm"><Link href="/track?tab=manual" className="text-primary underline">Log an activity</Link><Link href="/track?tab=devices" className="text-primary underline">Connect a health device</Link></div><p className="text-xs text-muted-foreground">Only eligible activity within the challenge dates counts. Review the rules below.</p></>}</div>}

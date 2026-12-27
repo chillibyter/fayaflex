@@ -71,6 +71,9 @@
 .ff-challenge__skeleton--meta { width: 40%; }
 .ff-challenge__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 359px) {
+  .ff-challenge__actions:has(> :nth-child(3)) svg { display: none; }
   .ff-challenge__summary { gap: 8px; padding-inline: 10px; }
   .ff-challenge__meta > * + *::before { margin: 0 4px; }
 }
+
+.ff-challenge__actions:has(> :nth-child(3)) .ff-challenge__cta:nth-child(2) { flex: 0 0 20%; }

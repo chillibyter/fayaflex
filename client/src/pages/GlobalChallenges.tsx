@@ -220,7 +220,7 @@ export default function GlobalChallenges() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const viewed = useRef(false);
+  const viewed = useRef<string | null>(null);
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const list = useGlobalChallenges();
@@ -229,14 +229,14 @@ export default function GlobalChallenges() {
   const { ownerView, setOwnerView } = useChallengeView(canUseOwnerView, list.data?.currentUserId ?? user?.id);
   const visibleChallenges = list.data?.challenges.filter(challenge => ownerView || challenge.status !== "draft") ?? [];
   useEffect(() => {
-    if (!list.data || list.isError || viewed.current) return;
-    viewed.current = true;
+    if (!user?.id || !list.data || list.data.currentUserId !== user.id || list.isFetching || list.isError || viewed.current === user.id) return;
+    viewed.current = user.id;
     trackEvent("global_challenge_viewed", {
       location: "challenge_list",
-      role: list.data.canManage ? "owner" : "participant",
+      role: canUseOwnerView ? "owner" : "participant",
       content: list.data.challenges.length ? "available" : "empty",
     });
-  }, [list.data, list.isError]);
+  }, [list.data, list.isError, list.isFetching, user?.id, canUseOwnerView]);
   useEffect(() => {
     const futureCutoffs = list.data?.challenges.filter(challenge => challenge.status === "published")
       .map(challenge => challengeJoinCutoff(challenge).getTime()).filter(cutoff => cutoff > now);
@@ -287,7 +287,7 @@ export default function GlobalChallenges() {
         : !visibleChallenges.length ? <Card className="gc-list-state border-dashed"><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><span className="gc-list-state-icon"><Trophy className="h-9 w-9 text-primary" /></span><p className="font-semibold">No global challenges yet</p><p className="max-w-sm text-sm text-muted-foreground">When a challenge opens, you'll find the dates, prizes and entry details here.</p>{ownerView && list.data?.canManage && <Button variant="outline" onClick={() => setOpen(true)}>Create a draft</Button>}</CardContent></Card>
         : <div className="gc-list-cards">{visibleChallenges.map(challenge => (
           <Card key={challenge.id} className="gc-list-card">
-            <Link href={`/global-challenges/${encodeURIComponent(challenge.id)}`} className="gc-list-link">
+            <Link state={{ challengeSource: "list" }} href={`/global-challenges/${encodeURIComponent(challenge.id)}`} className="gc-list-link">
               <CardContent className="gc-list-card-content">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="mb-3 flex flex-wrap items-center gap-2"><Badge variant="secondary" className="gc-list-phase capitalize">{challenge.phase}</Badge><span className="text-xs text-muted-foreground">Africa/Johannesburg</span></div><h2 className="font-bold">{challenge.title}</h2><p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{challenge.description || "Compete together across the challenge window."}</p></div><ChevronRight className="gc-list-arrow mt-2 h-5 w-5 shrink-0" /></div>
                 <div className="gc-list-meta"><span className="flex items-center gap-1 text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" />{formatChallengeDate(challenge.startDate)} – {formatChallengeDate(challenge.endDate)}</span><span>Team {formatRand(challenge.teamPrizeCents)}</span><span>Individual {formatRand(challenge.individualPrizeCents)}</span><span className="text-muted-foreground">Entry closes {formatChallengeDate(challengeJoinCutoffDate(challenge))} at 00:00 SAST</span></div>
@@ -295,11 +295,17 @@ export default function GlobalChallenges() {
               </CardContent>
             </Link>
             {(challenge.status === "published" || challenge.status === "finalized") && (
-              <Link href={`/global-challenges/${encodeURIComponent(challenge.id)}#standings`}
-                className="flex min-h-11 items-center justify-center gap-2 border-t text-sm font-semibold text-[#146338] hover:underline"
+              <div className="flex border-t divide-x">
+              {challenge.status === "published" && now < challengeJoinCutoff(challenge).getTime() && (
+                <Link state={{ challengeSource: "list" }} href={`/global-challenges/${encodeURIComponent(challenge.id)}#join`}
+                  className="flex flex-1 min-h-11 items-center justify-center text-sm font-semibold text-primary hover:underline">Join / view entry</Link>
+              )}
+              <Link state={{ challengeSource: "list" }} href={`/global-challenges/${encodeURIComponent(challenge.id)}#standings`}
+                className="flex flex-1 min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline"
                 aria-label={`Leaderboard: ${challenge.title}`}>
                 <Trophy size={16} aria-hidden="true" />Leaderboard
               </Link>
+              </div>
             )}
           </Card>
         ))}</div>}

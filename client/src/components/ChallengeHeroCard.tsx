@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { ChartNoAxesColumn, ChevronRight, Layers, Trophy } from "lucide-react";
 import { Link } from "wouter";
+import { challengeJoinCutoff } from "@shared/globalChallenge";
 import type { GlobalChallengeDetails } from "@shared/globalChallenge";
 import { heroCountdown, heroPhase, heroSnapshot } from "@/lib/challenge-hero";
 import "@/styles/pulse-challenge-hero.css";
@@ -30,7 +31,7 @@ export function ChallengeHeroCard(props: ChallengeHeroCardProps) {
       </h2>
       <div className="ff-challenge__actions">
         {failed && <button type="button" className="ff-challenge__cta" onClick={props.onRetry}>Try again</button>}
-        <Link className="ff-challenge__cta" href="/global-challenges">Browse challenges <span aria-hidden="true">→</span></Link>
+        <Link state={{ challengeSource: "home" }} className="ff-challenge__cta" href="/global-challenges">Browse challenges <span aria-hidden="true">→</span></Link>
       </div>
     </section>;
   }
@@ -43,7 +44,7 @@ export function ChallengeHeroCard(props: ChallengeHeroCardProps) {
     : phase === "finalized" ? "Final results" : "Awaiting results";
   const path = `/global-challenges/${encodeURIComponent(challenge.id)}`;
   return <section className="ff-challenge" aria-labelledby={titleId} data-testid="challenge-hero">
-    <Link href={path} className="ff-challenge__summary" aria-label={`View challenge: ${challenge.title}`} aria-describedby={`${titleId}-info ${titleId}-extra`}>
+    <Link state={{ challengeSource: "home" }} href={path} className="ff-challenge__summary" aria-label={`View challenge: ${challenge.title}`} aria-describedby={`${titleId}-info ${titleId}-extra`}>
       <span className="ff-challenge__icon"><Trophy size={20} aria-hidden="true" /></span>
       <div className="ff-challenge__body">
         <h2 className="ff-challenge__title" id={titleId}>{challenge.title}</h2>
@@ -62,8 +63,11 @@ export function ChallengeHeroCard(props: ChallengeHeroCardProps) {
       <ChevronRight size={18} aria-hidden="true" />
     </Link>
     <div className="ff-challenge__actions">
-      <Link className="ff-challenge__cta" href="/global-challenges"><Layers size={16} aria-hidden="true" />All challenges</Link>
-      <Link className="ff-challenge__cta" href={`${path}#standings`}>
+      <Link state={{ challengeSource: "home" }} className="ff-challenge__cta" href="/global-challenges"><Layers size={16} aria-hidden="true" />All challenges</Link>
+      {challenge.status === "published" && !detail.entry && now < challengeJoinCutoff(challenge).getTime() && (
+        <Link state={{ challengeSource: "home" }} className="ff-challenge__cta" href={`${path}#join`}>Join</Link>
+      )}
+      <Link state={{ challengeSource: "home" }} className="ff-challenge__cta" href={`${path}#standings`}>
         <ChartNoAxesColumn size={17} aria-hidden="true" />{phase === "finalized" ? "View results" : "Leaderboard"}
       </Link>
     </div>
