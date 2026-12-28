@@ -1474,3 +1474,17 @@ mtime_ms = 1798460318505
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1c8adc13-c959-467d-9b00-84c1b4fb1add/c648a972-a9cd-45ec-8a9e-1be9da058d44"
 storage_version_token = "1798460331633606"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "mWYnLqo9q-MBFRi9w52fB"
+uri = "file://generated-artifacts/FayaFlex-Get-Moving-Reel.mp4"
+type = "video"
+title = "FayaFlex — Get Moving Together"
+description = "15-second vertical Reel · 1080 × 1920 MP4 · original audio, new captions and download screen."
+logical_id = "edeb9790-4905-43e9-b3e7-0d67d241c4f6"
+content_hash = "sha256:1798420aae0cf458a6afbe74be3f3fe121f4983d48aaaacf15897747c93b9c75"
+size = 6645256
+mtime_ms = 1798472238549
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/edeb9790-4905-43e9-b3e7-0d67d241c4f6/391e76e6-d3be-46d6-bfab-40a1eb063717"
+storage_version_token = "1798472251189633"
+content_type = "video/mp4"
