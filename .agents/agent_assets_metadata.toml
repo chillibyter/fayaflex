@@ -1241,14 +1241,14 @@ logical_id = "2d4548b8-09c0-40cd-974a-f4b0db2c98f9"
 id = "uyComGElIL0ycbHRUDqOD"
 uri = "file://attached_assets/FayaFlex-Reel01-Amapiano.mp4"
 type = "video"
-title = "FayaFlex Reel 01 • The walk that got me moving"
-description = "Full soundtrack preview · 24 seconds · 1080 × 1920 MP4 · stereo audio and captions"
+title = "Your Turn — Naledi and Sam"
+description = "Approved 24-second vertical Reel with dialogue, captions, Amapiano and the FayaFlex download ending."
 logical_id = "f186aef2-5045-47a9-b7f3-0095139fa262"
 content_hash = "sha256:7e4c8d4e45d6aefc0d511508ee624313c35d3d0deab3ed067271b79ecffff7df"
 size = 34291080
 mtime_ms = 1798315809016
-storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f186aef2-5045-47a9-b7f3-0095139fa262/89707803-b771-4d60-8ec5-bd1babf2a7ee"
-storage_version_token = "1798315817781072"
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/f186aef2-5045-47a9-b7f3-0095139fa262/2ce643d3-c253-4901-8c7e-c76c5e6232c9"
+storage_version_token = "1798448114986054"
 content_type = "video/mp4"
 
 [[outputs]]
