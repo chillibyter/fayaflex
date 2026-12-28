@@ -1446,3 +1446,31 @@ mtime_ms = 1798385418751
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/57f13028-5670-431c-854b-031b8c1b2a02/7009216e-c4ac-4bf8-ab10-8e4dd735cf5d"
 storage_version_token = "1798385425075297"
 content_type = "text/csv"
+
+[[outputs]]
+id = "Rytn6L9UQlka5ypXt0DBz"
+uri = "file://generated-artifacts/FayaFlex_Usage_Journeys_28_Dec_2026.pptx"
+type = "slides"
+title = "FayaFlex usage and journeys · 28 December 2026 (PowerPoint)"
+description = "23 pages covering the South African boost, store data, registrations, activity, all 35 website events and next steps."
+logical_id = "6da623fe-397d-4021-b536-bea3e3b8ce00"
+content_hash = "sha256:3e80b2bcf58eb4238494ad853a586ef97d88c49cf0b443d426ba1c092eb5ad26"
+size = 478691
+mtime_ms = 1798460311241
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/6da623fe-397d-4021-b536-bea3e3b8ce00/d5bb5e0f-4fe5-4bc7-b462-ec4545020f53"
+storage_version_token = "1798460330940794"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "7vFgGiHS4J7uWBPyu8gCq"
+uri = "file://generated-artifacts/FayaFlex_Usage_Journeys_28_Dec_2026.pdf"
+type = "pdf"
+title = "FayaFlex usage and journeys · 28 December 2026 (PDF)"
+description = "23 pages covering the South African boost, store data, registrations, activity, all 35 website events and next steps."
+logical_id = "1c8adc13-c959-467d-9b00-84c1b4fb1add"
+content_hash = "sha256:c6c71d8142c77c7e7534b347301a69390c81509e5942147d6b64ddf1a5d2f0e0"
+size = 740863
+mtime_ms = 1798460318505
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1c8adc13-c959-467d-9b00-84c1b4fb1add/c648a972-a9cd-45ec-8a9e-1be9da058d44"
+storage_version_token = "1798460331633606"
+content_type = "application/pdf"
