@@ -1488,3 +1488,17 @@ mtime_ms = 1798472238549
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/edeb9790-4905-43e9-b3e7-0d67d241c4f6/391e76e6-d3be-46d6-bfab-40a1eb063717"
 storage_version_token = "1798472251189633"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "IEoq7riAKyHhSSjVPOvDO"
+uri = "file://generated-artifacts/FayaFlex-Get-Moving-Reel-v2.mp4"
+type = "video"
+title = "FayaFlex — Get Moving Together · Updated Reel"
+description = "Consistent app icon and wordmark throughout · 15 seconds · 1080 × 1920 MP4"
+logical_id = "22b87bbb-8894-4807-aaf7-d25c0f246bb0"
+content_hash = "sha256:632df722ab9a5491e1cde9fae1d44ef9ebf0dc91a99c4fb3bdb1127bce8b4884"
+size = 6298365
+mtime_ms = 1798472541658
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/22b87bbb-8894-4807-aaf7-d25c0f246bb0/f7d4b5fe-32a0-4b57-aafe-b71ac183e2e7"
+storage_version_token = "1798472553171043"
+content_type = "video/mp4"
