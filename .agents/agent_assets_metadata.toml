@@ -1516,3 +1516,17 @@ mtime_ms = 1798473171785
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/b5db7d00-8a78-4dbd-8e7c-bbc9d431ccce/cff2cd3b-3948-4446-8256-843ff5914b05"
 storage_version_token = "1798473181188106"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "9EkZAWBZC62a2NK7nvMKi"
+uri = "file://generated-artifacts/FayaFlex-Meta-App-Icon.png"
+type = "image"
+title = "FayaFlex App Icon"
+description = "Green running logo · 1024 × 1024 PNG · 1.45 MB"
+logical_id = "c824f44c-1113-443d-8a68-f2043d925e54"
+content_hash = "sha256:d26b34455493f22771c6786823a46e196087956473134282c4b2a8fa9c5dc496"
+size = 1448200
+mtime_ms = 1798496949222
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/c824f44c-1113-443d-8a68-f2043d925e54/b63b00fe-2a98-43ac-9240-ea001c9c808d"
+storage_version_token = "1798496954797724"
+content_type = "image/png"
