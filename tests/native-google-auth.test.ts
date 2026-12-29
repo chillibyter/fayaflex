@@ -63,3 +63,12 @@ test("Firebase Web client is available without environment overrides", async () 
     assert.ok(app.oauth_client.some((c: any) => c.client_type === 3 && c.client_id === GOOGLE_WEB_CLIENT_ID));
   }
 });
+
+test('iOS GoogleSignIn 7 reads the optional code from a fresh result, not the user', async () => {
+  const { readFileSync } = await import('node:fs');
+  const swift = readFileSync('node_modules/@southdevs/capacitor-google-auth/ios/Plugin/Plugin.swift', 'utf8');
+  assert.doesNotMatch(swift, /user\.serverAuthCode/);
+  assert.match(swift, /serverAuthCode: signInResult\?\.serverAuthCode/);
+  assert.match(swift, /serverAuthCode: String\? = nil/);
+  assert.match(swift, /if self\.googleSignIn == nil[\s\S]+self\.loadSignInClient[\s\S]+self\.googleSignIn\.hasPreviousSignIn/);
+});

@@ -1530,3 +1530,17 @@ mtime_ms = 1798496949222
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/c824f44c-1113-443d-8a68-f2043d925e54/b63b00fe-2a98-43ac-9240-ea001c9c808d"
 storage_version_token = "1798496954797724"
 content_type = "image/png"
+
+[[outputs]]
+id = "CKRqfSYGsNAo1KcD4YuqV"
+uri = "file://generated-artifacts/FayaFlex-Google-SignIn-Fix.zip"
+type = "unspecified"
+title = "FayaFlex — iOS Google Sign-In build fix"
+description = "One dependency patch for the existing Mac checkout. No signing files or app credentials."
+logical_id = "2a159f4c-d055-43b2-8675-de5406d3f332"
+content_hash = "sha256:bba7a3a649a29d838f4bad86a381cdb87f14b357c27fe4629f7a588c3ee63f4a"
+size = 2275
+mtime_ms = 1798546402540
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/2a159f4c-d055-43b2-8675-de5406d3f332/e3a31c56-2e52-42d6-89ce-b912865664e0"
+storage_version_token = "1798546411450171"
+content_type = "application/octet-stream"
