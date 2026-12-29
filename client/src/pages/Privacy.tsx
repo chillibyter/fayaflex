@@ -1,3 +1,4 @@
+import AdMeasurementChoice from "@/components/AdMeasurementChoice";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trophy, ChevronLeft, Shield, Lock, Eye, Trash2, Download, Mail } from "lucide-react";
@@ -25,10 +26,11 @@ export default function Privacy() {
       </header>
 
       <main className="max-w-4xl mx-auto p-6 space-y-6">
+        <AdMeasurementChoice />
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold">Privacy Policy</h1>
-          <p className="text-muted-foreground">Last updated: December 28, 2025</p>
-          <p className="text-muted-foreground text-sm">Effective Date: December 28, 2025</p>
+          <p className="text-muted-foreground">Last updated: December 29, 2026</p>
+          <p className="text-muted-foreground text-sm">Effective Date: December 29, 2026</p>
         </div>
 
         <Card>
@@ -139,9 +141,10 @@ export default function Privacy() {
 
               <h3 className="text-lg font-medium mt-4 mb-2">Third-Party Sharing</h3>
               <p className="text-muted-foreground">
-                We do <strong>not</strong> sell, trade, rent, or share your personal information with third parties for their marketing purposes. We may share information only in the following circumstances:
+                We do <strong>not</strong> sell, trade or rent your personal information. We may share information only in the following circumstances:
               </p>
               <ul className="list-disc pl-5 text-muted-foreground space-y-1 mt-2">
+                <li><strong>Optional Meta ad measurement:</strong> In supported mobile builds, with your permission, we share app activation, confirmed registration and tutorial completion with Meta to measure FayaFlex ads. Meta may process app and device identifiers, IP address and event times and match activity across apps and websites. We do not send health data, workouts, team details or account contact information to Meta. Declining does not affect access. Turn off future measurement on this device at the top of this page (Profile → Settings → Privacy Policy), or revoke tracking in iOS Settings. Withdrawal does not erase events already sent. See <a className="underline" href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">Meta’s privacy policy</a>.</li>
                 <li><strong>Service Providers:</strong> With trusted service providers who assist in operating our Service (e.g., hosting, email delivery), under strict confidentiality agreements</li>
                 <li><strong>Legal Requirements:</strong> When required by law or to protect our rights</li>
                 <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of assets</li>

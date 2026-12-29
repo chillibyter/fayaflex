@@ -24,9 +24,22 @@ end
 
 target 'App' do
   capacitor_pods
-  # Add your Pods here
+  pod 'FBSDKCoreKit', '18.0.0'
 end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  # Use only the client token. Never write credentials to the versioned project.
+  token = ENV.fetch('META_CLIENT_TOKEN', '').strip
+  unless token.empty? || token.match?(/\A[a-zA-Z0-9_-]{16,128}\z/)
+    raise 'Invalid Meta client token format'
+  end
+  Pod::UI.warn('Meta measurement disabled: missing client token') if token.empty?
+  installer.aggregate_targets.each do |target|
+    next unless target.label == 'Pods-App'
+    target.xcconfigs.each do |config_name, config|
+      config.attributes['META_CLIENT_TOKEN'] = token
+      config.save_as(target.xcconfig_path(config_name))
+    end
+  end
 end

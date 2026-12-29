@@ -458,6 +458,7 @@ export function setupAuth(app: Express) {
       }
       const email = payload.email.toLowerCase();
       let user = await storage.getUserByEmail(email);
+      const accountCreated = !user;
       if (!user) {
         const username = await generateUniqueUsernameFromEmail(email);
         // Social-login users have no password — passport-local won't accept
@@ -482,7 +483,7 @@ export function setupAuth(app: Express) {
             return next(saveErr);
           }
           const token = generateAuthToken(user!.id);
-          res.status(200).json({ ...sanitizeUser(user!), token });
+          res.status(200).json({ ...sanitizeUser(user!), token, accountCreated });
         });
       });
     } catch (error: any) {
@@ -533,6 +534,7 @@ export function setupAuth(app: Express) {
           await storage.setUserAppleId(user.id, appleSub);
         }
       }
+      const accountCreated = !user;
       if (!user) {
         if (!claimEmail) {
           return res.status(400).json({
@@ -565,7 +567,7 @@ export function setupAuth(app: Express) {
             return next(saveErr);
           }
           const token = generateAuthToken(user!.id);
-          res.status(200).json({ ...sanitizeUser(user!), token });
+          res.status(200).json({ ...sanitizeUser(user!), token, accountCreated });
         });
       });
     } catch (error: any) {

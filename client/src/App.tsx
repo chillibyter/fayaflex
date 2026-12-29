@@ -1,3 +1,4 @@
+import { metaMeasurement } from "@/lib/metaMeasurement";
 import { useState, useEffect } from "react";
 import { usePushDestination } from "@/hooks/use-push-destination";
 import { Switch, Route, Redirect, useLocation } from "wouter";
@@ -243,7 +244,10 @@ function AuthenticatedApp() {
     <>
       {showOnboarding && (
         <OnboardingTutorial
-          onComplete={handleOnboardingComplete}
+          onComplete={() => {
+            if (localStorage.getItem(onboardingKey) !== "true") void metaMeasurement.record("tutorial");
+            handleOnboardingComplete();
+          }}
           onSkip={handleOnboardingComplete}
         />
       )}
@@ -296,6 +300,7 @@ function App() {
     // Hide splash screen when app is loaded (for native mobile apps)
     if (Capacitor.isNativePlatform()) {
       SplashScreen.hide();
+      void metaMeasurement.start();
     }
   }, []);
 

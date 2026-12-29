@@ -17,3 +17,4 @@
 - [iOS Health permission route](ios-health-permission-route.md) — no deep link to app Health permissions; re-show Apple's sheet via the connect permission request.
 - [Monthly team ranking](monthly-team-ranking.md) — monthly board averages active members only (>0 cal) and hides inactive teams; prize challenges differ.
 - [FayaFlex campaign approvals](campaign-approvals.md) — Your Turn content is approved one item and scene at a time, separately from publication.
+- [Mobile ad measurement](mobile-ad-measurement.md) — Meta dashboard overrides can supersede SDK opt-outs; native release checks are separate from the web release.

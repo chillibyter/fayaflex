@@ -12,7 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, Tooltip } from "recharts";
-import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { useAuth } from "@/hooks/use-auth";
 import SmartGoals from "@/components/SmartGoals";
 import AICoach from "@/components/AICoach";
@@ -60,7 +59,6 @@ function getSourceInfo(source?: string | null) {
 }
 
 export default function Dashboard() {
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const [currentScopeIndex, setCurrentScopeIndex] = useState(0);
   const { user } = useAuth();
 
@@ -196,23 +194,6 @@ export default function Dashboard() {
     staleTime: 2 * 60 * 1000,
   });
 
-  useEffect(() => {
-    if (user?.id && !isLoadingActivities) {
-      const onboardingKey = `fayaflex_onboarding_seen_${user.id}`;
-      const hasSeenOnboarding = localStorage.getItem(onboardingKey);
-      if (!hasSeenOnboarding && recentActivities.length === 0) {
-        setShowOnboarding(true);
-      }
-    }
-  }, [user?.id, isLoadingActivities, recentActivities.length]);
-
-  const handleOnboardingComplete = () => {
-    if (user?.id) {
-      localStorage.setItem(`fayaflex_onboarding_seen_${user.id}`, 'true');
-    }
-    setShowOnboarding(false);
-  };
-
   const toOrdinal = (n: number) => {
     const s = ["th", "st", "nd", "rd"];
     const v = n % 100;
@@ -229,13 +210,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {showOnboarding && (
-        <OnboardingTutorial 
-          onComplete={handleOnboardingComplete}
-          onSkip={handleOnboardingComplete}
-        />
-      )}
-
       <header className="bg-gradient-to-br from-green-600 to-green-700 text-white px-4 pt-4 pb-6 rounded-b-3xl">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { metaMeasurement } from "@/lib/metaMeasurement";
 import { createContext, ReactNode, useContext } from "react";
 import {
   useQuery,
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return response;
     },
     onSuccess: (response: AuthResponse) => {
+      void metaMeasurement.record("registration");
       trackEvent("auth_completed", { method: "password", intent: "signup" });
       queryClient.setQueryData(["/api/auth/user"], response);
       toast({

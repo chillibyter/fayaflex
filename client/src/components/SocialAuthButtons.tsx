@@ -1,3 +1,4 @@
+import { metaMeasurement } from "@/lib/metaMeasurement";
 import { GOOGLE_WEB_CLIENT_ID } from "@shared/googleOAuth";
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
@@ -178,6 +179,7 @@ export default function SocialAuthButtons({ mode = "login" }: Props) {
     if (user?.token) {
       await setAuthToken(user.token);
     }
+    if (user.accountCreated === true) void metaMeasurement.record("registration");
     finishAttempt(method, "completed");
     queryClient.setQueryData(["/api/auth/user"], user);
     await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
