@@ -1544,3 +1544,17 @@ mtime_ms = 1798546402540
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/2a159f4c-d055-43b2-8675-de5406d3f332/e3a31c56-2e52-42d6-89ce-b912865664e0"
 storage_version_token = "1798546411450171"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "J7sMK0iVO1z8le9l-Emha"
+uri = "file://generated-artifacts/FayaFlexGoogleFix.zip"
+type = "unspecified"
+title = "FayaFlexGoogleFix.zip"
+description = "Extracts directly to FayaFlexGoogleFix.patch, with no subfolders. Verified against the corrected Google Sign-In patch."
+logical_id = "1463448c-248a-4324-8c4b-7c3013a75620"
+content_hash = "sha256:55a8d14d1ec9d5a3489041af83546d879edae5e198485097a26656a1fee299d4"
+size = 2217
+mtime_ms = 1798547158680
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:98486641-5e4c-4068-bb02-76442c3051c6/1463448c-248a-4324-8c4b-7c3013a75620/f6f0aa12-5920-4424-9ff9-48437e4a2244"
+storage_version_token = "1798547166919885"
+content_type = "application/octet-stream"
